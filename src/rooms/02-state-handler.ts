@@ -1,67 +1,54 @@
 import { Room, Client } from "colyseus";
 import { Schema, type, MapSchema } from "@colyseus/schema";
+import Matter, { Bodies } from "matter-js";
+import { PopGameEngine } from "../pop/popGameEngine";
+import { PopGameState } from "../pop/popGameState";
+import _ from "lodash";
 
-export class Player extends Schema {
-    @type("number")
-    x = Math.floor(Math.random() * 400);
-
-    @type("number")
-    y = Math.floor(Math.random() * 400);
-}
-
-export class State extends Schema {
-    @type({ map: Player })
-    players = new MapSchema<Player>();
-
-    something = "This attribute won't be sent to the client-side";
-
-    createPlayer(sessionId: string) {
-        this.players.set(sessionId, new Player());
-    }
-
-    removePlayer(sessionId: string) {
-        this.players.delete(sessionId);
-    }
-
-    movePlayer (sessionId: string, movement: any) {
-        if (movement.x) {
-            this.players.get(sessionId).x += movement.x * 10;
-
-        } else if (movement.y) {
-            this.players.get(sessionId).y += movement.y * 10;
-        }
-    }
-}
-
-export class StateHandlerRoom extends Room<State> {
+export class StateHandlerRoom extends Room<PopGameState> {
     maxClients = 4;
+    engine: PopGameEngine;
 
-    onCreate (options) {
+    onCreate(options) {
         console.log("StateHandlerRoom created!", options);
 
-        this.setState(new State());
+        this.setState(new PopGameState());
+        this.engine = new PopGameEngine(this.state, 1000, 1000);
 
         this.onMessage("move", (client, data) => {
-            console.log("StateHandlerRoom received message from", client.sessionId, ":", data);
-            this.state.movePlayer(client.sessionId, data);
+            console.log(
+                "StateHandlerRoom received message from",
+                client.sessionId,
+                ":",
+                data
+            );
+            this.engine.processPlayerAction(client.sessionId, data);
         });
+        this.setSimulationInterval((deltaTime) => this.update(deltaTime));
+    }
+
+    update(deltaTime) {
+        Matter.Engine.update(this.engine.engine, deltaTime);
     }
 
     onAuth(client, options, req) {
         return true;
     }
 
-    onJoin (client: Client) {
+    onJoin(client: Client) {
         client.send("hello", "world");
-        this.state.createPlayer(client.sessionId);
+        this.engine.addPlayer(client.sessionId);
+
+        _.range(5).map((idx) => {
+            this.engine.addPlayer(`balloon_${idx}`);
+        });
     }
 
-    onLeave (client) {
-        this.state.removePlayer(client.sessionId);
+    onLeave(client) {
+        this.engine.removePlayer(client.sessionId);
     }
 
-    onDispose () {
+    onDispose() {
         console.log("Dispose StateHandlerRoom");
     }
-
 }

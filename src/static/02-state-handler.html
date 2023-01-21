@@ -1,116 +1,179 @@
 <!DOCTYPE html>
 <html>
-  <head>
-    <meta name="viewport" content="width=device-width" />
+    <head>
+        <meta name="viewport" content="width=device-width" />
 
-    <style>
-      body { font-family: Tahoma, Geneva, sans-serif; }
-    </style>
+        <style>
+            body {
+                font-family: Tahoma, Geneva, sans-serif;
+            }
+        </style>
 
-    <!-- colyseus.js client -->
-    <script type="text/javascript" src="https://unpkg.com/colyseus.js@^0.14.0/dist/colyseus.js"></script>
+        <!-- colyseus.js client -->
+        <script
+            type="text/javascript"
+            src="https://unpkg.com/colyseus.js@^0.14.0/dist/colyseus.js"
+        ></script>
 
-    <style type="text/css">
-      .player {
-        width: 100px;
-        height: 100px;
-        position: absolute;
-        padding-top: 24px;
-        box-sizing: border-box;
-        left: 0;
-        top: 0;
-      }
-    </style>
+        <style type="text/css">
+            .player {
+                width: 100px;
+                height: 100px;
+                position: absolute;
+                padding-top: 0px;
+                box-sizing: border-box;
+                left: 0;
+                top: 0;
+                border-radius: 50px;
+            }
 
-  </head>
-  <body>
-    <h1>
-      <a href="https://github.com/colyseus/colyseus-examples"><img src="https://cdn.jsdelivr.net/gh/colyseus/colyseus@master/media/header.png" height="100" alt="colyseus" /></a>
-    </h1>
+            .top-wall {
+                width: 1000px;
+                height: 10px;
+                left: 10px;
+                top: 0px;
+                position: absolute;
+                background-color: gray;
+            }
 
-    <p>This example shows how to use custom data structures in your room's state.</p>
+            .right-wall {
+                width: 10px;
+                height: 1000px;
+                left: 1010px;
+                top: 10px;
+                position: absolute;
+                background-color: gray;
+                border: 1px solid black;
+            }
+            .bottom-wall {
+                width: 1000px;
+                height: 10px;
+                left: 10px;
+                top: 1010px;
+                position: absolute;
+                background-color: gray;
+            }
 
-    <strong>commands</strong><br>
+            .left-wall {
+                width: 10px;
+                height: 1000px;
+                left: 0px;
+                top: 10px;
+                position: absolute;
+                background-color: gray;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>
+            <a href="https://github.com/colyseus/colyseus-examples"
+                ><img
+                    src="https://cdn.jsdelivr.net/gh/colyseus/colyseus@master/media/header.png"
+                    height="100"
+                    alt="colyseus"
+            /></a>
+        </h1>
 
-    <button onclick="up()">up</button>
-    <button onclick="down()">down</button>
-    <br />
-    <button onclick="left()">left</button>
-    <button onclick="right()">right</button>
+        <p>
+            This example shows how to use custom data structures in your room's
+            state.
+        </p>
 
-    <script>
-        var host = window.document.location.host.replace(/:.*/, '');
+        <strong>commands</strong><br />
 
-        var client = new Colyseus.Client(location.protocol.replace("http", "ws") + "//" + host + (location.port ? ':' + location.port : ''));
-        var room;
-        client.joinOrCreate("state_handler").then(room_instance => {
-            room = room_instance
+        <div class="top-wall">top wall</div>
+        <div class="right-wall">right wall</div>
+        <div class="bottom-wall">bottom wall</div>
+        <div class="left-wall">left wall</div>
 
-            var players = {};
-            var colors = ['red', 'green', 'yellow', 'blue', 'cyan', 'magenta'];
+        <button onclick="up()">up</button>
+        <button onclick="down()">down</button>
+        <br />
+        <button onclick="left()">left</button>
+        <button onclick="right()">right</button>
 
-            // listen to patches coming from the server
-            room.state.players.onAdd = function (player, sessionId) {
-                var dom = document.createElement("div");
-                dom.className = "player";
-                dom.style.left = player.x + "px";
-                dom.style.top = player.y + "px";
-                dom.style.background = colors[Math.floor(Math.random() * colors.length)];
-                dom.innerText = "Player " + sessionId;
+        <script>
+            var host = window.document.location.host.replace(/:.*/, "");
 
-                player.onChange = function (changes) {
+            var client = new Colyseus.Client(
+                location.protocol.replace("http", "ws") +
+                    "//" +
+                    host +
+                    (location.port ? ":" + location.port : "")
+            );
+            var room;
+            client.joinOrCreate("state_handler").then((room_instance) => {
+                room = room_instance;
+
+                var players = {};
+                var colors = [
+                    "red",
+                    "green",
+                    "yellow",
+                    "blue",
+                    "cyan",
+                    "magenta",
+                ];
+
+                // listen to patches coming from the server
+                room.state.players.onAdd = function (player, sessionId) {
+                    var dom = document.createElement("div");
+                    dom.className = "player";
                     dom.style.left = player.x + "px";
                     dom.style.top = player.y + "px";
-                }
+                    dom.style.background =
+                        colors[Math.floor(Math.random() * colors.length)];
+                    dom.innerText = "Player " + sessionId;
 
-                players[sessionId] = dom;
-                document.body.appendChild(dom);
-            }
+                    player.onChange = function (changes) {
+                        dom.style.left = player.x - 50 + "px";
+                        dom.style.top = player.y - 50 + "px";
+                        dom.style.transform = `rotate(${player.angle}rad)`;
 
-            room.state.players.onRemove = function (player, sessionId) {
-                document.body.removeChild(players[sessionId]);
-                delete players[sessionId];
-            }
+                        // console.log(player.angle)
+                    };
 
-            
-            room.onMessage("hello", (message) => {
-                console.log(message);
+                    players[sessionId] = dom;
+                    document.body.appendChild(dom);
+                };
+
+                room.state.players.onRemove = function (player, sessionId) {
+                    document.body.removeChild(players[sessionId]);
+                    delete players[sessionId];
+                };
+
+                room.onMessage("hello", (message) => {
+                    console.log(message);
+                });
+
+                window.addEventListener("keydown", function (e) {
+                    if (e.which === 38) {
+                        up();
+                    } else if (e.which === 39) {
+                        right();
+                    } else if (e.which === 40) {
+                        down();
+                    } else if (e.which === 37) {
+                        left();
+                    }
+                });
             });
 
-            window.addEventListener("keydown", function (e) {
-                if (e.which === 38) {
-                    up();
+            function up() {
+                room.send("move", { y: -1 });
+            }
 
-                } else if (e.which === 39) {
-                    right();
+            function right() {
+                room.send("move", { x: 1 });
+            }
 
-                } else if (e.which === 40) {
-                    down();
+            function down() {
+                room.send("move", { y: 1 });
+            }
 
-                } else if (e.which === 37) {
-                    left();
-                }
-            });
-
-        });
-
-        function up () {
-            room.send("move", { y: -1 });
-        }
-
-        function right () {
-            room.send("move", { x: 1 });
-        }
-
-        function down () {
-            room.send("move", { y: 1 })
-        }
-
-        function left () {
-            room.send("move", { x: -1 })
-        }
-
-
-    </script>
-  </body>
+            function left() {
+                room.send("move", { x: -1 });
+            }
+        </script>
+    </body>
 </html>
