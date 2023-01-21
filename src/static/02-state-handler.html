@@ -16,6 +16,24 @@
         ></script>
 
         <style type="text/css">
+            .game-state {
+                position: absolute;
+                height: 100px;
+                width: 100px;
+                left: 1200px;
+                top: 400px;
+                background-color: lightblue;
+                text-align: center;
+            }
+            .dart {
+                width: 50px;
+                height: 50px;
+                position: absolute;
+                padding-top: 0px;
+                box-sizing: border-box;
+                left: 0;
+                top: 0;
+            }
             .player {
                 width: 100px;
                 height: 100px;
@@ -85,6 +103,9 @@
         <div class="right-wall">right wall</div>
         <div class="bottom-wall">bottom wall</div>
         <div class="left-wall">left wall</div>
+        <div class="game-state">
+            <div style="margin-top: 50px" class="game-info"></div>
+        </div>
 
         <button onclick="up()">up</button>
         <button onclick="down()">down</button>
@@ -105,6 +126,7 @@
             client.joinOrCreate("state_handler").then((room_instance) => {
                 room = room_instance;
 
+                var dart;
                 var players = {};
                 var colors = [
                     "red",
@@ -114,6 +136,59 @@
                     "cyan",
                     "magenta",
                 ];
+
+                room.state.dart.onChange = (changes) => {
+                    console.log("DART", dart);
+                    if (!dart) {
+                        console.log("Creating Dart");
+                        dart = document.createElement("div");
+                        dart.className = "dart";
+                        dart.innerText = "Dart ";
+                        dart.style.background =
+                            colors[Math.floor(Math.random() * colors.length)];
+                        document.body.appendChild(dart);
+                    }
+
+                    const xChange = changes.find(
+                        (change) => change.field == "x"
+                    );
+                    const yChange = changes.find(
+                        (change) => change.field == "y"
+                    );
+                    // console.log(xChange);
+                    if (xChange) dart.style.left = xChange.value - 25 + "px";
+                    if (yChange) dart.style.top = yChange.value - 25 + "px";
+                };
+
+                room.state.onChange = (changes) => {
+                    changes.map((change) => {
+                        if (change.field == "currentGameState") {
+                            const gameStateDiv =
+                                document.querySelector(".game-info");
+                            gameStateDiv.innerText = change.value;
+                        }
+                    });
+                };
+
+                // room.state.dart.onAdd = (dart) => {
+                //     console.log("Dart Change", changes);
+
+                //     var dom = document.createElement("div");
+                //     dom.className = "dart";
+                //     dom.style.left = dart.x + "px";
+                //     dom.style.top = dart.y + "px";
+                //     dom.style.background =
+                //         colors[Math.floor(Math.random() * colors.length)];
+                //     dom.innerText = "Dart ";
+
+                //     // player.onChange = function (changes) {
+                //     //     dom.style.left = player.x - 50 + "px";
+                //     //     dom.style.top = player.y - 50 + "px";
+                //     //     dom.style.transform = `rotate(${player.angle}rad)`;
+
+                //     //     // console.log(player.angle)
+                //     // };
+                // };
 
                 // listen to patches coming from the server
                 room.state.players.onAdd = function (player, sessionId) {
@@ -157,6 +232,9 @@
                         left();
                     }
                 });
+
+                console.log(room.state.currentGameState);
+                console.log(room.state.players);
             });
 
             function up() {

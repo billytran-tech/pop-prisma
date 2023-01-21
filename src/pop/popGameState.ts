@@ -1,14 +1,35 @@
 import { Schema, type, MapSchema } from "@colyseus/schema";
 import { PopPlayer } from "./popPlayer";
 
+export const PopGameStates = {
+    initializing: "initializing",
+    starting: "starting",
+    betting: "betting",
+    running: "running", // The round is running
+    intermission: "intermission", // The summary time after a round has run
+    gameOver: "game-over",
+};
+
+export class Dart extends Schema {
+    @type("number")
+    x: number = 0;
+    @type("number")
+    y: number = 0;
+}
+
 // This class is a colyseus thing and automagically sends info to the client
 export class PopGameState extends Schema {
+    @type("string")
+    currentGameState: string = PopGameStates.initializing;
+
     @type({ map: PopPlayer })
     players = new MapSchema<PopPlayer>();
 
-    arenaBoundaries = new MapSchema<{ x: number }>();
+    @type("boolean")
+    pauseGame: boolean = false;
 
-    something = "This attribute won't be sent to the client-side";
+    @type(Dart)
+    dart;
 
     createPlayer(sessionId: string) {
         this.players.set(sessionId, new PopPlayer());
