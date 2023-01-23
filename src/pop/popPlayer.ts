@@ -18,4 +18,7 @@ export class PopPlayer extends Schema {
 
     @type("number")
     angle;
+
+    @type("boolean")
+    popped: boolean = false;
 }

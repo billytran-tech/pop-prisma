@@ -1,4 +1,4 @@
-import { Schema, type, MapSchema } from "@colyseus/schema";
+import { Schema, type, MapSchema, ArraySchema } from "@colyseus/schema";
 import { PopPlayer } from "./popPlayer";
 
 export const PopGameStates = {
@@ -15,6 +15,13 @@ export class Dart extends Schema {
     x: number = 0;
     @type("number")
     y: number = 0;
+
+    constructor(x: number, y: number) {
+        super();
+
+        this.x = x;
+        this.y = y;
+    }
 }
 
 // This class is a colyseus thing and automagically sends info to the client
@@ -28,8 +35,7 @@ export class PopGameState extends Schema {
     @type("boolean")
     pauseGame: boolean = false;
 
-    @type(Dart)
-    dart;
+    @type([Dart]) darts = new ArraySchema<Dart>();
 
     createPlayer(sessionId: string) {
         this.players.set(sessionId, new PopPlayer());

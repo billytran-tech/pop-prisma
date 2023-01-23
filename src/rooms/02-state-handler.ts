@@ -10,6 +10,7 @@ export class StateHandlerRoom extends Room<PopGameState> {
     engine: PopGameEngine;
 
     gameStartTime = new Date().getTime();
+    dartsFired = false;
 
     // // Check the current state
     // if (timeSinceStart < 5000) {
@@ -24,33 +25,43 @@ export class StateHandlerRoom extends Room<PopGameState> {
         this.setState(new PopGameState());
         this.engine = new PopGameEngine(this.state, 1000, 1000);
 
-        // this.onMessage("move", (client, data) => {
-        //     console.log(
-        //         "StateHandlerRoom received message from",
-        //         client.sessionId,
-        //         ":",
-        //         data
-        //     );
-        //     this.engine.processPlayerAction(client.sessionId, data);
-        // });
         this.setSimulationInterval((deltaTime) => this.update(deltaTime));
     }
 
     update(deltaTime) {
         const timeSinceStart = new Date().getTime() - this.gameStartTime;
 
+        // State Machine and Fire "Darts from here"
+
         // Check the current state
         if (timeSinceStart < 5000) {
             this.engine.state.currentGameState = PopGameStates.starting;
+            Matter.Engine.update(this.engine.engine, deltaTime);
         } else if (timeSinceStart >= 5000 && timeSinceStart < 10000) {
-            this.engine.fireDart();
+            if (!this.dartsFired) {
+                this.engine.fireDarts([
+                    {
+                        x: this.engine.worldWidth + 100,
+                        y: this.engine.worldHeight / 2,
+                        angle: 315,
+                    },
+                    // {
+                    //     x: this.engine.worldWidth - 100,
+                    //     y: this.engine.worldHeight / 2,
+                    //     angle: 180,
+                    // },
+                ]);
+                this.dartsFired = true;
+            }
+
             this.engine.state.currentGameState = PopGameStates.betting;
+            Matter.Engine.update(this.engine.engine, deltaTime);
         } else if (timeSinceStart >= 10000) {
             this.engine.state.currentGameState = PopGameStates.running;
+            Matter.Engine.update(this.engine.engine, deltaTime);
         }
 
-        if (this.engine.state.betting == PopGameStates.betting) return;
-        Matter.Engine.update(this.engine.engine, deltaTime);
+        // Matter.Engine.update(this.engine.engine, deltaTime);
     }
 
     onAuth(client, options, req) {
@@ -59,9 +70,9 @@ export class StateHandlerRoom extends Room<PopGameState> {
 
     onJoin(client: Client) {
         client.send("hello", "world");
-        this.engine.addPlayer(client.sessionId);
+        // this.engine.addPlayer(client.sessionId);
 
-        _.range(30).map((idx) => {
+        _.range(15).map((idx) => {
             this.engine.addPlayer(`balloon_${idx}`);
         });
     }

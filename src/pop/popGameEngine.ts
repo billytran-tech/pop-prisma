@@ -1,6 +1,6 @@
 import Matter, { Bodies } from "matter-js";
 import _ from "lodash";
-import { Dart, PopGameStates } from "./popGameState";
+import { Dart, PopGameState, PopGameStates } from "./popGameState";
 
 const WALL_WIDTH = 10;
 
@@ -10,12 +10,12 @@ export class PopGameEngine {
     // Matter.js world
     world = null;
     // Colyseus room state. Need to update whenever there are updates in the world.
-    state = null;
+    state: PopGameState = null;
 
     // Some of the objects in the world we want to track/update
     players = {};
 
-    dart = null;
+    darts: Matter.Body[] = [];
 
     topWall;
     rightWall;
@@ -24,6 +24,8 @@ export class PopGameEngine {
 
     worldWidth;
     worldHeight;
+
+    pauseGame = false;
 
     constructor(state, worldWidth: number, worldHeight: number) {
         this.state = state;
@@ -46,6 +48,10 @@ export class PopGameEngine {
             {
                 isStatic: true,
                 label: "wall-top",
+                collisionFilter: {
+                    category: 0b10,
+                    group: 0,
+                },
             }
         );
         this.rightWall = Bodies.rectangle(
@@ -56,6 +62,10 @@ export class PopGameEngine {
             {
                 isStatic: true,
                 label: "wall-left",
+                collisionFilter: {
+                    category: 0b10,
+                    group: 0,
+                },
             }
         );
         this.bottomWall = Bodies.rectangle(
@@ -66,6 +76,10 @@ export class PopGameEngine {
             {
                 isStatic: true,
                 label: "wall-bottom",
+                collisionFilter: {
+                    category: 0b10,
+                    group: 0,
+                },
             }
         );
 
@@ -77,6 +91,10 @@ export class PopGameEngine {
             {
                 isStatic: true,
                 label: "wall-left",
+                collisionFilter: {
+                    category: 0b10,
+                    group: 0,
+                },
             }
         );
 
@@ -106,13 +124,19 @@ export class PopGameEngine {
                 this.state.players.get(key).angle = this.players[key].angle;
             }
 
-            // Update dart position
-            if (this.state.dart) {
-                // console.log("Updating dart");
+            this.darts.map((dart, index) => {
+                const stateDart = this.state.darts.at(index);
+                stateDart.x = dart.position.x;
+                stateDart.y = dart.position.y;
+            });
 
-                this.state.dart.x = this.dart.position.x;
-                this.state.dart.y = this.dart.position.y;
-            }
+            // // Update dart position
+            // if (this.state.dart) {
+            //     // console.log("Updating dart");
+
+            //     this.state.dart.x = this.dart.position.x;
+            //     this.state.dart.y = this.dart.position.y;
+            // }
         });
     }
 
@@ -120,8 +144,30 @@ export class PopGameEngine {
         // The collision events
         Matter.Events.on(this.engine, "collisionStart", (event) => {
             const pairs = event.pairs;
-            // console.log(pairs.at(0).collision);
-            // console.log(pairs.collision.penetration);
+
+            pairs.forEach((pair) => {
+                const dartCollision =
+                    pair.bodyA.label == "dart" || pair.bodyB.label == "dart";
+
+                if (dartCollision) {
+                    if (
+                        pair.bodyA.label.includes("balloon") ||
+                        pair.bodyA.label.includes("player")
+                    ) {
+                        // this.removePlayer(pair.bodyA.label);
+                        Matter.Composite.remove(this.world, pair.bodyA);
+                        const player = this.state.players.get(pair.bodyA.label);
+                        player.popped = true;
+                    }
+
+                    if (pair.bodyB.label.includes("balloon")) {
+                        // this.removePlayer(pair.bodyA.label);
+                        Matter.Composite.remove(this.world, pair.bodyB);
+                        const player = this.state.players.get(pair.bodyB.label);
+                        player.popped = true;
+                    }
+                }
+            });
         });
     }
 
@@ -131,12 +177,18 @@ export class PopGameEngine {
 
         const newPlayer = Matter.Bodies.circle(startX, startY, 50, {
             isStatic: false,
-            restitution: 1,
+            restitution: 0.9,
             force: { x: 0.05, y: 0.05 },
             friction: 0,
             frictionAir: 0,
             frictionStatic: 0,
+            label: sessionId,
+            collisionFilter: {
+                category: 0b1,
+                group: 0,
+            },
         });
+
         this.players[sessionId] = newPlayer;
 
         // Add to world
@@ -149,7 +201,7 @@ export class PopGameEngine {
     removePlayer(sessionId) {
         // Remove from world
         const player = this.players[sessionId];
-
+        // if (!player) return;
         Matter.Composite.remove(this.world, player);
 
         // Remove from state
@@ -187,32 +239,62 @@ export class PopGameEngine {
     //     this.state.players.get(sessionId).vy = newVy;
     // }
 
-    fireDart() {
-        if (this.dart == null) {
-            console.log("Firing dart");
+    fireDarts(darts: { x: number; y: number; angle: number }[]) {
+        const dartBodies = darts.map((dart) => {
+            console.log("Firing Dart");
+            return this.fireDart(dart.x, dart.y, dart.angle);
+        });
+        Matter.Composite.add(this.world, dartBodies);
+    }
 
-            this.state.dart = new Dart();
-            console.log("This", this.state.dart);
-            this.state.dart.x = this.worldWidth / 2;
-            this.state.dart.y = 0;
+    getVectorsFromUnitAngle(angle: number) {
+        let xCorrection = 1;
+        let yCorrection = -1;
 
-            this.dart = Matter.Bodies.rectangle(
-                this.worldWidth / 2,
-                0,
-                50,
-                50,
-                {
-                    isStatic: false,
-                    restitution: 0,
-                    force: { x: 0.0, y: 0.05 },
-                    friction: 0,
-                    frictionAir: 0,
-                    frictionStatic: 0,
-                    label: "dart",
-                }
-            );
-            Matter.Composite.add(this.world, this.dart);
-            console.log(this.dart);
+        // Second Quadrant
+        if (angle > 90 && angle < 180) {
+            // adjustedAngle = angle - 45;
+        } else if (angle >= 180 && angle < 270) {
+            // Third Quad
+            // adjustedAngle = angle - 180;
+            yCorrection = -1;
+        } else if (angle > 270) {
+            // adjustedAngle = angle - 270;
+        } else {
+            // adjustedAngle = angle;
         }
+        return {
+            x: Math.sin(angle * (Math.PI / 180)) * xCorrection,
+            y: Math.cos(angle * (Math.PI / 180)) * yCorrection,
+        };
+    }
+
+    fireDart(x: number, y: number, angle: number) {
+        // // const adjustedAngle = angle > 90 ?
+        // const xComponent = Math.cos(angle) * 1;
+        // const yComponent = Math.sin(angle) * 1;
+        const vectors = this.getVectorsFromUnitAngle(angle);
+
+        console.log("Components", vectors);
+
+        const dart = Matter.Bodies.rectangle(x, y, 50, 50, {
+            isStatic: false,
+            restitution: 0,
+            force: { x: vectors.x * 70, y: vectors.y * 70 },
+            mass: 10000,
+            friction: 0,
+            frictionAir: 0,
+            frictionStatic: 0,
+            label: "dart",
+            collisionFilter: {
+                mask: 0b1,
+                group: 0,
+            },
+        });
+
+        this.darts.push(dart);
+        this.state.darts.push(new Dart(x, y));
+
+        return dart;
     }
 }

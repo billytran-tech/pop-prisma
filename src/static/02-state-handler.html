@@ -137,27 +137,46 @@
                     "magenta",
                 ];
 
-                room.state.dart.onChange = (changes) => {
+                room.state.darts.onAdd = (dart) => {
                     console.log("DART", dart);
-                    if (!dart) {
-                        console.log("Creating Dart");
-                        dart = document.createElement("div");
-                        dart.className = "dart";
-                        dart.innerText = "Dart ";
-                        dart.style.background =
-                            colors[Math.floor(Math.random() * colors.length)];
-                        document.body.appendChild(dart);
-                    }
 
-                    const xChange = changes.find(
-                        (change) => change.field == "x"
-                    );
-                    const yChange = changes.find(
-                        (change) => change.field == "y"
-                    );
-                    // console.log(xChange);
-                    if (xChange) dart.style.left = xChange.value - 25 + "px";
-                    if (yChange) dart.style.top = yChange.value - 25 + "px";
+                    var dom = document.createElement("div");
+                    dom.className = "dart";
+                    dom.style.left = dart.x + "px";
+                    dom.style.top = dart.y + "px";
+                    dom.style.background =
+                        colors[Math.floor(Math.random() * colors.length)];
+                    dom.innerText = "Dart";
+
+                    dart.onChange = function (changes) {
+                        console.log("Dart Change", changes);
+                        dom.style.left = dart.x - 25 + "px";
+                        dom.style.top = dart.y - 25 + "px";
+                        dom.style.transform = `rotate(${dart.angle}rad)`;
+
+                        // console.log(player.angle)
+                    };
+                    // if (!dart) {
+                    //     console.log("Creating Dart");
+                    //     dart = document.createElement("div");
+                    //     dart.className = "dart";
+                    //     dart.innerText = "Dart ";
+                    //     dart.style.background =
+                    //         colors[Math.floor(Math.random() * colors.length)];
+                    //     document.body.appendChild(dart);
+                    // }
+
+                    // const xChange = changes.find(
+                    //     (change) => change.field == "x"
+                    // );
+                    // const yChange = changes.find(
+                    //     (change) => change.field == "y"
+                    // );
+                    // // console.log(xChange);
+                    // if (xChange) dart.style.left = xChange.value - 25 + "px";
+                    // if (yChange) dart.style.top = yChange.value - 25 + "px";
+
+                    document.body.appendChild(dom);
                 };
 
                 room.state.onChange = (changes) => {
@@ -204,6 +223,9 @@
                         dom.style.left = player.x - 50 + "px";
                         dom.style.top = player.y - 50 + "px";
                         dom.style.transform = `rotate(${player.angle}rad)`;
+                        dom.style.display = player.popped
+                            ? "none"
+                            : dom.style.display;
 
                         // console.log(player.angle)
                     };
