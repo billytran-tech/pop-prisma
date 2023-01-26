@@ -1,6 +1,7 @@
 import Matter, { Bodies } from "matter-js";
 import _ from "lodash";
 import { Dart, PopGameState, PopGameStates } from "./popGameState";
+import DartManager from "./dartManager";
 
 const WALL_WIDTH = 10;
 
@@ -15,6 +16,7 @@ export class PopGameEngine {
     // Some of the objects in the world we want to track/update
     players = {};
 
+    dartManager: DartManager;
     darts: Matter.Body[] = [];
 
     topWall;
@@ -36,6 +38,8 @@ export class PopGameEngine {
         this.engine = Matter.Engine.create({ gravity: { scale: 0 } });
         this.world = this.engine.world;
         this.init(worldWidth, worldHeight);
+
+        // this.dartManager = new DartManager();
     }
 
     init(worldWidth: number, worldHeight: number) {
@@ -129,14 +133,6 @@ export class PopGameEngine {
                 stateDart.x = dart.position.x;
                 stateDart.y = dart.position.y;
             });
-
-            // // Update dart position
-            // if (this.state.dart) {
-            //     // console.log("Updating dart");
-
-            //     this.state.dart.x = this.dart.position.x;
-            //     this.state.dart.y = this.dart.position.y;
-            // }
         });
     }
 
@@ -150,21 +146,38 @@ export class PopGameEngine {
                     pair.bodyA.label == "dart" || pair.bodyB.label == "dart";
 
                 if (dartCollision) {
-                    if (
-                        pair.bodyA.label.includes("balloon") ||
-                        pair.bodyA.label.includes("player")
-                    ) {
+                    if (pair.bodyA.label.charAt(0) == "b") {
                         // this.removePlayer(pair.bodyA.label);
                         Matter.Composite.remove(this.world, pair.bodyA);
                         const player = this.state.players.get(pair.bodyA.label);
                         player.popped = true;
                     }
 
-                    if (pair.bodyB.label.includes("balloon")) {
+                    if (pair.bodyB.label.charAt(0) == "b") {
                         // this.removePlayer(pair.bodyA.label);
                         Matter.Composite.remove(this.world, pair.bodyB);
+
                         const player = this.state.players.get(pair.bodyB.label);
                         player.popped = true;
+                    }
+
+                    // Check for winner
+                    const remainingBalloons = Array.from(
+                        this.state.players.keys()
+                    ).filter((key) => {
+                        const player = this.state.players[key];
+
+                        // console.log("filter");
+                        // console.log("Player", player);
+
+                        return player.popped == false;
+                    });
+
+                    console.log("Remaining Baloons", remainingBalloons.length);
+                    // Set the winner
+                    if (remainingBalloons.length == 1) {
+                        this.pauseGame = true;
+                        this.state.winningPlayer = remainingBalloons[0];
                     }
                 }
             });
@@ -172,13 +185,20 @@ export class PopGameEngine {
     }
 
     addPlayer(sessionId) {
-        const startX = WALL_WIDTH + parseInt((Math.random() * 300).toFixed());
-        const startY = WALL_WIDTH + parseInt((Math.random() * 300).toFixed());
+        const startX =
+            this.worldWidth / 2 + parseInt((Math.random() * 5).toFixed()) - 100;
+        const startY =
+            this.worldHeight / 2 +
+            parseInt((Math.random() * 5).toFixed()) -
+            100;
+
+        // const startX = this.worldWidth - 10;
+        // const startY = this.worldHeight / 2;
 
         const newPlayer = Matter.Bodies.circle(startX, startY, 50, {
             isStatic: false,
-            restitution: 0.9,
-            force: { x: 0.05, y: 0.05 },
+            restitution: 0.7,
+            force: { x: 0.0015, y: 0.0015 },
             friction: 0,
             frictionAir: 0,
             frictionStatic: 0,
@@ -287,6 +307,7 @@ export class PopGameEngine {
             frictionStatic: 0,
             label: "dart",
             collisionFilter: {
+                category: 0b100,
                 mask: 0b1,
                 group: 0,
             },

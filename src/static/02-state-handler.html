@@ -8,12 +8,14 @@
                 font-family: Tahoma, Geneva, sans-serif;
             }
         </style>
-
+        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.1/jquery.min.js"></script>
         <!-- colyseus.js client -->
         <script
             type="text/javascript"
             src="https://unpkg.com/colyseus.js@^0.14.0/dist/colyseus.js"
         ></script>
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-GLhlTQ8iRABdZLl6O3oVMWSktQOp6b7In1Zl3/Jr59b6EGGoI1aFkw7cmDA6j6gD" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js" integrity="sha384-w76AqPfDkMBDXo30jS1Sgez6pr3x5MlQ1ZAGC+nuZB+EYdgRZgiwxhTBTkF7CXvN" crossorigin="anonymous"></script>
 
         <style type="text/css">
             .game-state {
@@ -180,34 +182,21 @@
                 };
 
                 room.state.onChange = (changes) => {
+                    console.log("Room change")
+
                     changes.map((change) => {
                         if (change.field == "currentGameState") {
                             const gameStateDiv =
                                 document.querySelector(".game-info");
                             gameStateDiv.innerText = change.value;
                         }
+
+                        if(change.field == 'winningPlayer'){
+                            $('.modal-body').text(change.value + " wins!!")
+                            $('#winnerModal').modal('show')
+                        }
                     });
                 };
-
-                // room.state.dart.onAdd = (dart) => {
-                //     console.log("Dart Change", changes);
-
-                //     var dom = document.createElement("div");
-                //     dom.className = "dart";
-                //     dom.style.left = dart.x + "px";
-                //     dom.style.top = dart.y + "px";
-                //     dom.style.background =
-                //         colors[Math.floor(Math.random() * colors.length)];
-                //     dom.innerText = "Dart ";
-
-                //     // player.onChange = function (changes) {
-                //     //     dom.style.left = player.x - 50 + "px";
-                //     //     dom.style.top = player.y - 50 + "px";
-                //     //     dom.style.transform = `rotate(${player.angle}rad)`;
-
-                //     //     // console.log(player.angle)
-                //     // };
-                // };
 
                 // listen to patches coming from the server
                 room.state.players.onAdd = function (player, sessionId) {
@@ -275,5 +264,25 @@
                 room.send("move", { x: -1 });
             }
         </script>
+
+        <div class="modal fade" id="winnerModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" role="document">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h5 class="modal-title" id="exampleModalLongTitle">Modal title</h5>
+                  <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                  </button>
+                </div>
+                <div class="modal-body">
+                  
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                  <button type="button" class="btn btn-primary">Save changes</button>
+                </div>
+              </div>
+            </div>
+          </div>
     </body>
 </html>

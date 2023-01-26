@@ -37,6 +37,9 @@ export class PopGameState extends Schema {
 
     @type([Dart]) darts = new ArraySchema<Dart>();
 
+    @type("string")
+    winningPlayer;
+
     createPlayer(sessionId: string) {
         this.players.set(sessionId, new PopPlayer());
     }
