@@ -6,9 +6,13 @@ import { PopGameState, PopGameStates } from "../popGame/popGameState";
 import _ from "lodash";
 import DartManager from "../popGame/dartManager";
 import db from "../popGame/db";
+import auth from "../popGame/auth";
+import credits from "../popGame/credits";
+import { LAMPORTS_PER_SOL } from "@solana/web3.js";
+import { Balance } from "@prisma/client";
 
 export class StateHandlerRoom extends Room<PopGameState> {
-    maxClients = 4;
+    maxClients = 4; // Change this
     engine: PopGameEngine;
     dartManager: DartManager;
 
@@ -21,16 +25,36 @@ export class StateHandlerRoom extends Room<PopGameState> {
         this.engine = new PopGameEngine(this.state, 1000, 1000);
         this.dartManager = new DartManager(this.engine, 1000, 1000);
 
-        //
+        // Register user interactions here
         this.onMessage("buy-balloon", (client, message: {}) => {});
-
-        this.onMessage("ready", (client, message) => {});
+        this.onMessage("ready", (client, message) => {}); // Maybe have everyone mark they're ready instead of waiting the time
 
         // Testing pretending to credit the account
-        this.onMessage(
-            "credit",
-            async (client, message: { jwt: string }) => {}
-        );
+        // This is the message the client sends to the backend to deposit some sol
+        this.onMessage("credit", async (client, message: { jwt: string }) => {
+            console.log("Received Credit Message", message);
+            const userWallet = auth.getUserForMessage(message);
+
+            if (!userWallet) return { err: "Auth token is invalid" };
+
+            const dummyMessageAmount = 1 * LAMPORTS_PER_SOL;
+            const creditResult = await credits.deposit(
+                userWallet,
+                dummyMessageAmount
+            ); // In the future we'll have to pass in the encoded TX
+            // return { msg: "Account credited", newBalance: 100 };
+
+            // Probably could have done this with a tern
+            if (creditResult.err) {
+                client.send("deposit-processed", creditResult);
+            } else {
+                const message = {
+                    updatedBalance: Number(creditResult.updatedBalance.amount),
+                };
+
+                client.send("deposit-processed", message);
+            }
+        });
 
         this.setSimulationInterval((deltaTime) => this.update(deltaTime));
     }
@@ -59,7 +83,7 @@ export class StateHandlerRoom extends Room<PopGameState> {
         client.send("hello", "world");
         // this.engine.addPlayer(client.sessionId);
 
-        _.range(110).map((idx) => {
+        _.range(20).map((idx) => {
             this.engine.addPlayer(`balloon_${idx}`);
         });
     }

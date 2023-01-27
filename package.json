@@ -30,6 +30,7 @@
         "@colyseus/arena": "^0.14.24",
         "@colyseus/monitor": "^0.14.22",
         "@prisma/client": "^4.9.0",
+        "@solana/web3.js": "^1.73.0",
         "@types/lodash": "^4.14.191",
         "@types/matter-js": "^0.18.2",
         "colyseus": "^0.14.24",

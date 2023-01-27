@@ -164,7 +164,7 @@
                     dom.innerText = "Dart";
 
                     dart.onChange = function (changes) {
-                        console.log("Dart Change", changes);
+                        // console.log("Dart Change", changes);
                         dom.style.left = dart.x - 25 + "px";
                         dom.style.top = dart.y - 25 + "px";
                         dom.style.transform = `rotate(${dart.angle}rad)`;
@@ -226,6 +226,10 @@
                     console.log(message);
                 });
 
+                room.onMessage("deposit-processed", (message) => {
+                    console.log("Deposit Processed", message);
+                });
+
                 window.addEventListener("keydown", function (e) {
                     if (e.which === 38) {
                         up();
@@ -258,8 +262,8 @@
                 room.send("move", { x: -1 });
             }
 
-            function sendMessage() {
-                room.send("credit", { jwt: "test" });
+            async function sendMessage() {
+                await room.send("credit", { jwt: "test" });
             }
         </script>
 
