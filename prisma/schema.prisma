@@ -1,0 +1,64 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String     @id @default(uuid())
+  wallet      String
+  Balance     Balance[]
+  createdAt   DateTime
+  updatedAt   DateTime
+  credits     Credit[]
+  debits      Debit[]
+  withdrawals Withdraw[]
+}
+
+model Balance {
+  id          String     @id @default(uuid())
+  user        User       @relation(fields: [userId], references: [id])
+  userId      String
+  type        String // Like sol or something
+  amount      BigInt
+  credits     Credit[]
+  debits      Debit[]
+  withdrawals Withdraw[]
+}
+
+model Credit {
+  id        String  @id @default(uuid())
+  amount    BigInt
+  user      User    @relation(fields: [userId], references: [id])
+  userId    String
+  balance   Balance @relation(fields: [balanceId], references: [id])
+  balanceId String
+}
+
+model Debit {
+  id        String  @id @default(uuid())
+  amount    BigInt
+  user      User    @relation(fields: [userId], references: [id])
+  userId    String
+  balance   Balance @relation(fields: [balanceId], references: [id])
+  balanceId String
+}
+
+model Withdraw {
+  id        String  @id @default(uuid())
+  amount    BigInt
+  user      User    @relation(fields: [userId], references: [id])
+  userId    String
+  balance   Balance @relation(fields: [balanceId], references: [id])
+  balanceId String
+}
+
+model Game {
+  id Int @id @default(autoincrement())
+}

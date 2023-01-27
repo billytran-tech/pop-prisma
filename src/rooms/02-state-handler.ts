@@ -1,10 +1,11 @@
 import { Room, Client } from "colyseus";
 import { Schema, type, MapSchema } from "@colyseus/schema";
 import Matter, { Bodies } from "matter-js";
-import { PopGameEngine } from "../pop/popGameEngine";
-import { PopGameState, PopGameStates } from "../pop/popGameState";
+import { PopGameEngine } from "../popGame/popGameEngine";
+import { PopGameState, PopGameStates } from "../popGame/popGameState";
 import _ from "lodash";
-import DartManager from "../pop/dartManager";
+import DartManager from "../popGame/dartManager";
+import db from "../popGame/db";
 
 export class StateHandlerRoom extends Room<PopGameState> {
     maxClients = 4;
@@ -13,10 +14,23 @@ export class StateHandlerRoom extends Room<PopGameState> {
 
     gameStartTime = new Date().getTime();
 
+    buyInTime: number = 10000;
+
     onCreate(options) {
         this.setState(new PopGameState());
         this.engine = new PopGameEngine(this.state, 1000, 1000);
         this.dartManager = new DartManager(this.engine, 1000, 1000);
+
+        //
+        this.onMessage("buy-balloon", (client, message: {}) => {});
+
+        this.onMessage("ready", (client, message) => {});
+
+        // Testing pretending to credit the account
+        this.onMessage(
+            "credit",
+            async (client, message: { jwt: string }) => {}
+        );
 
         this.setSimulationInterval((deltaTime) => this.update(deltaTime));
     }
@@ -45,7 +59,7 @@ export class StateHandlerRoom extends Room<PopGameState> {
         client.send("hello", "world");
         // this.engine.addPlayer(client.sessionId);
 
-        _.range(20).map((idx) => {
+        _.range(110).map((idx) => {
             this.engine.addPlayer(`balloon_${idx}`);
         });
     }

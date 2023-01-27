@@ -228,37 +228,6 @@ export class PopGameEngine {
         this.state.removePlayer(sessionId);
     }
 
-    // processPlayerAction(sessionId, data) {
-    //     const worldPlayer = this.players[sessionId];
-    //     if (!worldPlayer) {
-    //         return;
-    //     }
-
-    //     const currentVelocity = worldPlayer.velocity;
-    //     let newVx = currentVelocity.x;
-    //     let newVy = currentVelocity.y;
-
-    //     // Modify velocity based on data received from clients.
-    //     if (data.vx) {
-    //         if (Math.abs(data.vx + newVx) < 100) {
-    //             newVx += data.vx;
-    //         }
-    //     }
-
-    //     if (data.vy) {
-    //         if (Math.abs(data.vy + newVy) < 100) {
-    //             newVy += data.vy;
-    //         }
-    //     }
-
-    //     // Update in the world
-    //     Matter.Body.setVelocity(worldPlayer, { x: newVx, y: newVy });
-
-    //     // Update in the state
-    //     this.state.players.get(sessionId).vx = newVx;
-    //     this.state.players.get(sessionId).vy = newVy;
-    // }
-
     fireDarts(darts: { x: number; y: number; angle: number }[]) {
         const dartBodies = darts.map((dart) => {
             console.log("Firing Dart");

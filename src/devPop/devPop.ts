@@ -1,5 +1,5 @@
-import { PopGameEngine } from "../pop/popGameEngine";
-import { PopGameState } from "../pop/popGameState";
+import { PopGameEngine } from "../popGame/popGameEngine";
+import { PopGameState } from "../popGame/popGameState";
 import Matter from "matter-js";
 
 const gameState = new PopGameState();
