@@ -1,5 +1,8 @@
 import db from "../db";
 
+const insufficientAmountError =
+    "Could not debit account because of insuffient funds";
+
 // Processes some deposit transaction
 const deposit = async (
     // Deposit vs Credit terminology
@@ -54,7 +57,26 @@ const deposit = async (
     return updatedBalance;
 };
 
-const debit = (userWallet: string) => {};
+// Attempts to debit the user balance
+const debit = async (userWallet: string, debitAmount: number) => {
+    const remainingAmount = await db.$transaction(async (tx) => {
+        const user = await db.user.findFirst({
+            where: { wallet: userWallet },
+            include: { balance: true },
+        });
+
+        // Do some checks
+        if (!user) return { err: "Could not find user" };
+        if (!user.balance)
+            return {
+                err: insufficientAmountError,
+            };
+        if (user.balance.amount < debitAmount)
+            return { err: insufficientAmountError };
+
+        const remainingBalance = Number(user.balance.amount) - debitAmount;
+    });
+};
 const withdraw = () => {};
 const getBalanceForUser = () => {};
 const getCreditsForUser = () => {};

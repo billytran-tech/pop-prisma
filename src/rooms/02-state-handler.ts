@@ -83,7 +83,7 @@ export class StateHandlerRoom extends Room<PopGameState> {
         client.send("hello", "world");
         // this.engine.addPlayer(client.sessionId);
 
-        _.range(20).map((idx) => {
+        _.range(100).map((idx) => {
             this.engine.addPlayer(`balloon_${idx}`);
         });
     }
