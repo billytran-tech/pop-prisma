@@ -1,6 +1,6 @@
 import { range } from "lodash";
 import { Engine } from "matter-js";
-import { PopGameEngine } from "./popGameEngine";
+import { PopGameEngine } from "./popGame";
 
 const timeBetweenFires = 3000; // Time between when darts are fired
 

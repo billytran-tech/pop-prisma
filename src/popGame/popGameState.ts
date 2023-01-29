@@ -39,20 +39,4 @@ export class PopGameState extends Schema {
 
     @type("string")
     winningPlayer;
-
-    createPlayer(sessionId: string) {
-        this.players.set(sessionId, new PopPlayer());
-    }
-
-    removePlayer(sessionId: string) {
-        this.players.delete(sessionId);
-    }
-
-    movePlayer(sessionId: string, movement: any) {
-        if (movement.x) {
-            this.players.get(sessionId).x += movement.x * 10;
-        } else if (movement.y) {
-            this.players.get(sessionId).y += movement.y * 10;
-        }
-    }
 }

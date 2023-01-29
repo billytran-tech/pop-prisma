@@ -153,7 +153,7 @@
                 ];
 
                 room.state.darts.onAdd = (dart) => {
-                    console.log("DART", dart);
+                    // console.log("DART", dart);
 
                     var dom = document.createElement("div");
                     dom.className = "dart";
@@ -169,9 +169,12 @@
                         // dom.style.top = dart.y - 25 + "px";
                         // dom.style.transform = `rotate(${dart.angle}rad)`;
                         // dom.style.transform = `translate(${dart.x - 25}, ${dart.y - 25})`
-                        dom.style.transition = '0.05s all '
-                        dom.style.transform = `translate(${dart.x - 25}px, ${dart.y - 25}px)`
-                        dom.style.transformOrigin = 'transform-origin: top left;'
+                        dom.style.transition = "0.05s all ";
+                        dom.style.transform = `translate(${dart.x - 25}px, ${
+                            dart.y - 25
+                        }px)`;
+                        dom.style.transformOrigin =
+                            "transform-origin: top left;";
 
                         // console.log(player.angle)
                     };
@@ -209,8 +212,10 @@
                     player.onChange = function (changes) {
                         // dom.style.left = player.x - 50 + "px";
                         // dom.style.top = player.y - 50 + "px";
-                        dom.style.transition = '0.05s all '
-                        dom.style.transform = `translate(${player.x - 50}px, ${player.y - 50}px) rotate(${player.angle}rad)`;
+                        dom.style.transition = "0.05s all ";
+                        dom.style.transform = `translate(${player.x - 50}px, ${
+                            player.y - 50
+                        }px) rotate(${player.angle}rad)`;
                         dom.style.display = player.popped
                             ? "none"
                             : dom.style.display;

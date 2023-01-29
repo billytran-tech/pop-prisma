@@ -2,21 +2,26 @@ import Matter, { Bodies } from "matter-js";
 import _ from "lodash";
 import { Dart, PopGameState, PopGameStates } from "./popGameState";
 import DartManager from "./dartManager";
+import { PopBalloon, PopPlayer } from "./popPlayer";
 
 const WALL_WIDTH = 10;
 
-export class PopGameEngine {
+// The pop game
+// Includes a reference to the matterjs physics engine and the colyseus room state
+export class PopGame {
+    worldWidth;
+    worldHeight;
+
     // Matter.js engine
     engine = null;
     // Matter.js world
     world = null;
+
     // Colyseus room state. Need to update whenever there are updates in the world.
     state: PopGameState = null;
 
     // Some of the objects in the world we want to track/update
-    players = {};
-
-    dartManager: DartManager;
+    balloons: { [key: string]: Matter.Body } = {};
     darts: Matter.Body[] = [];
 
     topWall;
@@ -24,9 +29,7 @@ export class PopGameEngine {
     bottomWall;
     leftWall;
 
-    worldWidth;
-    worldHeight;
-
+    dartManager: DartManager;
     pauseGame = false;
 
     constructor(state, worldWidth: number, worldHeight: number) {
@@ -113,26 +116,35 @@ export class PopGameEngine {
         this.initCollisionEvents();
     }
 
+    // Iterate over the updated bodies from the world and update
+    // their positions in the schema
+    updateBalloonPositionsInSchema() {
+        // Update player positions
+        //  for (const key in this.balloons) {
+        // //     // Make sure we still have the player in the world or state.
+        // //     if (!this.state.balloons.get(key) || !this.balloons[key]) {
+        // //         continue;
+        // //     }
+        // //     this.state.players.get(key).x = this.players[key].position.x;
+        // //     this.state.players.get(key).y = this.players[key].position.y;
+        // //     this.state.players.get(key).angle = this.players[key].angle;
+        // // }
+    }
+
+    // Does the same thing as updateBalloonPositionsInSchema
+    updateDartPositions() {
+        this.darts.map((dart, index) => {
+            const stateDart = this.state.darts.at(index);
+            stateDart.x = dart.position.x;
+            stateDart.y = dart.position.y;
+        });
+    }
+
     initUpdateEvents() {
         // Update events to sync bodies in the world to the state.
         Matter.Events.on(this.engine, "afterUpdate", () => {
-            // Update player positions
-            for (const key in this.players) {
-                // Make sure we still have the player in the world or state.
-                if (!this.state.players.get(key) || !this.players[key]) {
-                    continue;
-                }
-
-                this.state.players.get(key).x = this.players[key].position.x;
-                this.state.players.get(key).y = this.players[key].position.y;
-                this.state.players.get(key).angle = this.players[key].angle;
-            }
-
-            this.darts.map((dart, index) => {
-                const stateDart = this.state.darts.at(index);
-                stateDart.x = dart.position.x;
-                stateDart.y = dart.position.y;
-            });
+            this.updateBalloonPositionsInSchema();
+            this.updateDartPositions();
         });
     }
 
@@ -174,6 +186,7 @@ export class PopGameEngine {
                     });
 
                     console.log("Remaining Baloons", remainingBalloons.length);
+
                     // Set the winner
                     if (remainingBalloons.length == 1) {
                         this.pauseGame = true;
@@ -185,6 +198,15 @@ export class PopGameEngine {
     }
 
     addPlayer(sessionId) {
+        this.state.players.set(sessionId, new PopPlayer());
+    }
+
+    // Adds a balloon Body and updates the state schema
+    addBalloon(playerSessionId) {
+        const player = this.state.players.get(playerSessionId);
+        const currentBalloonLength = Array.from(player.balloons.keys()).length;
+        const balloonLabel = playerSessionId + `_${currentBalloonLength + 1}`;
+
         const startX =
             this.worldWidth / 2 + parseInt((Math.random() * 5).toFixed()) - 100;
         const startY =
@@ -192,30 +214,27 @@ export class PopGameEngine {
             parseInt((Math.random() * 5).toFixed()) -
             100;
 
-        // const startX = this.worldWidth - 10;
-        // const startY = this.worldHeight / 2;
-
-        const newPlayer = Matter.Bodies.circle(startX, startY, 50, {
+        const newBalloon = Matter.Bodies.circle(startX, startY, 50, {
             isStatic: false,
             restitution: 0.7,
             force: { x: 0.0015, y: 0.0015 },
             friction: 0,
             frictionAir: 0,
             frictionStatic: 0,
-            label: sessionId,
+            label: balloonLabel,
             collisionFilter: {
                 category: 0b1,
                 group: 0,
             },
         });
-
-        this.players[sessionId] = newPlayer;
-
         // Add to world
-        Matter.Composite.add(this.world, newPlayer);
-
-        // Add to state
-        this.state.createPlayer(sessionId);
+        Matter.Composite.add(this.world, newBalloon);
+        // Update the bookkeeping bits
+        this.balloons[balloonLabel] = newBalloon;
+        player.balloons.set(
+            balloonLabel,
+            new PopBalloon(newBalloon.position.x, newBalloon.position.y)
+        );
     }
 
     removePlayer(sessionId) {

@@ -3,6 +3,7 @@ import { monitor } from "@colyseus/monitor";
 import path from "path";
 import serveIndex from "serve-index";
 import express from "express";
+import cors from "cors";
 
 // import { uWebSocketsTransport} from "@colyseus/uwebsockets-transport";
 
@@ -59,6 +60,8 @@ export default Arena({
     },
 
     initializeExpress: (app) => {
+        app.use(cors());
+
         app.use(
             "/",
             serveIndex(path.join(__dirname, "static"), { icons: true })
