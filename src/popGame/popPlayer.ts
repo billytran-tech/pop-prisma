@@ -3,6 +3,19 @@ import { Schema, type, MapSchema } from "@colyseus/schema";
 const PLAYER_HEIGHT = 100;
 const PLAYER_WIDTH = 100;
 
+export class PopPlayer extends Schema {
+    // The number of the balloons the player starts with at the beginning of the round
+    @type("number")
+    startingBalloons: number = 5;
+
+    // The starting balloons number decremented as they get poppe
+    @type("number")
+    remainingBalloons: number = 5;
+
+    @type("number")
+    credits: number = 50; // Number of credits in lamport?
+}
+
 export class PopBalloon extends Schema {
     @type("number")
     x;
@@ -25,27 +38,14 @@ export class PopBalloon extends Schema {
     @type("string")
     label: string;
 
-    constructor(label: string, x: number, y: number) {
+    @type(PopPlayer)
+    owner: PopPlayer;
+
+    constructor(label: string, owner: PopPlayer, x: number, y: number) {
         super();
 
         this.x = x;
         this.y = y;
         this.label = label;
     }
-}
-
-export class PopPlayer extends Schema {
-    @type({ map: PopBalloon })
-    balloons = new MapSchema<PopBalloon>();
-
-    // The number of the balloons the player starts with at the beginning of the round
-    @type("number")
-    startingBalloons: number = 1;
-
-    // The starting balloons number decremented as they get poppe
-    @type("number")
-    remainingBalloons: number = 1;
-
-    @type("number")
-    credits: number = 50; // Number of credits in lamport?
 }

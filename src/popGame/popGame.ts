@@ -118,17 +118,14 @@ export class PopGame {
 
     // Iterate over the updated bodies from the world and update
     // their positions in the schema
-    updateBalloonPositionsInSchema() {
-        // Update player positions
-        //  for (const key in this.balloons) {
-        // //     // Make sure we still have the player in the world or state.
-        // //     if (!this.state.balloons.get(key) || !this.balloons[key]) {
-        // //         continue;
-        // //     }
-        // //     this.state.players.get(key).x = this.players[key].position.x;
-        // //     this.state.players.get(key).y = this.players[key].position.y;
-        // //     this.state.players.get(key).angle = this.players[key].angle;
-        // // }
+    updateBalloonPositions() {
+        for (const key in this.balloons) {
+            const bodyBalloon = this.balloons[key];
+            const stateBalloon = this.state.balloons.get(bodyBalloon.label);
+
+            stateBalloon.x = bodyBalloon.position.x;
+            stateBalloon.y = bodyBalloon.position.y;
+        }
     }
 
     // Does the same thing as updateBalloonPositionsInSchema
@@ -143,7 +140,7 @@ export class PopGame {
     initUpdateEvents() {
         // Update events to sync bodies in the world to the state.
         Matter.Events.on(this.engine, "afterUpdate", () => {
-            this.updateBalloonPositionsInSchema();
+            this.updateBalloonPositions();
             this.updateDartPositions();
         });
     }
@@ -204,7 +201,9 @@ export class PopGame {
     // Adds a balloon Body and updates the state schema
     addBalloon(playerSessionId) {
         const player = this.state.players.get(playerSessionId);
-        const currentBalloonLength = Array.from(player.balloons.keys()).length;
+        const currentBalloonLength = Array.from(
+            this.state.balloons.keys()
+        ).length;
         const balloonLabel = playerSessionId + `_${currentBalloonLength + 1}`;
 
         const startX =
@@ -234,10 +233,11 @@ export class PopGame {
         // Update the bookkeeping bits
         this.balloons[balloonLabel] = newBalloon;
 
-        player.balloons.set(
+        this.state.balloons.set(
             balloonLabel,
             new PopBalloon(
                 balloonLabel,
+                player,
                 newBalloon.position.x,
                 newBalloon.position.y
             )

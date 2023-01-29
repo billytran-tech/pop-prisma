@@ -1,5 +1,5 @@
 import { Schema, type, MapSchema, ArraySchema } from "@colyseus/schema";
-import { PopPlayer } from "./popPlayer";
+import { PopBalloon, PopPlayer } from "./popPlayer";
 
 export const PopGameStates = {
     initializing: "initializing",
@@ -31,6 +31,9 @@ export class PopGameState extends Schema {
 
     @type({ map: PopPlayer })
     players = new MapSchema<PopPlayer>();
+
+    @type({ map: PopBalloon })
+    balloons = new MapSchema<PopBalloon>();
 
     @type("boolean")
     pauseGame: boolean = false;

@@ -1,16 +1,9 @@
 import { Room, Client } from "colyseus";
-import { Schema, type, MapSchema } from "@colyseus/schema";
-import Matter, { Bodies } from "matter-js";
+import Matter from "matter-js";
 import { PopGame } from "../popGame/popGame";
 import { PopGameState, PopGameStates } from "../popGame/popGameState";
 import _, { range } from "lodash";
 import DartManager from "../popGame/dartManager";
-import db from "../popGame/db";
-import auth from "../popGame/auth";
-import credits from "../popGame/credits";
-import { LAMPORTS_PER_SOL } from "@solana/web3.js";
-import { Balance } from "@prisma/client";
-import { PopPlayer } from "../popGame/popPlayer";
 
 export class StateHandlerRoom extends Room<PopGameState> {
     maxClients = 4; // Change this
@@ -69,11 +62,6 @@ export class StateHandlerRoom extends Room<PopGameState> {
 
     update(deltaTime) {
         const timeSinceStart = new Date().getTime() - this.gameStartTime;
-        // // State Machine and Fire "Darts from here"
-        // if (this.engine.pauseGame) {
-        //     console.log("Game over");
-        //     return;
-        // }
 
         // Whack time based state machine
         // This should go somewhere else
@@ -85,10 +73,10 @@ export class StateHandlerRoom extends Room<PopGameState> {
                 // If the balloons havent been created yet
                 this.balloonsCreated = true;
 
-                Array.from(this.state.players.keys()).map((key) => {
-                    const player = this.state.players.get(key);
+                Array.from(this.state.players.keys()).map((sessionId) => {
+                    const player = this.state.players.get(sessionId);
                     range(player.startingBalloons).map((idx) => {
-                        this.popGame.addBalloon(key);
+                        this.popGame.addBalloon(sessionId);
                     });
                 });
             }
