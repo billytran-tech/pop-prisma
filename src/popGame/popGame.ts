@@ -227,13 +227,20 @@ export class PopGame {
                 group: 0,
             },
         });
+
         // Add to world
         Matter.Composite.add(this.world, newBalloon);
+
         // Update the bookkeeping bits
         this.balloons[balloonLabel] = newBalloon;
+
         player.balloons.set(
             balloonLabel,
-            new PopBalloon(newBalloon.position.x, newBalloon.position.y)
+            new PopBalloon(
+                balloonLabel,
+                newBalloon.position.x,
+                newBalloon.position.y
+            )
         );
     }
 
