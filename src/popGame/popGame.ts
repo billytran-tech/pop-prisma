@@ -233,7 +233,7 @@ export class PopGame {
 
                         const winningPlayer = this.state.balloons.get(
                             remainingBalloons[0]
-                        );
+                        ).label;
 
                         this.state.winningPlayer = winningPlayer;
                     }
