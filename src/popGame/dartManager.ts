@@ -1,6 +1,6 @@
 import { range } from "lodash";
 import { Engine } from "matter-js";
-import { PopGameEngine } from "./popGame";
+import { PopGame } from "./popGame";
 
 const timeBetweenFires = 3000; // Time between when darts are fired
 
@@ -28,15 +28,18 @@ const leftWallDartAngles = [90, 45, 135];
 class DartManager {
     worldHeight: number;
     worldWidth: number;
+
+    // Some addional offsets to add to the postion of whatever is shooting the darts
     xOffset: number;
     yOffset: number;
 
-    engine: PopGameEngine;
+    engine: PopGame;
 
     completed = false;
     playingStartedAt: number;
     lastFiredAt: number;
 
+    // This is not very elegant. But works for now
     singlesRound: number;
     doublesRound: number;
     tripplesRound: number;
@@ -44,7 +47,7 @@ class DartManager {
     spikes = false;
 
     constructor(
-        engine: PopGameEngine,
+        engine: PopGame,
         worldHeight: number,
         worldWidth: number,
         xOffset = 0,
