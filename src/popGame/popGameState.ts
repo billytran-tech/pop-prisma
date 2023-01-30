@@ -24,6 +24,21 @@ export class Dart extends Schema {
     }
 }
 
+export class WorldDimensions extends Schema {
+    
+    @type("number")
+    x: number;
+    @type("number")
+    y: number;
+
+    constructor(x: number, y: number) {
+        super();
+
+        this.x = x;
+        this.y = y;
+    }
+}
+
 // This class is a colyseus thing and automagically sends info to the client
 export class PopGameState extends Schema {
     @type("string")
@@ -42,4 +57,6 @@ export class PopGameState extends Schema {
 
     @type("string")
     winningPlayer;
+
+    @type(WorldDimensions) worldDimensions;
 }

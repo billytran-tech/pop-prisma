@@ -1,6 +1,6 @@
 import Matter, { Bodies } from "matter-js";
 import _ from "lodash";
-import { Dart, PopGameState, PopGameStates } from "./popGameState";
+import { Dart, PopGameState, PopGameStates, WorldDimensions } from "./popGameState";
 import DartManager from "./dartManager";
 import { PopBalloon, PopPlayer } from "./popPlayer";
 
@@ -42,7 +42,7 @@ export class PopGame {
 
     constructor(state, worldWidth: number, worldHeight: number) {
         this.state = state;
-
+        this.state.worldDimensions = new WorldDimensions(worldWidth, worldHeight)
         this.worldWidth = worldWidth;
         this.worldHeight = worldHeight;
 
