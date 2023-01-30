@@ -128,6 +128,7 @@ export class PopGame {
         this.initCollisionEvents();
     }
 
+    // Kind of the main Loop?
     onRoomUpdate(deltaTime) {
         const timeSinceStart = new Date().getTime() - this.gameStartTime;
 
@@ -164,13 +165,6 @@ export class PopGame {
         for (const key in this.balloons) {
             const bodyBalloon = this.balloons[key];
             const stateBalloon = this.state.balloons[bodyBalloon.label];
-
-            console.log(
-                "Updating Balloon",
-                stateBalloon,
-                bodyBalloon.position.x,
-                bodyBalloon.position.y
-            );
 
             stateBalloon.x = bodyBalloon.position.x;
             stateBalloon.y = bodyBalloon.position.y;
