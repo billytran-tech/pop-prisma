@@ -25,17 +25,17 @@ export class Dart extends Schema {
 }
 
 export class WorldDimensions extends Schema {
-    
     @type("number")
-    x: number;
-    @type("number")
-    y: number;
+    width: number;
 
-    constructor(x: number, y: number) {
+    @type("number")
+    height: number;
+
+    constructor(width: number, height: number) {
         super();
 
-        this.x = x;
-        this.y = y;
+        this.width = width;
+        this.height = height;
     }
 }
 
