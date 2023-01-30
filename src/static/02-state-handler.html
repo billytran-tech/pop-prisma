@@ -45,7 +45,7 @@
                 left: 0;
                 top: 0;
             }
-            .player {
+            .balloon {
                 width: 100px;
                 height: 100px;
                 position: absolute;
@@ -138,11 +138,14 @@
                     (location.port ? ":" + location.port : "")
             );
             var room;
+                
             client.joinOrCreate("state_handler").then((room_instance) => {
                 room = room_instance;
 
                 var dart;
                 var players = {};
+                var balloons = {}    
+
                 var colors = [
                     "red",
                     "green",
@@ -164,11 +167,6 @@
                     dom.innerText = "Dart";
 
                     dart.onChange = function (changes) {
-                        // console.log("Dart Change", changes);
-                        // dom.style.left = dart.x - 25 + "px";
-                        // dom.style.top = dart.y - 25 + "px";
-                        // dom.style.transform = `rotate(${dart.angle}rad)`;
-                        // dom.style.transform = `translate(${dart.x - 25}, ${dart.y - 25})`
                         dom.style.transition = "0.05s all ";
                         dom.style.transform = `translate(${dart.x - 25}px, ${
                             dart.y - 25
@@ -183,8 +181,6 @@
                 };
 
                 room.state.onChange = (changes) => {
-                    console.log("Room change");
-
                     changes.map((change) => {
                         if (change.field == "currentGameState") {
                             const gameStateDiv =
@@ -200,34 +196,36 @@
                 };
 
                 // listen to patches coming from the server
-                room.state.players.onAdd = function (player, sessionId) {
+                room.state.balloons.onAdd = function (balloon, sessionId) {
+                    console.log("Adding Balloon!")
+
                     var dom = document.createElement("div");
-                    dom.className = "player";
+                    dom.className = "balloon";
                     // dom.style.left = player.x + "px";
                     // dom.style.top = player.y + "px";
                     dom.style.background =
                         colors[Math.floor(Math.random() * colors.length)];
-                    dom.innerText = "Player " + sessionId;
+                    dom.innerText = "balloon " + balloon.label;
 
-                    player.onChange = function (changes) {
+                    balloon.onChange = function (changes) {
+                        console.log("balloon change")
                         // dom.style.left = player.x - 50 + "px";
                         // dom.style.top = player.y - 50 + "px";
                         dom.style.transition = "0.05s all ";
-                        dom.style.transform = `translate(${player.x - 50}px, ${
-                            player.y - 50
-                        }px) rotate(${player.angle}rad)`;
-                        dom.style.display = player.popped
+                        dom.style.transform = `translate(${balloon.x - 50}px, ${
+                            balloon.y - 50
+                        }px) rotate(${balloon.angle}rad)`;
+
+                        dom.style.display = balloon.popped
                             ? "none"
                             : dom.style.display;
-
-                        // console.log(player.angle)
                     };
 
-                    player.players[sessionId] = dom;
+                    balloons[balloon.label] = dom;
                     document.body.appendChild(dom);
                 };
 
-                room.state.players.onRemove = function (player, sessionId) {
+                room.state.balloons.onRemove = function (player, sessionId) {
                     document.body.removeChild(players[sessionId]);
                     delete players[sessionId];
                 };

@@ -9,17 +9,14 @@ export class StateHandlerRoom extends Room<PopGameState> {
     maxClients = 4; // Change this
 
     popGame: PopGame;
-    dartManager: DartManager;
-    gameStartTime = new Date().getTime();
+    // dartManager: DartManager;
 
     buyInTime: number = 10000;
-
-    balloonsCreated = false;
 
     onCreate(options) {
         this.setState(new PopGameState());
         this.popGame = new PopGame(this.state, 1000, 1000);
-        this.dartManager = new DartManager(this.popGame, 1000, 1000);
+        // this.dartManager = new DartManager(this.popGame, 1000, 1000);
 
         // Register user interactions here
         this.onMessage(
@@ -61,33 +58,7 @@ export class StateHandlerRoom extends Room<PopGameState> {
     }
 
     update(deltaTime) {
-        const timeSinceStart = new Date().getTime() - this.gameStartTime;
-
-        // Whack time based state machine
-        // This should go somewhere else
-        if (timeSinceStart < 5000) {
-            this.state.currentGameState = PopGameStates.betting;
-            // console.log("Buy in period");
-        } else if (timeSinceStart >= 5000) {
-            this.state.currentGameState = PopGameStates.running;
-
-            // Created the player's baloons if we haven't yet
-            if (!this.balloonsCreated) {
-                // If the balloons havent been created yet
-                this.balloonsCreated = true;
-
-                Array.from(this.state.players.keys()).map((sessionId) => {
-                    const player = this.state.players.get(sessionId);
-                    range(player.startingBalloons).map((idx) => {
-                        this.popGame.addBalloon(sessionId);
-                    });
-                });
-            }
-
-            this.dartManager.run(); // Fire darts if its time to. Probably should have this down a level
-
-            Matter.Engine.update(this.popGame.engine, deltaTime); // This triggers the afterUpdate in the PopGame Class
-        }
+        this.popGame.onRoomUpdate(deltaTime);
     }
 
     onAuth(client, options, req) {

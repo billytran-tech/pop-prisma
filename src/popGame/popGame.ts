@@ -9,6 +9,7 @@ const WALL_WIDTH = 10;
 // The pop game
 // Includes a reference to the matterjs physics engine and the colyseus room state
 export class PopGame {
+    // TODO: Organize these class variables
     worldWidth;
     worldHeight;
 
@@ -32,6 +33,13 @@ export class PopGame {
     dartManager: DartManager;
     pauseGame = false;
 
+    // TODO: Switch to basing things off of the rooms delta time
+    // We should probably base things off of the rooms deltaTime. Not
+    // RL time
+    gameStartTime = new Date().getTime();
+
+    balloonsCreated = false;
+
     constructor(state, worldWidth: number, worldHeight: number) {
         this.state = state;
 
@@ -42,7 +50,11 @@ export class PopGame {
         this.world = this.engine.world;
         this.init(worldWidth, worldHeight);
 
-        // this.dartManager = new DartManager();
+        this.dartManager = new DartManager(
+            this,
+            this.worldHeight,
+            this.worldWidth
+        );
     }
 
     init(worldWidth: number, worldHeight: number) {
@@ -116,6 +128,36 @@ export class PopGame {
         this.initCollisionEvents();
     }
 
+    onRoomUpdate(deltaTime) {
+        const timeSinceStart = new Date().getTime() - this.gameStartTime;
+
+        // Whack time based state machine
+        // This should go somewhere else
+        if (timeSinceStart < 5000) {
+            this.state.currentGameState = PopGameStates.betting;
+            // console.log("Buy in period");
+        } else if (timeSinceStart >= 5000) {
+            this.state.currentGameState = PopGameStates.running;
+
+            // Created the player's baloons if we haven't yet
+            if (!this.balloonsCreated) {
+                // If the balloons havent been created yet
+                this.balloonsCreated = true;
+
+                Array.from(this.state.players.keys()).map((sessionId) => {
+                    const player = this.state.players.get(sessionId);
+                    _.range(player.startingBalloons).map((idx) => {
+                        this.addBalloon(sessionId);
+                    });
+                });
+            }
+
+            this.dartManager.run(); // Fire darts if its time to. Probably should have this down a level
+
+            Matter.Engine.update(this.engine, deltaTime); // This triggers the afterUpdate in the PopGame Class
+        }
+    }
+
     // Iterate over the updated bodies from the world and update
     // their positions in the schema
     updateBalloonPositions() {
@@ -123,6 +165,7 @@ export class PopGame {
             const bodyBalloon = this.balloons[key];
             const stateBalloon = this.state.balloons.get(bodyBalloon.label);
 
+            console.log("Updating Balloon", stateBalloon);
             stateBalloon.x = bodyBalloon.position.x;
             stateBalloon.y = bodyBalloon.position.y;
         }
@@ -261,64 +304,4 @@ export class PopGame {
     //     // Remove from state
     //     this.state.removePlayer(sessionId);
     // }
-
-    fireDarts(darts: { x: number; y: number; angle: number }[]) {
-        const dartBodies = darts.map((dart) => {
-            console.log("Firing Dart");
-            return this.fireDart(dart.x, dart.y, dart.angle);
-        });
-        Matter.Composite.add(this.world, dartBodies);
-    }
-
-    getVectorsFromUnitAngle(angle: number) {
-        let xCorrection = 1;
-        let yCorrection = -1;
-
-        // Second Quadrant
-        if (angle > 90 && angle < 180) {
-            // adjustedAngle = angle - 45;
-        } else if (angle >= 180 && angle < 270) {
-            // Third Quad
-            // adjustedAngle = angle - 180;
-            yCorrection = -1;
-        } else if (angle > 270) {
-            // adjustedAngle = angle - 270;
-        } else {
-            // adjustedAngle = angle;
-        }
-        return {
-            x: Math.sin(angle * (Math.PI / 180)) * xCorrection,
-            y: Math.cos(angle * (Math.PI / 180)) * yCorrection,
-        };
-    }
-
-    fireDart(x: number, y: number, angle: number) {
-        // // const adjustedAngle = angle > 90 ?
-        // const xComponent = Math.cos(angle) * 1;
-        // const yComponent = Math.sin(angle) * 1;
-        const vectors = this.getVectorsFromUnitAngle(angle);
-
-        // console.log("Components", vectors);
-
-        const dart = Matter.Bodies.rectangle(x, y, 50, 50, {
-            isStatic: false,
-            restitution: 0,
-            force: { x: vectors.x * 70, y: vectors.y * 70 },
-            mass: 10000,
-            friction: 0,
-            frictionAir: 0,
-            frictionStatic: 0,
-            label: "dart",
-            collisionFilter: {
-                category: 0b100,
-                mask: 0b1,
-                group: 0,
-            },
-        });
-
-        this.darts.push(dart);
-        this.state.darts.push(new Dart(x, y));
-
-        return dart;
-    }
 }

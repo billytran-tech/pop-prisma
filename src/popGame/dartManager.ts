@@ -1,6 +1,7 @@
 import { range } from "lodash";
-import { Engine } from "matter-js";
+import Matter, { Engine } from "matter-js";
 import { PopGame } from "./popGame";
+import { Dart } from "./popGameState";
 
 const timeBetweenFires = 3000; // Time between when darts are fired
 
@@ -33,7 +34,7 @@ class DartManager {
     xOffset: number;
     yOffset: number;
 
-    engine: PopGame;
+    popGame: PopGame;
 
     completed = false;
     playingStartedAt: number;
@@ -47,13 +48,13 @@ class DartManager {
     spikes = false;
 
     constructor(
-        engine: PopGame,
+        popGame: PopGame,
         worldHeight: number,
         worldWidth: number,
         xOffset = 0,
         yOffset = 0
     ) {
-        this.engine = engine;
+        this.popGame = popGame;
 
         this.singlesRound = 4; // Fire four times
         this.doublesRound = 4;
@@ -172,7 +173,69 @@ class DartManager {
             };
         });
 
-        this.engine.fireDarts(darts);
+        this.fireDarts(darts);
+    }
+
+    fireDarts(darts: { x: number; y: number; angle: number }[]) {
+        const dartBodies = darts.map((dart) => {
+            console.log("Firing Dart");
+            return this.fireDart(dart.x, dart.y, dart.angle);
+        });
+        Matter.Composite.add(this.popGame.world, dartBodies);
+    }
+
+    getVectorsFromUnitAngle(angle: number) {
+        let xCorrection = 1;
+        let yCorrection = -1;
+
+        // Second Quadrant
+        if (angle > 90 && angle < 180) {
+            // adjustedAngle = angle - 45;
+        } else if (angle >= 180 && angle < 270) {
+            // Third Quad
+            // adjustedAngle = angle - 180;
+            yCorrection = -1;
+        } else if (angle > 270) {
+            // adjustedAngle = angle - 270;
+        } else {
+            // adjustedAngle = angle;
+        }
+        return {
+            x: Math.sin(angle * (Math.PI / 180)) * xCorrection,
+            y: Math.cos(angle * (Math.PI / 180)) * yCorrection,
+        };
+    }
+
+    fireDart(x: number, y: number, angle: number) {
+        // // const adjustedAngle = angle > 90 ?
+        // const xComponent = Math.cos(angle) * 1;
+        // const yComponent = Math.sin(angle) * 1;
+        const vectors = this.getVectorsFromUnitAngle(angle);
+
+        // console.log("Components", vectors);
+
+        const dart = Matter.Bodies.rectangle(x, y, 50, 50, {
+            isStatic: false,
+            restitution: 0,
+            force: { x: vectors.x * 70, y: vectors.y * 70 },
+            mass: 10000,
+            friction: 0,
+            frictionAir: 0,
+            frictionStatic: 0,
+            label: "dart",
+            collisionFilter: {
+                category: 0b100,
+                mask: 0b1,
+                group: 0,
+            },
+        });
+
+        // TODO: Combine classes that have a matterjs body
+        // and also have a schema
+        this.popGame.darts.push(dart); // These are the Matter JS bodies.
+        this.popGame.state.darts.push(new Dart(x, y));
+
+        return dart;
     }
 
     // Returns one of the four predefined wall positions
