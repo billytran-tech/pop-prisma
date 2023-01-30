@@ -163,9 +163,15 @@ export class PopGame {
     updateBalloonPositions() {
         for (const key in this.balloons) {
             const bodyBalloon = this.balloons[key];
-            const stateBalloon = this.state.balloons.get(bodyBalloon.label);
+            const stateBalloon = this.state.balloons[bodyBalloon.label];
 
-            console.log("Updating Balloon", stateBalloon);
+            console.log(
+                "Updating Balloon",
+                stateBalloon,
+                bodyBalloon.position.x,
+                bodyBalloon.position.y
+            );
+
             stateBalloon.x = bodyBalloon.position.x;
             stateBalloon.y = bodyBalloon.position.y;
         }

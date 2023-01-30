@@ -212,9 +212,12 @@
                         // dom.style.left = player.x - 50 + "px";
                         // dom.style.top = player.y - 50 + "px";
                         dom.style.transition = "0.05s all ";
+                        console.log("Translate", `translate(${balloon.x - 50}px, ${
+                            balloon.y - 50
+                        }px)`)
                         dom.style.transform = `translate(${balloon.x - 50}px, ${
                             balloon.y - 50
-                        }px) rotate(${balloon.angle}rad)`;
+                        }px)`;
 
                         dom.style.display = balloon.popped
                             ? "none"
