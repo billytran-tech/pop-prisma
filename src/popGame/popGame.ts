@@ -155,39 +155,44 @@ export class PopGame {
                     pair.bodyA.label == "dart" || pair.bodyB.label == "dart";
 
                 if (dartCollision) {
-                    if (pair.bodyA.label.charAt(0) == "b") {
-                        // this.removePlayer(pair.bodyA.label);
+                    if (pair.bodyA.label.startsWith("balloon")) {
                         Matter.Composite.remove(this.world, pair.bodyA);
-                        const player = this.state.players.get(pair.bodyA.label);
-                        player.popped = true;
-                    }
 
-                    if (pair.bodyB.label.charAt(0) == "b") {
+                        const balloon = this.state.balloons.get(
+                            pair.bodyA.label
+                        );
+                        balloon.popped = true;
+                    } else {
                         // this.removePlayer(pair.bodyA.label);
                         Matter.Composite.remove(this.world, pair.bodyB);
 
-                        const player = this.state.players.get(pair.bodyB.label);
-                        player.popped = true;
+                        const balloon = this.state.balloons.get(
+                            pair.bodyB.label
+                        );
+                        balloon.popped = true;
                     }
 
                     // Check for winner
+                    // Prbably should keep a counter. Would be faster than looping
                     const remainingBalloons = Array.from(
-                        this.state.players.keys()
+                        this.state.balloons.keys()
                     ).filter((key) => {
-                        const player = this.state.players[key];
+                        const balloon = this.state.balloons[key];
 
-                        // console.log("filter");
-                        // console.log("Player", player);
-
-                        return player.popped == false;
+                        return balloon.popped == false;
                     });
 
-                    console.log("Remaining Baloons", remainingBalloons.length);
+                    console.log("Remaining Balloons", remainingBalloons.length);
 
-                    // Set the winner
+                    // Set the winner and pause the game?
                     if (remainingBalloons.length == 1) {
                         this.pauseGame = true;
-                        this.state.winningPlayer = remainingBalloons[0];
+
+                        const winningPlayer = this.state.balloons.get(
+                            remainingBalloons[0]
+                        );
+
+                        this.state.winningPlayer = winningPlayer;
                     }
                 }
             });
@@ -204,7 +209,10 @@ export class PopGame {
         const currentBalloonLength = Array.from(
             this.state.balloons.keys()
         ).length;
-        const balloonLabel = playerSessionId + `_${currentBalloonLength + 1}`;
+
+        // This should be its own function or something
+        const balloonLabel =
+            "balloon" + playerSessionId + `_${currentBalloonLength + 1}`;
 
         const startX =
             this.worldWidth / 2 + parseInt((Math.random() * 5).toFixed()) - 100;
@@ -244,15 +252,15 @@ export class PopGame {
         );
     }
 
-    removePlayer(sessionId) {
-        // Remove from world
-        const player = this.players[sessionId];
-        // if (!player) return;
-        Matter.Composite.remove(this.world, player);
+    // removePlayer(sessionId) {
+    //     // Remove from world
+    //     const player = this.players[sessionId];
+    //     // if (!player) return;
+    //     Matter.Composite.remove(this.world, player);
 
-        // Remove from state
-        this.state.removePlayer(sessionId);
-    }
+    //     // Remove from state
+    //     this.state.removePlayer(sessionId);
+    // }
 
     fireDarts(darts: { x: number; y: number; angle: number }[]) {
         const dartBodies = darts.map((dart) => {
@@ -290,7 +298,7 @@ export class PopGame {
         // const yComponent = Math.sin(angle) * 1;
         const vectors = this.getVectorsFromUnitAngle(angle);
 
-        console.log("Components", vectors);
+        // console.log("Components", vectors);
 
         const dart = Matter.Bodies.rectangle(x, y, 50, 50, {
             isStatic: false,

@@ -69,6 +69,9 @@ export class StateHandlerRoom extends Room<PopGameState> {
             this.state.currentGameState = PopGameStates.betting;
             // console.log("Buy in period");
         } else if (timeSinceStart >= 5000) {
+            this.state.currentGameState = PopGameStates.running;
+
+            // Created the player's baloons if we haven't yet
             if (!this.balloonsCreated) {
                 // If the balloons havent been created yet
                 this.balloonsCreated = true;
@@ -81,10 +84,9 @@ export class StateHandlerRoom extends Room<PopGameState> {
                 });
             }
 
-            this.state.currentGameState = PopGameStates.running;
+            this.dartManager.run(); // Fire darts if its time to. Probably should have this down a level
 
-            this.dartManager.run(); // Fire darts if its time to
-            Matter.Engine.update(this.popGame.engine, deltaTime);
+            Matter.Engine.update(this.popGame.engine, deltaTime); // This triggers the afterUpdate in the PopGame Class
         }
     }
 

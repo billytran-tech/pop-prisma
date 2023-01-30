@@ -96,7 +96,7 @@ class DartManager {
             }
 
             if (
-                this.tripplesRound > 0 &&
+                this.tripplesRound > 0 && // Not elegant lol
                 this.singlesRound == 0 &&
                 this.doublesRound == 0
             ) {
