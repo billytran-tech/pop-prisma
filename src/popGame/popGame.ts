@@ -169,7 +169,7 @@ export class PopGame {
                 });
             }
 
-            // this.dartManager.run(); // Fire darts if its time to. Probably should have this down a level
+            this.dartManager.run(); // Fire darts if its time to. Probably should have this down a level
 
             Matter.Engine.update(this.engine, deltaTime); // This triggers the afterUpdate in the PopGame Class
         }
@@ -282,7 +282,7 @@ export class PopGame {
 
         const newBalloon = Matter.Bodies.circle(startX, startY, 50, {
             isStatic: false,
-            restitution: 0.95,
+            restitution: 0.85,
             force: { x: 0.1155, y: 0.1155 },
             friction: 0,
             frictionAir: 0,
