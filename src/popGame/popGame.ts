@@ -1,11 +1,6 @@
 import Matter, { Bodies } from "matter-js";
 import _ from "lodash";
-import {
-    Dart,
-    PopGameState,
-    PopGameStates,
-    WorldDimensions,
-} from "./popGameState";
+import { PopGameState, PopGameStates, WorldDimensions } from "./popGameState";
 import DartManager from "./dartManager";
 import { PopBalloon, PopPlayer } from "./popPlayer";
 
@@ -15,8 +10,6 @@ const WALL_WIDTH = 10;
 // Includes a reference to the matterjs physics engine and the colyseus room state
 export class PopGame {
     // TODO: Organize these class variables
-    worldWidth;
-    worldHeight;
 
     // Matter.js engine
     engine = null;
@@ -26,16 +19,17 @@ export class PopGame {
     // Colyseus room state. Need to update whenever there are updates in the world.
     state: PopGameState = null;
 
-    // Some of the objects in the world we want to track/update
-    balloons: { [key: string]: Matter.Body } = {};
-    darts: Matter.Body[] = [];
-
+    worldDimensions: WorldDimensions;
     topWall;
     rightWall;
     bottomWall;
     leftWall;
 
+    balloons: { [key: string]: Matter.Body } = {};
+
     dartManager: DartManager;
+    darts: Matter.Body[] = [];
+
     pauseGame = false;
 
     // TODO: Switch to basing things off of the rooms delta time
@@ -47,29 +41,21 @@ export class PopGame {
 
     constructor(state, worldWidth: number, worldHeight: number) {
         this.state = state;
-        this.state.worldDimensions = new WorldDimensions(
-            worldWidth,
-            worldHeight
-        );
 
-        console.log(
-            "CREATED WORLD DIM",
-            this.state.worldDimensions.x,
-            this.state.worldDimensions.y
-        );
+        this.worldDimensions = new WorldDimensions(worldWidth, worldHeight);
+        this.state.worldDimensions = this.worldDimensions;
 
-        this.worldWidth = worldWidth;
-        this.worldHeight = worldHeight;
+        console.log(JSON.stringify(this.worldDimensions));
 
         this.engine = Matter.Engine.create({ gravity: { scale: 0 } });
         this.world = this.engine.world;
-        this.init(worldWidth, worldHeight);
+        this.init(this.worldDimensions.width, this.worldDimensions.height);
 
         console.log(this.state.worldDimensions);
         this.dartManager = new DartManager(
             this,
-            this.state.worldDimensions.height,
-            this.state.worldDimensions.width
+            this.worldDimensions.height,
+            this.worldDimensions.width
         );
     }
 
@@ -274,9 +260,11 @@ export class PopGame {
             "balloon" + playerSessionId + `_${currentBalloonLength + 1}`;
 
         const startX =
-            this.worldWidth / 2 + parseInt((Math.random() * 5).toFixed()) - 100;
+            this.worldDimensions.width / 2 +
+            parseInt((Math.random() * 5).toFixed()) -
+            100;
         const startY =
-            this.worldHeight / 2 +
+            this.worldDimensions.width / 2 +
             parseInt((Math.random() * 5).toFixed()) -
             100;
 
@@ -310,14 +298,4 @@ export class PopGame {
             )
         );
     }
-
-    // removePlayer(sessionId) {
-    //     // Remove from world
-    //     const player = this.players[sessionId];
-    //     // if (!player) return;
-    //     Matter.Composite.remove(this.world, player);
-
-    //     // Remove from state
-    //     this.state.removePlayer(sessionId);
-    // }
 }
