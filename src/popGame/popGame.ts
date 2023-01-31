@@ -51,7 +51,6 @@ export class PopGame {
         this.world = this.engine.world;
         this.init(this.worldDimensions.width, this.worldDimensions.height);
 
-        console.log(this.state.worldDimensions);
         this.dartManager = new DartManager(
             this,
             this.worldDimensions.height,
