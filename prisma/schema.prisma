@@ -19,13 +19,14 @@ model User {
   credits     Credit[]
   debits      Debit[]
   withdrawals Withdraw[]
+  gamePlays    GamePlay[]
 }
 
 model Balance {
   id          String     @id @default(uuid())
   user        User       @relation(fields: [userId], references: [id])
-  userId      String     @unique  // We'll have to drop this when we add more balance/coin types
-  type        String              // Like sol or something
+  userId      String     @unique // We'll have to drop this when we add more balance/coin types
+  type        String // Like sol or something
   amount      BigInt
   credits     Credit[]
   debits      Debit[]
@@ -62,5 +63,21 @@ model Withdraw {
 }
 
 model Game {
-  id Int @id @default(autoincrement())
+  id           Int        @id @default(autoincrement())
+  processed    Boolean    @default(false)
+  winnerPayout String?
+  housePayout  String?
+  createdAt    DateTime
+  updatedAt    DateTime
+  GamePlay     GamePlay[]
+}
+
+model GamePlay {
+  id                String @id @default(uuid())
+  user              User   @relation(fields: [userId], references: [id])
+  userId            String
+  game              Game   @relation(fields: [gameId], references: [id])
+  gameId            Int
+  balloonsBought    Int
+  balloonsRemaining Int
 }
