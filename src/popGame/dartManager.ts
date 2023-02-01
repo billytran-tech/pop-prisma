@@ -209,7 +209,7 @@ class DartManager {
         // const yComponent = Math.sin(angle) * 1;
         const vectors = this.getVectorsFromUnitAngle(angle);
 
-        // console.log("Components", vectors);
+        console.log("Components", vectors);
 
         const dartLabel = `dart_${this.dartNumber}`;
         const dart = Matter.Bodies.rectangle(x, y, 50, 50, {
@@ -231,7 +231,9 @@ class DartManager {
         // TODO: Combine classes that have a matterjs body
         // and also have a schema
         this.popGame.darts.push(dart); // These are the Matter JS bodies.
-        this.popGame.state.darts.push(new Dart(dartLabel, x, y));
+        this.popGame.state.darts.push(
+            new Dart(dartLabel, x, y, dart.velocity.x, dart.velocity.y)
+        );
         this.dartNumber++;
 
         return dart;

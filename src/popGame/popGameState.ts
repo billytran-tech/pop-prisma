@@ -10,6 +10,20 @@ export const PopGameStates = {
     gameOver: "game-over",
 };
 
+export class Velocity extends Schema {
+    @type("number")
+    x: number;
+    @type("number")
+    y: number;
+
+    constructor(x: number, y: number) {
+        super();
+
+        this.x = x;
+        this.y = y;
+    }
+}
+
 export class Dart extends Schema {
     @type("number")
     x: number = 0;
@@ -18,12 +32,23 @@ export class Dart extends Schema {
     @type("string")
     label: string;
 
-    constructor(label: string, x: number, y: number) {
+    @type(Velocity)
+    velocity: Velocity;
+
+    constructor(
+        label: string,
+        x: number,
+        y: number,
+        vectorX: number,
+        vectorY: number
+    ) {
         super();
 
         this.label = label;
         this.x = x;
         this.y = y;
+
+        this.velocity = new Velocity(vectorX, vectorY);
     }
 }
 
