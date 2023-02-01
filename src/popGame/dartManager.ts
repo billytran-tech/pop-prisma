@@ -9,22 +9,22 @@ const timeBetweenFires = 3000; // Time between when darts are fired
 // const rightWallOneDart = [180];
 // const rightWallTwoDarts = [225, 315];
 // const rightWallThreeDarts =
-const rightWallDartAngles = [270, 225, 315];
+const topRightDartAngles = [225, 205, 245];
 
 // const topWallOneDart = [90];
 // const topWallTwoDarts = [135, 225];
 // const topWallThreeDarts = [80, 135, 225];
-const topWallDartAngles = [180, 135, 225];
+const topLeftDartAngles = [135, 115, 155];
 
 // const bottomWallOneDart = [0];
 // const bottomWallTwoDarts = [315, 45];
 // const bottomWallThreeDarts = [0, 315, 45];
-const bottomWallDartAngles = [0, 315, 45];
+const bottomLeftDartAngles = [45, 25, 65];
 
 // const leftWallOneDart = [90];
 // const leftWallTwoDarts = [135, 45];
 // const leftWallThreeDarts = [90, 45, 135];
-const leftWallDartAngles = [90, 45, 135];
+const bottomRightDartAngles = [315, 295, 335];
 
 class DartManager {
     worldHeight: number;
@@ -119,39 +119,39 @@ class DartManager {
     getSetFiringPositions() {}
 
     // Hard coded stuff for walls
-    topWallPosition() {
+    getTopLeftCorner() {
         return {
-            label: "topWall",
-            x: this.worldWidth / 2,
-            y: this.yOffset,
-            angles: topWallDartAngles,
+            label: "topLeftCorner",
+            x: 0,
+            y: 0,
+            angles: topLeftDartAngles,
         };
     }
 
-    rightWallPosition() {
+    getTopRightCorner() {
         return {
-            label: "rightWall",
+            label: "topRightCorner",
             x: this.worldWidth,
-            y: this.worldHeight / 2,
-            angles: rightWallDartAngles,
+            y: 0,
+            angles: topRightDartAngles,
         };
     }
 
-    bottomWallPosition() {
+    getBottomRightCorner() {
         return {
-            label: "bottomWall",
-            x: this.worldWidth / 2,
-            y: this.worldHeight + this.yOffset,
-            angles: bottomWallDartAngles,
+            label: "bottomRightCorner",
+            x: this.worldWidth,
+            y: this.worldHeight,
+            angles: bottomRightDartAngles,
         };
     }
 
-    getLeftWallPosition() {
+    getBottomLeftCorner() {
         return {
-            label: "leftWall",
-            x: this.xOffset,
-            y: this.worldHeight / 2,
-            angles: leftWallDartAngles,
+            label: "bottomLeftCorner",
+            x: 0,
+            y: this.worldHeight,
+            angles: bottomLeftDartAngles,
         };
     }
 
@@ -246,16 +246,16 @@ class DartManager {
 
         switch (roll) {
             case 0: {
-                return this.topWallPosition();
+                return this.getTopLeftCorner();
             }
             case 1: {
-                return this.rightWallPosition();
+                return this.getTopRightCorner();
             }
             case 2: {
-                return this.bottomWallPosition();
+                return this.getBottomRightCorner();
             }
             case 3: {
-                return this.getLeftWallPosition();
+                return this.getBottomLeftCorner();
             }
         }
     }
