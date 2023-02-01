@@ -47,6 +47,8 @@ class DartManager {
 
     spikes = false;
 
+    dartNumber: number = 0;
+
     constructor(
         popGame: PopGame,
         worldHeight: number,
@@ -153,11 +155,6 @@ class DartManager {
         };
     }
 
-    fireLeftWall(numberOfDarts: number) {
-        const leftWallPosition = this.getLeftWallPosition();
-        const darts = [];
-    }
-
     fireRandomWall(numberOfDarts: number) {
         const wall = this.getRandomWallPosition();
         console.log(wall);
@@ -214,6 +211,7 @@ class DartManager {
 
         // console.log("Components", vectors);
 
+        const dartLabel = `dart_${this.dartNumber}`;
         const dart = Matter.Bodies.rectangle(x, y, 50, 50, {
             isStatic: false,
             restitution: 0,
@@ -222,7 +220,7 @@ class DartManager {
             friction: 0,
             frictionAir: 0,
             frictionStatic: 0,
-            label: "dart",
+            label: dartLabel,
             collisionFilter: {
                 category: 0b100,
                 mask: 0b1,
@@ -233,7 +231,8 @@ class DartManager {
         // TODO: Combine classes that have a matterjs body
         // and also have a schema
         this.popGame.darts.push(dart); // These are the Matter JS bodies.
-        this.popGame.state.darts.push(new Dart(x, y));
+        this.popGame.state.darts.push(new Dart(dartLabel, x, y));
+        this.dartNumber++;
 
         return dart;
     }

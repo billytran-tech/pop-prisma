@@ -15,10 +15,13 @@ export class Dart extends Schema {
     x: number = 0;
     @type("number")
     y: number = 0;
+    @type("string")
+    label: string;
 
-    constructor(x: number, y: number) {
+    constructor(label: string, x: number, y: number) {
         super();
 
+        this.label = label;
         this.x = x;
         this.y = y;
     }
