@@ -212,7 +212,7 @@ class DartManager {
         // console.log("Components", vectors);
 
         const dartLabel = `dart_${this.dartNumber}`;
-        const dart = Matter.Bodies.rectangle(x, y, 50, 50, {
+        const dart = Matter.Bodies.rectangle(x, y, 5, 50, {
             isStatic: false,
             restitution: 0,
             force: { x: vectors.x * 70, y: vectors.y * 70 },
