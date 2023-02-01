@@ -204,9 +204,6 @@ class DartManager {
     }
 
     fireDart(x: number, y: number, angle: number) {
-        // // const adjustedAngle = angle > 90 ?
-        // const xComponent = Math.cos(angle) * 1;
-        // const yComponent = Math.sin(angle) * 1;
         const vectors = this.getVectorsFromUnitAngle(angle);
 
         console.log("Components", vectors);
@@ -232,7 +229,7 @@ class DartManager {
         // and also have a schema
         this.popGame.darts.push(dart); // These are the Matter JS bodies.
         this.popGame.state.darts.push(
-            new Dart(dartLabel, x, y, dart.velocity.x, dart.velocity.y)
+            new Dart(dartLabel, x, y, dart.velocity.x, dart.velocity.y, angle)
         );
         this.dartNumber++;
 

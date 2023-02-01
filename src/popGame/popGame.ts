@@ -199,7 +199,8 @@ export class PopGame {
 
             pairs.forEach((pair) => {
                 const dartCollision =
-                    pair.bodyA.label == "dart" || pair.bodyB.label == "dart";
+                    pair.bodyA.label.startsWith("dart") ||
+                    pair.bodyB.label.startsWith("dart");
 
                 if (dartCollision) {
                     if (pair.bodyA.label.startsWith("balloon")) {

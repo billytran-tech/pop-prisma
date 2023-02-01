@@ -32,6 +32,9 @@ export class Dart extends Schema {
     @type("string")
     label: string;
 
+    @type("number")
+    angle: number;
+
     @type(Velocity)
     velocity: Velocity;
 
@@ -40,7 +43,8 @@ export class Dart extends Schema {
         x: number,
         y: number,
         vectorX: number,
-        vectorY: number
+        vectorY: number,
+        angle: number
     ) {
         super();
 
@@ -49,6 +53,7 @@ export class Dart extends Schema {
         this.y = y;
 
         this.velocity = new Velocity(vectorX, vectorY);
+        this.angle = angle;
     }
 }
 
