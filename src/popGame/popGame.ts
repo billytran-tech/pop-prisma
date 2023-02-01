@@ -178,6 +178,9 @@ export class PopGame {
             const stateDart = this.state.darts.at(index);
             stateDart.x = dart.position.x;
             stateDart.y = dart.position.y;
+
+            stateDart.velocity.x = dart.velocity.x;
+            stateDart.velocity.y = dart.velocity.y;
         });
     }
 
