@@ -1,6 +1,11 @@
 import Matter, { Bodies } from "matter-js";
 import _ from "lodash";
-import { PopGameState, PopGameStates, WorldDimensions } from "./popGameState";
+import {
+    BalloonState,
+    PopGameState,
+    PopGameStates,
+    WorldDimensions,
+} from "./popGameState";
 import DartManager from "./dartManager";
 import { PopBalloon, PopPlayer } from "./popPlayer";
 
@@ -209,7 +214,8 @@ export class PopGame {
                         const balloon = this.state.balloons.get(
                             pair.bodyA.label
                         );
-                        balloon.popped = true;
+
+                        balloon.balloonState = BalloonState.popped;
                     } else {
                         // this.removePlayer(pair.bodyA.label);
                         Matter.Composite.remove(this.world, pair.bodyB);
@@ -217,7 +223,8 @@ export class PopGame {
                         const balloon = this.state.balloons.get(
                             pair.bodyB.label
                         );
-                        balloon.popped = true;
+
+                        balloon.balloonState = BalloonState.popped;
                     }
 
                     // Check for winner
