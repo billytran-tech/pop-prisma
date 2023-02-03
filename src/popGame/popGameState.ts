@@ -24,6 +24,12 @@ export class Velocity extends Schema {
     }
 }
 
+export const BalloonState = {
+    unpopped: 1,
+    popping: 2,
+    popped: 3
+}
+
 export class Dart extends Schema {
     @type("number")
     x: number = 0;

@@ -1,4 +1,5 @@
 import { Schema, type, MapSchema } from "@colyseus/schema";
+import { BalloonState } from "./popGameState";
 
 const PLAYER_HEIGHT = 100;
 const PLAYER_WIDTH = 100;
@@ -32,8 +33,11 @@ export class PopBalloon extends Schema {
     @type("number")
     angle;
 
-    @type("boolean")
-    popped: boolean = false;
+    @type("number")
+    balloonState;
+
+    // @type("boolean")
+    // popped: boolean = false;
 
     @type("string")
     label: string;
@@ -47,5 +51,6 @@ export class PopBalloon extends Schema {
         this.x = x;
         this.y = y;
         this.label = label;
+        this.balloonState = BalloonState.unpopped;
     }
 }
