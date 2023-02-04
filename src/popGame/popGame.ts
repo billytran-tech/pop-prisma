@@ -8,6 +8,8 @@ import {
 } from "./popGameState";
 import DartManager from "./dartManager";
 import { PopBalloon, PopPlayer } from "./popPlayer";
+import { MapSchema, ArraySchema } from "@colyseus/schema";
+import { Dart } from "./popGameState";
 
 const WALL_WIDTH = 10;
 
@@ -137,13 +139,15 @@ export class PopGame {
     // Kind of the main Loop?
     onRoomUpdate(deltaTime) {
         const timeSinceStart = new Date().getTime() - this.gameStartTime;
+        console.log(timeSinceStart);
 
         // Whack time based state machine
         // This should go somewhere else
-        if (timeSinceStart < 5000) {
+        if (timeSinceStart < 7500) {
             this.state.currentGameState = PopGameStates.betting;
             // console.log("Buy in period");
-        } else if (timeSinceStart >= 5000) {
+        } else if (timeSinceStart >= 7500 && timeSinceStart < 30000) {
+            console.log("Running");
             this.state.currentGameState = PopGameStates.running;
 
             // Created the player's baloons if we haven't yet
@@ -162,6 +166,29 @@ export class PopGame {
             this.dartManager.run(); // Fire darts if its time to. Probably should have this down a level
 
             Matter.Engine.update(this.engine, deltaTime); // This triggers the afterUpdate in the PopGame Class
+        } else if (timeSinceStart >= 30000) {
+            console.log("resetting");
+            // Clear all of the stuff
+
+            // Reset the clock
+            this.balloonsCreated = false;
+
+            // Clear the board
+            // Balloons
+            Object.entries(this.balloons).map((keyValue) => {
+                Matter.Composite.remove(this.world, keyValue[1]);
+            });
+            this.balloons = {};
+            this.state.balloons = new MapSchema<PopBalloon>();
+
+            // Darts
+            this.darts.map((dart) => {
+                Matter.Composite.remove(this.world, dart);
+            });
+            this.darts = [];
+            this.state.darts = new ArraySchema<Dart>();
+
+            this.gameStartTime = new Date().getTime();
         }
     }
 
@@ -255,7 +282,7 @@ export class PopGame {
     }
 
     addPlayer(sessionId) {
-        this.state.players.set(sessionId, new PopPlayer());
+        this.state.players.set(sessionId, new PopPlayer(sessionId));
     }
 
     // Adds a balloon Body and updates the state schema

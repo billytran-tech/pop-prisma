@@ -21,8 +21,8 @@ export class StateHandlerRoom extends Room<PopGameState> {
         this.onMessage(
             "buy-balloons",
             (client, message: { balloonCount: number }) => {
-                // By balloons
-                // this.popGame.addBalloons
+                console.log("Got Message to buy balloons");
+                console.log(message);
             }
         );
 

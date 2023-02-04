@@ -15,6 +15,15 @@ export class PopPlayer extends Schema {
 
     @type("number")
     credits: number = 50; // Number of credits in lamport?
+
+    @type("string")
+    sessionId: string;
+
+    constructor(sessionId: string) {
+        super();
+
+        this.sessionId = sessionId;
+    }
 }
 
 export class PopBalloon extends Schema {
@@ -52,5 +61,6 @@ export class PopBalloon extends Schema {
         this.y = y;
         this.label = label;
         this.balloonState = BalloonState.unpopped;
+        this.owner = owner;
     }
 }
