@@ -296,16 +296,10 @@ export class PopGame {
         const balloonLabel =
             "balloon" + playerSessionId + `_${currentBalloonLength + 1}`;
 
-        const startX =
-            this.worldDimensions.width / 2 +
-            parseInt((Math.random() * 5).toFixed()) -
-            100;
-        const startY =
-            this.worldDimensions.width / 2 +
-            parseInt((Math.random() * 5).toFixed()) -
-            100;
+        const startX = parseInt((Math.random() * 500).toFixed()) + 10;
+        const startY = parseInt((Math.random() * 500).toFixed()) + 10;
 
-        const newBalloon = Matter.Bodies.circle(100, 100, 17, {
+        const newBalloon = Matter.Bodies.circle(startX, startY, 17, {
             isStatic: false,
             restitution: 0.78,
             force: { x: -0.01, y: 0.01 },
