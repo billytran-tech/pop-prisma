@@ -214,7 +214,7 @@ export class PopGame {
                         const balloon = this.state.balloons.get(
                             pair.bodyA.label
                         );
-
+                        console.log("Setting balloon", BalloonState.popped);
                         balloon.balloonState = BalloonState.popped;
                     } else {
                         // this.removePlayer(pair.bodyA.label);
@@ -223,7 +223,7 @@ export class PopGame {
                         const balloon = this.state.balloons.get(
                             pair.bodyB.label
                         );
-
+                        console.log("Setting balloon", BalloonState.popped);
                         balloon.balloonState = BalloonState.popped;
                     }
 
@@ -240,14 +240,14 @@ export class PopGame {
                     console.log("Remaining Balloons", remainingBalloons.length);
 
                     // Set the winner and pause the game?
-                    if (remainingBalloons.length == 1) {
+                    if (remainingBalloons.length == 0) {
                         this.pauseGame = true;
 
-                        const winningPlayer = this.state.balloons.get(
-                            remainingBalloons[0]
-                        ).label;
+                        // const winningPlayer = this.state.balloons.get(
+                        //     remainingBalloons[0]
+                        // ).label;
 
-                        this.state.winningPlayer = winningPlayer;
+                        this.state.winningPlayer = "test";
                     }
                 }
             });
@@ -278,10 +278,10 @@ export class PopGame {
             parseInt((Math.random() * 5).toFixed()) -
             100;
 
-        const newBalloon = Matter.Bodies.circle(startX, startY, 50, {
+        const newBalloon = Matter.Bodies.circle(100, 100, 17, {
             isStatic: false,
-            restitution: 0.85,
-            force: { x: 0.1155, y: 0.1155 },
+            restitution: 0.78,
+            force: { x: -0.01, y: 0.01 },
             friction: 0,
             frictionAir: 0,
             frictionStatic: 0,

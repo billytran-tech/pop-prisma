@@ -90,6 +90,7 @@ class DartManager {
                 console.log("Firing single");
                 this.singlesRound--;
                 this.fireRandomWall(1);
+                // this.fireDart(300, 300, 0, true);
             }
 
             if (this.doublesRound > 0 && this.singlesRound == 0) {
@@ -203,7 +204,7 @@ class DartManager {
         };
     }
 
-    fireDart(x: number, y: number, angle: number) {
+    fireDart(x: number, y: number, angle: number, single = false) {
         const vectors = this.getVectorsFromUnitAngle(angle);
 
         console.log("Components", vectors);
@@ -224,6 +225,7 @@ class DartManager {
                 group: 0,
             },
         });
+        console.log("Dart XY", dart.position.x, dart.position.y);
 
         // TODO: Combine classes that have a matterjs body
         // and also have a schema
@@ -232,6 +234,9 @@ class DartManager {
             new Dart(dartLabel, x, y, dart.velocity.x, dart.velocity.y, angle)
         );
         this.dartNumber++;
+
+        Matter.Body.rotate(dart, angle);
+        if (single) Matter.Composite.add(this.popGame.world, dart);
 
         return dart;
     }

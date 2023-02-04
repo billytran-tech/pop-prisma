@@ -7,7 +7,7 @@ const PLAYER_WIDTH = 100;
 export class PopPlayer extends Schema {
     // The number of the balloons the player starts with at the beginning of the round
     @type("number")
-    startingBalloons: number = 5;
+    startingBalloons: number = 25;
 
     // The starting balloons number decremented as they get poppe
     @type("number")
