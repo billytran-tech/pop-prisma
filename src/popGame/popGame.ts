@@ -142,7 +142,7 @@ export class PopGame {
                     group: 0,
                 },
             }
-        )
+        );
 
         this.topLeftBallista = Bodies.circle(
             WALL_WIDTH / 2,
@@ -156,7 +156,7 @@ export class PopGame {
                     group: 0,
                 },
             }
-        )
+        );
 
         this.bottomLeftBallista = Bodies.circle(
             WALL_WIDTH / 2,
@@ -170,7 +170,7 @@ export class PopGame {
                     group: 0,
                 },
             }
-        )
+        );
 
         this.bottomRightBallista = Bodies.circle(
             WALL_WIDTH + worldWidth + WALL_WIDTH / 2,
@@ -184,8 +184,7 @@ export class PopGame {
                     group: 0,
                 },
             }
-        )
-
+        );
 
         Matter.Composite.add(this.world, [
             this.topWall,
@@ -195,7 +194,7 @@ export class PopGame {
             this.topRightBallista,
             this.topLeftBallista,
             this.bottomLeftBallista,
-            this.bottomRightBallista
+            this.bottomRightBallista,
         ]);
 
         this.initUpdateEvents();
