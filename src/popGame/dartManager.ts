@@ -132,7 +132,7 @@ class DartManager {
     getTopRightCorner() {
         return {
             label: "topRightCorner",
-            x: this.worldWidth,
+            x: this.worldWidth + 30,
             y: 0,
             angles: topRightDartAngles,
         };
@@ -151,7 +151,7 @@ class DartManager {
         return {
             label: "bottomLeftCorner",
             x: 0,
-            y: this.worldHeight,
+            y: this.worldHeight + 30,
             angles: bottomLeftDartAngles,
         };
     }
