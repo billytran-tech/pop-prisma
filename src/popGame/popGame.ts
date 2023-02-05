@@ -31,6 +31,10 @@ export class PopGame {
     rightWall;
     bottomWall;
     leftWall;
+    topRightBallista;
+    topLeftBallista;
+    bottomRightBallista;
+    bottomLeftBallista;
 
     balloons: { [key: string]: Matter.Body } = {};
 
@@ -95,6 +99,7 @@ export class PopGame {
                 },
             }
         );
+
         this.bottomWall = Bodies.rectangle(
             WALL_WIDTH + worldWidth / 2,
             WALL_WIDTH + worldHeight + WALL_WIDTH / 2,
@@ -125,11 +130,72 @@ export class PopGame {
             }
         );
 
+        this.topRightBallista = Bodies.circle(
+            WALL_WIDTH + worldWidth + WALL_WIDTH / 2,
+            WALL_WIDTH / 2,
+            34,
+            {
+                isStatic: true,
+                label: "top-right-ballista",
+                collisionFilter: {
+                    category: 0b10,
+                    group: 0,
+                },
+            }
+        )
+
+        this.topLeftBallista = Bodies.circle(
+            WALL_WIDTH / 2,
+            WALL_WIDTH / 2,
+            34,
+            {
+                isStatic: true,
+                label: "top-left-ballista",
+                collisionFilter: {
+                    category: 0b10,
+                    group: 0,
+                },
+            }
+        )
+
+        this.bottomLeftBallista = Bodies.circle(
+            WALL_WIDTH / 2,
+            WALL_WIDTH / 2 + worldHeight + WALL_WIDTH / 2,
+            34,
+            {
+                isStatic: true,
+                label: "bottom-left-ballista",
+                collisionFilter: {
+                    category: 0b10,
+                    group: 0,
+                },
+            }
+        )
+
+        this.bottomRightBallista = Bodies.circle(
+            WALL_WIDTH + worldWidth + WALL_WIDTH / 2,
+            WALL_WIDTH + worldHeight + WALL_WIDTH / 2,
+            34,
+            {
+                isStatic: true,
+                label: "bottom-right-ballista",
+                collisionFilter: {
+                    category: 0b10,
+                    group: 0,
+                },
+            }
+        )
+
+
         Matter.Composite.add(this.world, [
             this.topWall,
             this.rightWall,
             this.bottomWall,
             this.leftWall,
+            this.topRightBallista,
+            this.topLeftBallista,
+            this.bottomLeftBallista,
+            this.bottomRightBallista
         ]);
 
         this.initUpdateEvents();
@@ -301,8 +367,8 @@ export class PopGame {
 
         const newBalloon = Matter.Bodies.circle(startX, startY, 17, {
             isStatic: false,
-            restitution: 0.78,
-            force: { x: -0.01, y: 0.01 },
+            restitution: 0.85,
+            force: { x: -0.005, y: -0.005 },
             friction: 0,
             frictionAir: 0,
             frictionStatic: 0,
