@@ -213,7 +213,8 @@ class DartManager {
         const dart = Matter.Bodies.rectangle(x, y, 5, 50, {
             isStatic: false,
             restitution: 0,
-            force: { x: vectors.x * 100, y: vectors.y * 100 },
+            // force: { x: vectors.x * 100, y: vectors.y * 100 },
+            force: { x: vectors.x * 10, y: vectors.y * 10 },
             mass: 1000,
             friction: 0,
             frictionAir: 0,
