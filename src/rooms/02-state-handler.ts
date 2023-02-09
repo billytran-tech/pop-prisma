@@ -1,9 +1,6 @@
 import { Room, Client } from "colyseus";
-import Matter from "matter-js";
 import { PopGame } from "../popGame/popGame";
 import { PopGameState, PopGameStates } from "../popGame/popGameState";
-import _, { range } from "lodash";
-import DartManager from "../popGame/dartManager";
 
 export class StateHandlerRoom extends Room<PopGameState> {
     maxClients = 4; // Change this

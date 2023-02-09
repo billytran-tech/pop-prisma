@@ -19,10 +19,14 @@ export class PopPlayer extends Schema {
     @type("string")
     sessionId: string;
 
-    constructor(sessionId: string) {
+    @type("number")
+    displayId: number; // Some mapping for colors and display in the frontend
+
+    constructor(sessionId: string, displayId: number) {
         super();
 
         this.sessionId = sessionId;
+        this.displayId = displayId;
     }
 }
 
