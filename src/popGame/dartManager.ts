@@ -168,16 +168,25 @@ class DartManager {
                 x: wall.x,
                 y: wall.y,
                 angle: angles.shift(),
+                originLabel: wall.label,
             };
         });
 
         this.fireDarts(darts);
     }
 
-    fireDarts(darts: { x: number; y: number; angle: number }[]) {
+    fireDarts(
+        darts: { x: number; y: number; angle: number; originLabel: string }[]
+    ) {
         const dartBodies = darts.map((dart) => {
             console.log("Firing Dart");
-            return this.fireDart(dart.x, dart.y, dart.angle);
+            return this.fireDart(
+                dart.x,
+                dart.y,
+                dart.angle,
+                false,
+                dart.originLabel
+            );
         });
         Matter.Composite.add(this.popGame.world, dartBodies);
     }
@@ -204,16 +213,22 @@ class DartManager {
         };
     }
 
-    fireDart(x: number, y: number, angle: number, single = false) {
+    // TODO: Refactor for less parameters
+    fireDart(
+        x: number,
+        y: number,
+        angle: number,
+        single = false,
+        origin = null
+    ) {
         const vectors = this.getVectorsFromUnitAngle(angle);
 
         console.log("Components", vectors);
 
-        const dartLabel = `dart_${this.dartNumber}`;
+        const dartLabel = `dart_${this.dartNumber}_${origin}`;
         const dart = Matter.Bodies.rectangle(x, y, 5, 50, {
             isStatic: false,
             restitution: 0,
-            // force: { x: vectors.x * 100, y: vectors.y * 100 },
             force: { x: vectors.x * 10, y: vectors.y * 10 },
             mass: 1000,
             friction: 0,
