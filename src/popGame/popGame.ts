@@ -12,12 +12,16 @@ import { MapSchema, ArraySchema } from "@colyseus/schema";
 import { Dart } from "./popGameState";
 
 const WALL_WIDTH = 10;
+const GAME_TIME_LENGTH = 30000; // Game time in ms\
+const DART_SPEED = 10; // unitless unit per second?
+const BALLOON_SPEED = 3;
 
 // The pop game
 // Includes a reference to the matterjs physics engine and the colyseus room state
 export class PopGame {
-    // TODO: Organize these class variables
+    // TODO: Organize these class variables. Some of these should probably just go on the "State" object
 
+    // Simple integer that gets
     displayIdCounter: number;
 
     // Matter.js engine
@@ -58,8 +62,6 @@ export class PopGame {
         this.worldDimensions = new WorldDimensions(worldWidth, worldHeight);
         this.state.worldDimensions = this.worldDimensions;
 
-        console.log(JSON.stringify(this.worldDimensions));
-
         this.engine = Matter.Engine.create({ gravity: { scale: 0 } });
         this.world = this.engine.world;
         this.init(this.worldDimensions.width, this.worldDimensions.height);
@@ -87,6 +89,7 @@ export class PopGame {
                     category: 0b10,
                     group: 0,
                 },
+                restitution: 0.9,
             }
         );
         this.rightWall = Bodies.rectangle(
@@ -101,6 +104,7 @@ export class PopGame {
                     category: 0b10,
                     group: 0,
                 },
+                restitution: 0.9,
             }
         );
 
@@ -116,6 +120,7 @@ export class PopGame {
                     category: 0b10,
                     group: 0,
                 },
+                restitution: 0.9,
             }
         );
 
@@ -131,6 +136,7 @@ export class PopGame {
                     category: 0b10,
                     group: 0,
                 },
+                restitution: 0.9,
             }
         );
 
@@ -145,6 +151,7 @@ export class PopGame {
                     category: 0b10,
                     group: 0,
                 },
+                restitution: 0.9,
             }
         );
 
@@ -159,6 +166,7 @@ export class PopGame {
                     category: 0b10,
                     group: 0,
                 },
+                restitution: 0.9,
             }
         );
 
@@ -173,6 +181,7 @@ export class PopGame {
                     category: 0b10,
                     group: 0,
                 },
+                restitution: 0.9,
             }
         );
 
@@ -187,6 +196,7 @@ export class PopGame {
                     category: 0b10,
                     group: 0,
                 },
+                restitution: 0.9,
             }
         );
 
@@ -206,17 +216,15 @@ export class PopGame {
     }
 
     // Kind of the main Loop?
+    // TODO: Refactor this into a statemachine at somepoint. Simple enough right now
     onRoomUpdate(deltaTime) {
         const timeSinceStart = new Date().getTime() - this.gameStartTime;
-        // console.log(timeSinceStart);
 
         // Whack time based state machine
         // This should go somewhere else
         if (timeSinceStart < 7500) {
             this.state.currentGameState = PopGameStates.betting;
-            // console.log("Buy in period");
         } else if (timeSinceStart >= 7500 && timeSinceStart < 30000) {
-            // console.log("Running");
             this.state.currentGameState = PopGameStates.running;
 
             // Created the player's baloons if we haven't yet
@@ -232,13 +240,10 @@ export class PopGame {
                 });
             }
 
-            this.dartManager.run(); // Fire darts if its time to. Probably should have this down a level
+            // this.dartManager.run(); // Fire darts if its time to. Probably should have this down a level
 
             Matter.Engine.update(this.engine, deltaTime); // This triggers the afterUpdate in the PopGame Class
         } else if (timeSinceStart >= 30000) {
-            console.log("resetting");
-            // Clear all of the stuff
-
             // Reset the clock
             this.balloonsCreated = false;
 
@@ -261,12 +266,76 @@ export class PopGame {
         }
     }
 
+    getVelocityMagnitude(velocity: { x: number; y: number }) {
+        return Math.pow(velocity.x, 2) + Math.pow(velocity.y, 2);
+    }
+
     // Iterate over the updated bodies from the world and update
     // their positions in the schema
     updateBalloonPositions() {
         for (const key in this.balloons) {
             const bodyBalloon = this.balloons[key];
             const stateBalloon = this.state.balloons[bodyBalloon.label];
+
+            if (stateBalloon.balloonState == BalloonState.popped) return;
+
+            // const velocityMagnitude = this.getVelocityMagnitude(
+            //     bodyBalloon.velocity
+            // );
+
+            const yVelocity = bodyBalloon.velocity.y;
+            const xVelocity = bodyBalloon.velocity.x;
+
+            // const velocityRadians = Math.atan(yVelocity / xVelocity);
+            // console.log("Velocity", xVelocity, yVelocity);
+            // console.log("Velocity radians", velocityRadians);
+
+            // const newY = Math.sin(velocityRadians + Math.PI) * BALLOON_SPEED;
+            // const newX = Math.cos(velocityRadians + Math.PI) * BALLOON_SPEED;
+
+            // Matter.Body.setVelocity(bodyBalloon, { x: newX, y: newY });
+
+            // console.log("Velocity Magnitude of balloon:", velocityMagnitude);
+            // const differenceInSpeed = BALLOON_SPEED - velocityMagnitude;
+
+            // if (differenceInSpeed > BALLOON_SPEED) {
+            //     console.log("Balloon is going too fast");
+            // } else if (differenceInSpeed < BALLOON_SPEED) {
+            //     console.log("Balloon is going tooo sloow!!");
+            // }
+
+            let velocityAngle;
+            if (bodyBalloon.velocity.x > 0) {
+                velocityAngle = Math.atan(
+                    bodyBalloon.velocity.y / bodyBalloon.velocity.x
+                );
+
+                const newY = Math.sin(velocityAngle) * BALLOON_SPEED;
+                const newX = Math.cos(velocityAngle) * BALLOON_SPEED;
+
+                Matter.Body.setVelocity(bodyBalloon, { x: newX, y: newY });
+            } else if (bodyBalloon.velocity.x < 0) {
+                velocityAngle = Math.atan(
+                    bodyBalloon.velocity.y / bodyBalloon.velocity.x
+                );
+
+                const newY = Math.sin(velocityAngle + Math.PI) * BALLOON_SPEED;
+                const newX = Math.cos(velocityAngle + Math.PI) * BALLOON_SPEED;
+
+                Matter.Body.setVelocity(bodyBalloon, { x: newX, y: newY });
+            }
+
+            // // const vectorAngle = Math.atan(
+            // //     bodyBalloon.velocity.y / bodyBalloon.velocity.x
+            // // );
+
+            // // const xCorrection = bodyBalloon.velocity.x < 0 ? -1 : 1;
+            // // const yCorrection = bodyBalloon.velocity.y < 0 ? -1 : 1;
+
+            // // const newY = Math.sin(vectorAngle) * BALLOON_SPEED;
+            // // const newX = Math.cos(vectorAngle) * BALLOON_SPEED;
+
+            // Matter.Body.setVelocity(bodyBalloon, { x: newX, y: newY });
 
             stateBalloon.x = bodyBalloon.position.x;
             stateBalloon.y = bodyBalloon.position.y;
@@ -297,6 +366,7 @@ export class PopGame {
         // The collision events
         Matter.Events.on(this.engine, "collisionStart", (event) => {
             const pairs = event.pairs;
+            console.log(event);
 
             pairs.forEach((pair) => {
                 const dartCollision =
@@ -377,8 +447,9 @@ export class PopGame {
 
         const newBalloon = Matter.Bodies.circle(startX, startY, 17, {
             isStatic: false,
-            restitution: 0.85,
+            restitution: 0.95,
             force: { x: -0.005, y: -0.005 },
+            // velocity: { x: -1, y: -1 },
             friction: 0,
             frictionAir: 0,
             frictionStatic: 0,
