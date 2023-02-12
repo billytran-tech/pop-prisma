@@ -68,12 +68,6 @@ class DartManager {
         this.xOffset = xOffset;
     }
 
-    // // Marks the current time so that we can do stuff accordingly
-    // setPlayingStarted(playStarted: boolean) {
-    //     // this.playingStartedAt = new Date().getTime();
-    //     // console.log("Playing has started at", this.playingStartedAt);
-    // }
-
     // Update state of the dart manager. Do anything you have to
     private update() {}
 
@@ -90,7 +84,6 @@ class DartManager {
                 console.log("Firing single");
                 this.singlesRound--;
                 this.fireRandomWall(1);
-                // this.fireDart(300, 300, 0, true);
             }
 
             if (this.doublesRound > 0 && this.singlesRound == 0) {
@@ -245,10 +238,16 @@ class DartManager {
 
         // TODO: Combine classes that have a matterjs body
         // and also have a schema
-        this.popGame.darts.push(dart); // These are the Matter JS bodies.
-        this.popGame.state.darts.push(
-            new Dart(dartLabel, x, y, dart.velocity.x, dart.velocity.y, angle)
+        this.popGame.darts[dart.label] = dart; // These are the Matter JS bodies.
+        this.popGame.state.darts[dart.label] = new Dart(
+            dartLabel,
+            x,
+            y,
+            dart.velocity.x,
+            dart.velocity.y,
+            angle
         );
+
         this.dartNumber++;
 
         Matter.Body.rotate(dart, angle);

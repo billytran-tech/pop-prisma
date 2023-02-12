@@ -92,7 +92,8 @@ export class PopGameState extends Schema {
     @type("boolean")
     pauseGame: boolean = false;
 
-    @type([Dart]) darts = new ArraySchema<Dart>();
+    @type({ map: Dart })
+    darts = new MapSchema<Dart>();
 
     @type("string")
     winningPlayer;

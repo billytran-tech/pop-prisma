@@ -45,7 +45,7 @@ export class PopGame {
     balloons: { [key: string]: Matter.Body } = {};
 
     dartManager: DartManager;
-    darts: Matter.Body[] = [];
+    darts: { [key: string]: Matter.Body } = {};
 
     pauseGame = false;
 
@@ -240,7 +240,7 @@ export class PopGame {
                 });
             }
 
-            // this.dartManager.run(); // Fire darts if its time to. Probably should have this down a level
+            this.dartManager.run(); // Fire darts if its time to. Probably should have this down a level
 
             Matter.Engine.update(this.engine, deltaTime); // This triggers the afterUpdate in the PopGame Class
         } else if (timeSinceStart >= 30000) {
@@ -256,11 +256,16 @@ export class PopGame {
             this.state.balloons = new MapSchema<PopBalloon>();
 
             // Darts
-            this.darts.map((dart) => {
-                Matter.Composite.remove(this.world, dart);
-            });
-            this.darts = [];
-            this.state.darts = new ArraySchema<Dart>();
+            // this.darts.map((dart) => {
+            //     Matter.Composite.remove(this.world, dart);
+            // });
+            Object.values(this.darts).map((dart) =>
+                Matter.Composite.remove(this.world, dart)
+            );
+
+            // Reset Objects
+            this.darts = {};
+            this.state.darts = new MapSchema<Dart>();
 
             this.gameStartTime = new Date().getTime();
         }
@@ -277,32 +282,7 @@ export class PopGame {
             const bodyBalloon = this.balloons[key];
             const stateBalloon = this.state.balloons[bodyBalloon.label];
 
-            if (stateBalloon.balloonState == BalloonState.popped) return;
-
-            // const velocityMagnitude = this.getVelocityMagnitude(
-            //     bodyBalloon.velocity
-            // );
-
-            const yVelocity = bodyBalloon.velocity.y;
-            const xVelocity = bodyBalloon.velocity.x;
-
-            // const velocityRadians = Math.atan(yVelocity / xVelocity);
-            // console.log("Velocity", xVelocity, yVelocity);
-            // console.log("Velocity radians", velocityRadians);
-
-            // const newY = Math.sin(velocityRadians + Math.PI) * BALLOON_SPEED;
-            // const newX = Math.cos(velocityRadians + Math.PI) * BALLOON_SPEED;
-
-            // Matter.Body.setVelocity(bodyBalloon, { x: newX, y: newY });
-
-            // console.log("Velocity Magnitude of balloon:", velocityMagnitude);
-            // const differenceInSpeed = BALLOON_SPEED - velocityMagnitude;
-
-            // if (differenceInSpeed > BALLOON_SPEED) {
-            //     console.log("Balloon is going too fast");
-            // } else if (differenceInSpeed < BALLOON_SPEED) {
-            //     console.log("Balloon is going tooo sloow!!");
-            // }
+            if (stateBalloon.balloonState == BalloonState.popped) return; // Skip this if its popped
 
             let velocityAngle;
             if (bodyBalloon.velocity.x > 0) {
@@ -325,18 +305,6 @@ export class PopGame {
                 Matter.Body.setVelocity(bodyBalloon, { x: newX, y: newY });
             }
 
-            // // const vectorAngle = Math.atan(
-            // //     bodyBalloon.velocity.y / bodyBalloon.velocity.x
-            // // );
-
-            // // const xCorrection = bodyBalloon.velocity.x < 0 ? -1 : 1;
-            // // const yCorrection = bodyBalloon.velocity.y < 0 ? -1 : 1;
-
-            // // const newY = Math.sin(vectorAngle) * BALLOON_SPEED;
-            // // const newX = Math.cos(vectorAngle) * BALLOON_SPEED;
-
-            // Matter.Body.setVelocity(bodyBalloon, { x: newX, y: newY });
-
             stateBalloon.x = bodyBalloon.position.x;
             stateBalloon.y = bodyBalloon.position.y;
         }
@@ -344,13 +312,36 @@ export class PopGame {
 
     // Does the same thing as updateBalloonPositionsInSchema
     updateDartPositions() {
-        this.darts.map((dart, index) => {
-            const stateDart = this.state.darts.at(index);
-            stateDart.x = dart.position.x;
-            stateDart.y = dart.position.y;
+        // this.darts.map((dart, index) => {
+        Object.keys(this.darts).map((label) => {
+            const stateDart = this.state.darts[label];
+            const matterDart = this.darts[label];
 
-            stateDart.velocity.x = dart.velocity.x;
-            stateDart.velocity.y = dart.velocity.y;
+            let velocityAngle;
+            if (matterDart.velocity.x > 0) {
+                velocityAngle = Math.atan(
+                    matterDart.velocity.y / matterDart.velocity.x
+                );
+
+                const newY = Math.sin(velocityAngle) * BALLOON_SPEED;
+                const newX = Math.cos(velocityAngle) * BALLOON_SPEED;
+
+                Matter.Body.setVelocity(matterDart, { x: newX, y: newY });
+            } else if (matterDart.velocity.x < 0) {
+                velocityAngle = Math.atan(
+                    matterDart.velocity.y / matterDart.velocity.x
+                );
+
+                const newY = Math.sin(velocityAngle + Math.PI) * BALLOON_SPEED;
+                const newX = Math.cos(velocityAngle + Math.PI) * BALLOON_SPEED;
+
+                Matter.Body.setVelocity(matterDart, { x: newX, y: newY });
+            }
+            stateDart.x = matterDart.position.x;
+            stateDart.y = matterDart.position.y;
+
+            stateDart.velocity.x = matterDart.velocity.x;
+            stateDart.velocity.y = matterDart.velocity.y;
         });
     }
 
