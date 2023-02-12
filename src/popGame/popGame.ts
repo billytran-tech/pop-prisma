@@ -5,16 +5,18 @@ import {
     PopGameState,
     PopGameStates,
     WorldDimensions,
+    Dart,
 } from "./popGameState";
 import DartManager from "./dartManager";
 import { PopBalloon, PopPlayer } from "./popPlayer";
 import { MapSchema, ArraySchema } from "@colyseus/schema";
-import { Dart } from "./popGameState";
 
+// TODO: Put all of these into some gameconfig record/object
 const WALL_WIDTH = 10;
 const GAME_TIME_LENGTH = 30000; // Game time in ms\
 const DART_SPEED = 10; // unitless unit per second?
 const BALLOON_SPEED = 3;
+const COST_PER_BALLOON = 2;
 
 // The pop game
 // Includes a reference to the matterjs physics engine and the colyseus room state
@@ -222,9 +224,9 @@ export class PopGame {
 
         // Whack time based state machine
         // This should go somewhere else
-        if (timeSinceStart < 7500) {
+        if (timeSinceStart < 10000) {
             this.state.currentGameState = PopGameStates.betting;
-        } else if (timeSinceStart >= 7500 && timeSinceStart < 30000) {
+        } else if (timeSinceStart >= 10000 && timeSinceStart < 35000) {
             this.state.currentGameState = PopGameStates.running;
 
             // Created the player's baloons if we haven't yet
@@ -243,7 +245,7 @@ export class PopGame {
             this.dartManager.run(); // Fire darts if its time to. Probably should have this down a level
 
             Matter.Engine.update(this.engine, deltaTime); // This triggers the afterUpdate in the PopGame Class
-        } else if (timeSinceStart >= 30000) {
+        } else if (timeSinceStart >= 35000) {
             // Reset the clock
             this.balloonsCreated = false;
 
@@ -279,10 +281,11 @@ export class PopGame {
     // their positions in the schema
     updateBalloonPositions() {
         for (const key in this.balloons) {
+            // console.log("UPDATING BALLOON POSITIONS", new Date());
             const bodyBalloon = this.balloons[key];
             const stateBalloon = this.state.balloons[bodyBalloon.label];
 
-            if (stateBalloon.balloonState == BalloonState.popped) return; // Skip this if its popped
+            // if (stateBalloon.balloonState == BalloonState.popped) return; // Skip this if its popped
 
             let velocityAngle;
             if (bodyBalloon.velocity.x > 0) {
@@ -466,5 +469,42 @@ export class PopGame {
                 newBalloon.position.y
             )
         );
+    }
+
+    buyBalloons(playerSessionId, numberOfBalloons) {
+        if (this.state.currentGameState !== PopGameStates.betting) {
+            return {
+                err: "Game is currently not betting",
+            };
+        }
+
+        // Check credit balance
+        // If enough Balance, decrement and set starting balloons
+        const player: PopPlayer = this.state.players[playerSessionId];
+        console.log("Player credits are ", player.credits);
+
+        const balloonCost = COST_PER_BALLOON * numberOfBalloons;
+        console.log(
+            "Player trying to buy",
+            numberOfBalloons,
+            "for ",
+            balloonCost,
+            "Credits"
+        );
+
+        if (balloonCost > player.credits) {
+            return {
+                err: "Not Enough Credits",
+            };
+        }
+
+        player.credits = player.credits - balloonCost;
+        player.startingBalloons = numberOfBalloons;
+        player.remainingBalloons = numberOfBalloons;
+
+        return {
+            err: null,
+            msg: `Bought ${numberOfBalloons}`,
+        };
     }
 }
