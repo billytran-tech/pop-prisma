@@ -14,7 +14,7 @@ export class PopPlayer extends Schema {
     remainingBalloons: number = 0;
 
     @type("number")
-    credits: number = 50; // Number of credits in lamport?
+    credits: number;
 
     @type("string")
     sessionId: string;

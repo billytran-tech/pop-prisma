@@ -27,7 +27,7 @@ const deposit = async (
                     amount: 0,
                     createdAt: new Date(),
                     updatedAt: new Date(),
-                    type: "sol",
+                    type: "solana",
                     user: {
                         connect: {
                             id: user.id,
@@ -74,19 +74,62 @@ const debit = async (userWallet: string, debitAmount: number) => {
         if (user.balance.amount < debitAmount)
             return { err: insufficientAmountError };
 
+        // Update the balance amount and create a debit record
         const remainingBalance = Number(user.balance.amount) - debitAmount;
+        const debitRecord = await db.debit.create({
+            data: {
+                amount: debitAmount,
+                user: {
+                    connect: { id: user.id },
+                },
+                balance: {
+                    connect: { id: user.balance.id },
+                },
+            },
+        });
+        const updatedBalance = await db.balance.update({
+            where: { id: user.balance.id },
+            data: { amount: remainingBalance },
+        });
+
+        return remainingAmount;
     });
+
+    return { balance: remainingAmount };
 };
+
+// Withdraw a certain number of credits for a user
+// TODO: Async job hook up stuff for this
 const withdraw = () => {};
-const getBalanceForUser = () => {};
-const getCreditsForUser = () => {};
+
+// Get the credit balance for a user
+// Right now since we're only dealing with solan, the type will always be sol
+const get = async (userWallet: string) => {
+    const userRecord = await db.user.findFirst({
+        where: { wallet: userWallet },
+    });
+    if (!userRecord)
+        return { err: `Could not find user Record for ${userWallet}` };
+
+    const creditBalance = await db.balance.findFirst({
+        where: { user: userRecord, type: "solana" },
+    });
+
+    if (!creditBalance) return { balance: 0 }; // Record hasn't been created yet?
+
+    return { balance: creditBalance.amount };
+};
+
+// Retuns the debits for a specific user
 const getDebitsForUser = () => {};
+
+// Retuns all of the bets in the system
+const getAll = () => {};
 
 export default {
     deposit,
     debit,
     withdraw,
-    getBalanceForUser,
-    getCreditsForUser,
-    getDebitsForUser,
+    getAll,
+    get,
 };

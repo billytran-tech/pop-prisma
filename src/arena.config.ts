@@ -4,16 +4,33 @@ import path from "path";
 import serveIndex from "serve-index";
 import express from "express";
 import cors from "cors";
-
-// import { uWebSocketsTransport} from "@colyseus/uwebsockets-transport";
+import jwt from "jsonwebtoken";
 
 // Import demo room handlers
 import { LobbyRoom, RelayRoom } from "colyseus";
-import { ChatRoom } from "./rooms/01-chat-room";
 import { StateHandlerRoom } from "./rooms/02-state-handler";
-import { AuthRoom } from "./rooms/03-auth";
-import { ReconnectionRoom } from "./rooms/04-reconnection";
-import { CustomLobbyRoom } from "./rooms/07-custom-lobby-room";
+
+import CreditsController from "./controllers/credits";
+
+function authenticateToken(req, res, next) {
+    const authHeader = req.headers["authorization"];
+    const token = authHeader && authHeader.split(" ")[1];
+
+    if (token == null) return res.sendStatus(401);
+
+    jwt.verify(
+        token,
+        process.env.TOKEN_SECRET as string,
+        (err: any, payload: any) => {
+            console.log("MiddleWare", payload);
+
+            console.log(err);
+            if (err) return res.sendStatus(403);
+
+            next();
+        }
+    );
+}
 
 export default Arena({
     getId: () => "Pop!",
@@ -73,6 +90,21 @@ export default Arena({
 
         // (optional) attach web monitoring panel
         app.use("/colyseus", monitor());
+
+        app.post("/doLogin");
+
+        // Credit System
+        app.get("/credits", CreditsController.get); // Get the credits for signed in userr
+        app.post(
+            "/depositCredits",
+            authenticateToken,
+            CreditsController.deposit
+        );
+        app.post(
+            "/credits/withdraw",
+            authenticateToken,
+            CreditsController.withdraw
+        );
     },
 
     beforeListen: () => {

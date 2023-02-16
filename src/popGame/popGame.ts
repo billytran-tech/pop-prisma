@@ -9,7 +9,7 @@ import {
 } from "./popGameState";
 import DartManager from "./dartManager";
 import { PopBalloon, PopPlayer } from "./popPlayer";
-import { MapSchema, ArraySchema } from "@colyseus/schema";
+import { MapSchema } from "@colyseus/schema";
 
 // TODO: Put all of these into some gameconfig record/object
 const WALL_WIDTH = 10;
@@ -360,7 +360,6 @@ export class PopGame {
         // The collision events
         Matter.Events.on(this.engine, "collisionStart", (event) => {
             const pairs = event.pairs;
-            console.log(event);
 
             pairs.forEach((pair) => {
                 const dartCollision =

@@ -6,6 +6,8 @@ const getUserForMessage = (jwt: any) => {
     return "7JGfmef4qqjyyDDNT3nFQ1rjveRQpmH3r7puK39AbcPo";
 };
 
+const login = () => {};
+
 export default {
     getUserForMessage,
 };

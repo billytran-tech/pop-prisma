@@ -98,5 +98,8 @@ export class PopGameState extends Schema {
     @type("string")
     winningPlayer;
 
+    @type("number")
+    pricePerBalloon: number;
+
     @type(WorldDimensions) worldDimensions;
 }
