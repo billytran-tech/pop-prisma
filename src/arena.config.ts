@@ -12,6 +12,7 @@ import { StateHandlerRoom } from "./rooms/02-state-handler";
 
 import CreditsController from "./controllers/credits";
 
+// Express middleware
 function authenticateToken(req, res, next) {
     const authHeader = req.headers["authorization"];
     const token = authHeader && authHeader.split(" ")[1];
@@ -20,9 +21,11 @@ function authenticateToken(req, res, next) {
 
     jwt.verify(
         token,
-        process.env.TOKEN_SECRET as string,
+        process.env.SECRET as string,
         (err: any, payload: any) => {
             console.log("MiddleWare", payload);
+
+            req.wallet = payload.wallet;
 
             console.log(err);
             if (err) return res.sendStatus(403);

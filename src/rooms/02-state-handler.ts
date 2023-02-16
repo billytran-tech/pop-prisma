@@ -1,9 +1,10 @@
 import { Room, Client } from "colyseus";
 import { PopGame } from "../popGame/popGame";
 import { PopGameState, PopGameStates } from "../popGame/popGameState";
+import jwt from "jsonwebtoken";
 
 export class StateHandlerRoom extends Room<PopGameState> {
-    maxClients = 4; // Change this
+    maxClients = 15; // Change this
 
     popGame: PopGame;
     // dartManager: DartManager;
@@ -17,14 +18,40 @@ export class StateHandlerRoom extends Room<PopGameState> {
         // Register user interactions here
         this.onMessage(
             "buy-balloons",
-            (client, message: { balloonCount: number }) => {
-                console.log("Got Message to buy balloons");
-                console.log(message);
+            async (
+                client,
+                message: { balloonCount: number; authToken: string }
+            ) => {
+                // Check if the game is betting right now
+                if (
+                    this.popGame.state.currentGameState !==
+                    PopGameStates.betting
+                ) {
+                    return {
+                        err: "Game is currently not betting",
+                    };
+                }
 
-                this.popGame.buyBalloons(
-                    client.sessionId,
-                    message.balloonCount
+                // Check if the JWT is valid
+                const decodedAuthToken: any = jwt.verify(
+                    message.authToken,
+                    process.env.SECRET
                 );
+                if (!decodedAuthToken) {
+                    // Notify client
+                    client.send("error", { err: "Could not buy Balloons!" });
+                } else {
+                    // Try to buy balloons
+                    const buyBalloonsResult = await this.popGame.buyBalloons(
+                        decodedAuthToken.userWallet,
+                        message.balloonCount
+                    );
+                    buyBalloonsResult.err
+                        ? client.send("error", buyBalloonsResult)
+                        : client.send("buy-baloon-success");
+
+                    client.send("buy-balloons-success");
+                }
             }
         );
 

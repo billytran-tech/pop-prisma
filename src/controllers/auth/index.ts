@@ -4,6 +4,7 @@ import { PublicKey } from "@solana/web3.js";
 import bs58 from "bs58";
 import jwt from "jsonwebtoken";
 
+// TODO: Add salt at some point
 const message = "pop!";
 
 const doLogin = (req: Request, resp: Response) => {

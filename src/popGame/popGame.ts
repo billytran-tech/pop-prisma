@@ -10,6 +10,7 @@ import {
 import DartManager from "./dartManager";
 import { PopBalloon, PopPlayer } from "./popPlayer";
 import { MapSchema } from "@colyseus/schema";
+import Credits from "../popGame/credits";
 
 // TODO: Put all of these into some gameconfig record/object
 const WALL_WIDTH = 10;
@@ -470,17 +471,14 @@ export class PopGame {
         );
     }
 
-    buyBalloons(playerSessionId, numberOfBalloons) {
-        if (this.state.currentGameState !== PopGameStates.betting) {
-            return {
-                err: "Game is currently not betting",
-            };
-        }
+    // Attempts to buy balloons for the user
+    async buyBalloons(playerSessionId, numberOfBalloons) {
+   
 
         // Check credit balance
         // If enough Balance, decrement and set starting balloons
         const player: PopPlayer = this.state.players[playerSessionId];
-        console.log("Player credits are ", player.credits);
+        const playerBalance = Credits.getBalance(player.);
 
         const balloonCost = COST_PER_BALLOON * numberOfBalloons;
         console.log(

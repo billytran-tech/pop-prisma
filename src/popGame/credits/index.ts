@@ -104,7 +104,7 @@ const withdraw = () => {};
 
 // Get the credit balance for a user
 // Right now since we're only dealing with solan, the type will always be sol
-const get = async (userWallet: string) => {
+const getBalance = async (userWallet: string) => {
     const userRecord = await db.user.findFirst({
         where: { wallet: userWallet },
     });
@@ -131,5 +131,5 @@ export default {
     debit,
     withdraw,
     getAll,
-    get,
+    getBalance,
 };
