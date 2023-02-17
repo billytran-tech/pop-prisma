@@ -1,4 +1,4 @@
-import { Schema, type, MapSchema, ArraySchema } from "@colyseus/schema";
+import { Schema, type, MapSchema } from "@colyseus/schema";
 import { PopBalloon, PopPlayer } from "./popPlayer";
 
 export const PopGameStates = {

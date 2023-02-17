@@ -11,6 +11,7 @@ import { LobbyRoom, RelayRoom } from "colyseus";
 import { StateHandlerRoom } from "./rooms/02-state-handler";
 
 import CreditsController from "./controllers/credits";
+import AuthController from "./controllers/auth";
 
 // Express middleware
 function authenticateToken(req, res, next) {
@@ -82,19 +83,11 @@ export default Arena({
     initializeExpress: (app) => {
         app.use(cors());
 
-        app.use(
-            "/",
-            serveIndex(path.join(__dirname, "static"), { icons: true })
-        );
-        app.use("/", express.static(path.join(__dirname, "static")));
-
-        // app.use(serveIndex(path.join(__dirname, "static"), {'icons': true}))
-        // app.use(express.static(path.join(__dirname, "static")));
-
-        // (optional) attach web monitoring panel
-        app.use("/colyseus", monitor());
-
-        app.post("/doLogin");
+        app.post("/doLogin", AuthController.doLogin);
+        app.post("/test", (req, resp) => {
+            console.log("Testing post");
+            resp.status(200).json({ ok: 1 });
+        });
 
         // Credit System
         app.get("/credits", CreditsController.get); // Get the credits for signed in userr
@@ -108,6 +101,18 @@ export default Arena({
             authenticateToken,
             CreditsController.withdraw
         );
+
+        app.use(
+            "/",
+            serveIndex(path.join(__dirname, "static"), { icons: true })
+        );
+        app.use("/", express.static(path.join(__dirname, "static")));
+
+        // app.use(serveIndex(path.join(__dirname, "static"), {'icons': true}))
+        // app.use(express.static(path.join(__dirname, "static")));
+
+        // (optional) attach web monitoring panel
+        app.use("/colyseus", monitor());
     },
 
     beforeListen: () => {

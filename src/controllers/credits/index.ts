@@ -5,7 +5,7 @@ import Credits from "../../popGame/credits";
 const get = async (req: any, resp: Response) => {
     const userWalletAddress = "7JGfmef4qqjyyDDNT3nFQ1rjveRQpmH3r7puK39AbcPo";
 
-    const credits = await Credits.get(userWalletAddress);
+    const credits = await Credits.getBalance(userWalletAddress);
     return resp.status(200).json(credits);
 };
 

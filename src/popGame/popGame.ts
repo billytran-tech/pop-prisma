@@ -473,35 +473,30 @@ export class PopGame {
 
     // Attempts to buy balloons for the user
     async buyBalloons(playerSessionId, numberOfBalloons) {
-   
-
-        // Check credit balance
-        // If enough Balance, decrement and set starting balloons
-        const player: PopPlayer = this.state.players[playerSessionId];
-        const playerBalance = Credits.getBalance(player.);
-
-        const balloonCost = COST_PER_BALLOON * numberOfBalloons;
-        console.log(
-            "Player trying to buy",
-            numberOfBalloons,
-            "for ",
-            balloonCost,
-            "Credits"
-        );
-
-        if (balloonCost > player.credits) {
-            return {
-                err: "Not Enough Credits",
-            };
-        }
-
-        player.credits = player.credits - balloonCost;
-        player.startingBalloons = numberOfBalloons;
-        player.remainingBalloons = numberOfBalloons;
-
-        return {
-            err: null,
-            msg: `Bought ${numberOfBalloons}`,
-        };
+        //     // Check credit balance
+        //     // If enough Balance, decrement and set starting balloons
+        //     const player: PopPlayer = this.state.players[playerSessionId];
+        //     const playerBalance = Credits.getBalance(player.);
+        //     const balloonCost = COST_PER_BALLOON * numberOfBalloons;
+        //     console.log(
+        //         "Player trying to buy",
+        //         numberOfBalloons,
+        //         "for ",
+        //         balloonCost,
+        //         "Credits"
+        //     );
+        //     if (balloonCost > player.credits) {
+        //         return {
+        //             err: "Not Enough Credits",
+        //         };
+        //     }
+        //     player.credits = player.credits - balloonCost;
+        //     player.startingBalloons = numberOfBalloons;
+        //     player.remainingBalloons = numberOfBalloons;
+        //     return {
+        //         err: null,
+        //         msg: `Bought ${numberOfBalloons}`,
+        //     };
+        // }
     }
 }
