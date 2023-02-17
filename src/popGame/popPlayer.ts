@@ -22,6 +22,9 @@ export class PopPlayer extends Schema {
     @type("number")
     displayId: number; // Some mapping for colors and display in the frontend
 
+    @type("string")
+    wallet: string;
+
     constructor(sessionId: string, displayId: number) {
         super();
 

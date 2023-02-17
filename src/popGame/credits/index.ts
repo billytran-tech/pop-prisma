@@ -92,7 +92,7 @@ const debit = async (userWallet: string, debitAmount: number) => {
             data: { amount: remainingBalance },
         });
 
-        return remainingAmount;
+        return updatedBalance.amount;
     });
 
     return { balance: remainingAmount };
@@ -108,6 +108,7 @@ const getBalance = async (userWallet: string) => {
     const userRecord = await db.user.findFirst({
         where: { wallet: userWallet },
     });
+
     if (!userRecord)
         return { err: `Could not find user Record for ${userWallet}` };
 
@@ -115,7 +116,10 @@ const getBalance = async (userWallet: string) => {
         where: { user: userRecord, type: "solana" },
     });
 
-    if (!creditBalance) return { balance: 0 }; // Record hasn't been created yet?
+    if (!creditBalance) {
+        console.log("No Balance exists for", userWallet);
+        return { balance: 0 }; // Record hasn't been created yet?
+    }
 
     return { balance: creditBalance.amount };
 };

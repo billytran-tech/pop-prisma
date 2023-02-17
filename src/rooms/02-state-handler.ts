@@ -44,11 +44,12 @@ export class StateHandlerRoom extends Room<PopGameState> {
                     // Try to buy balloons
                     const buyBalloonsResult = await this.popGame.buyBalloons(
                         decodedAuthToken.userWallet,
+                        client.sessionId,
                         message.balloonCount
                     );
                     buyBalloonsResult.err
                         ? client.send("error", buyBalloonsResult)
-                        : client.send("buy-baloon-success");
+                        : client.send("buy-balloon-success");
 
                     client.send("buy-balloons-success");
                 }

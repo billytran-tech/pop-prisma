@@ -13,6 +13,10 @@ import { StateHandlerRoom } from "./rooms/02-state-handler";
 import CreditsController from "./controllers/credits";
 import AuthController from "./controllers/auth";
 
+(BigInt.prototype as any).toJSON = function () {
+    return this.toString();
+};
+
 // Express middleware
 function authenticateToken(req, res, next) {
     const authHeader = req.headers["authorization"];
@@ -26,7 +30,7 @@ function authenticateToken(req, res, next) {
         (err: any, payload: any) => {
             console.log("MiddleWare", payload);
 
-            req.wallet = payload.wallet;
+            req.wallet = payload.publicKey;
 
             console.log(err);
             if (err) return res.sendStatus(403);
@@ -90,7 +94,7 @@ export default Arena({
         });
 
         // Credit System
-        app.get("/credits", CreditsController.get); // Get the credits for signed in userr
+        app.get("/credits", authenticateToken, CreditsController.get); // Get the credits for signed in userr
         app.post(
             "/depositCredits",
             authenticateToken,

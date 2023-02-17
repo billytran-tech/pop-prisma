@@ -17,7 +17,9 @@ const WALL_WIDTH = 10;
 const GAME_TIME_LENGTH = 30000; // Game time in ms\
 const DART_SPEED = 10; // unitless unit per second?
 const BALLOON_SPEED = 3;
-const COST_PER_BALLOON = 2;
+
+// TODO: Refactor this bit to have multiple balloon Costs per room
+const COST_PER_BALLOON = 10; // In Credits
 
 // The pop game
 // Includes a reference to the matterjs physics engine and the colyseus room state
@@ -422,6 +424,7 @@ export class PopGame {
             sessionId,
             new PopPlayer(sessionId, this.displayIdCounter)
         );
+
         this.displayIdCounter++;
     }
 
@@ -472,31 +475,35 @@ export class PopGame {
     }
 
     // Attempts to buy balloons for the user
-    async buyBalloons(playerSessionId, numberOfBalloons) {
-        //     // Check credit balance
-        //     // If enough Balance, decrement and set starting balloons
-        //     const player: PopPlayer = this.state.players[playerSessionId];
-        //     const playerBalance = Credits.getBalance(player.);
-        //     const balloonCost = COST_PER_BALLOON * numberOfBalloons;
-        //     console.log(
-        //         "Player trying to buy",
-        //         numberOfBalloons,
-        //         "for ",
-        //         balloonCost,
-        //         "Credits"
-        //     );
-        //     if (balloonCost > player.credits) {
-        //         return {
-        //             err: "Not Enough Credits",
-        //         };
-        //     }
-        //     player.credits = player.credits - balloonCost;
-        //     player.startingBalloons = numberOfBalloons;
-        //     player.remainingBalloons = numberOfBalloons;
-        //     return {
-        //         err: null,
-        //         msg: `Bought ${numberOfBalloons}`,
-        //     };
-        // }
+    async buyBalloons(userWallet, sessionId, numberOfBalloons) {
+        const player = this.state.players[sessionId];
+        const playerBalance = await Credits.getBalance(userWallet);
+
+        const balloonCost = COST_PER_BALLOON * numberOfBalloons;
+        console.log(
+            "Player trying to buy",
+            numberOfBalloons,
+            "for ",
+            balloonCost,
+            "Credits"
+        );
+        if (balloonCost > playerBalance.balance) {
+            return {
+                err: "Not Enough Credits",
+            };
+        }
+
+        const debitResult = await Credits.debit(userWallet, balloonCost);
+        console.log("New Balance", debitResult);
+
+        player.credits = player.credits - balloonCost;
+
+        player.startingBalloons = numberOfBalloons;
+        player.remainingBalloons = numberOfBalloons;
+
+        return {
+            err: null,
+            msg: `Bought ${numberOfBalloons}`,
+        };
     }
 }
