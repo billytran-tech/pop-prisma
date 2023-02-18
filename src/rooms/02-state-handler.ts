@@ -79,7 +79,6 @@ export class StateHandlerRoom extends Room<PopGameState> {
     // When an individual joins the room
     onJoin(client: Client) {
         console.log("Client Joined Session!");
-        // console.log(client);
 
         this.popGame.addPlayer(client.sessionId);
     }

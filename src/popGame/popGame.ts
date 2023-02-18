@@ -8,7 +8,7 @@ import {
     Dart,
 } from "./popGameState";
 import DartManager from "./dartManager";
-import { PopBalloon, PopPlayer } from "./popPlayer";
+import { PopBalloon, PopPlayer, StartingBalloonColors } from "./popPlayer";
 import { MapSchema } from "@colyseus/schema";
 import Credits from "../popGame/credits";
 
@@ -27,9 +27,6 @@ const CREDIT_PER_SOL = 100;
 // Includes a reference to the matterjs physics engine and the colyseus room state
 export class PopGame {
     // TODO: Organize these class variables. Some of these should probably just go on the "State" object
-
-    // Simple integer that gets
-    displayIdCounter: number;
 
     // Matter.js engine
     engine = null;
@@ -63,6 +60,8 @@ export class PopGame {
 
     balloonsCreated = false;
     hasBeenCleared = false;
+    gameOverAt;
+    availableBalloonColors = [...StartingBalloonColors];
 
     constructor(state, worldWidth: number, worldHeight: number) {
         this.state = state;
@@ -79,8 +78,6 @@ export class PopGame {
             this.worldDimensions.height,
             this.worldDimensions.width
         );
-
-        this.displayIdCounter = 0;
     }
 
     init(worldWidth: number, worldHeight: number) {
@@ -227,15 +224,23 @@ export class PopGame {
     // TODO: Refactor this into a statemachine at somepoint. Simple enough right now
     onRoomUpdate(deltaTime) {
         const timeSinceStart = new Date().getTime() - this.gameStartTime;
+        let playersWithStartingBalloons = 0;
+
+        Array.from(this.state.players.keys()).map((sessionId) => {
+            const player = this.state.players.get(sessionId);
+            if (player.startingBalloons > 0)
+                playersWithStartingBalloons = playersWithStartingBalloons + 1;
+        });
 
         // Whack time based state machine
         // This should go somewhere else
-        if (timeSinceStart < 10000) {
+        if (timeSinceStart < 15000) {
             if (this.hasBeenCleared) this.hasBeenCleared = false;
 
             this.state.currentGameState = PopGameStates.betting;
         } else if (
-            !this.state.winningPlayer
+            !this.state.winningPlayer &&
+            playersWithStartingBalloons > 1
             // timeSinceStart >= 10000 &&
             // timeSinceStart < 35000
         ) {
@@ -258,10 +263,16 @@ export class PopGame {
 
             Matter.Engine.update(this.engine, deltaTime); // This triggers the afterUpdate in the PopGame Class
         } else if (
-            (timeSinceStart >= 35000 && timeSinceStart >= 40000) ||
+            // (timeSinceStart >= 35000 && timeSinceStart >= 40000) ||
             this.state.winningPlayer
         ) {
-            if (!this.hasBeenCleared) {
+            if (!this.gameOverAt) this.gameOverAt = new Date().getTime();
+
+            const timeSinceGameOver = new Date().getTime() - this.gameOverAt;
+            if (timeSinceGameOver < 5000) {
+                // No OP
+                console.log("Do nothing");
+            } else if (!this.hasBeenCleared) {
                 console.log("Clearing");
                 this.state.currentGameState = PopGameStates.gameOver;
 
@@ -291,21 +302,20 @@ export class PopGame {
                 Array.from(this.state.players.keys()).map((key) => {
                     const player = this.state.players[key];
 
-                    console.log("Resettingm Counts", player);
-                    // player.startingBalloons = 0;
-                    // player.remainingBalloons = 0;
-
                     this.state.players[key] = new PopPlayer(
                         player.sessionId,
-                        player.displayId,
+                        player.balloonColor,
                         0,
                         0
                     );
+
+                    console.log("STate", this.state);
                 });
 
                 this.gameStartTime = new Date().getTime();
                 this.hasBeenCleared = true;
                 this.state.winningPlayer = null;
+                this.gameOverAt = null;
 
                 // Do Payout
             }
@@ -465,12 +475,20 @@ export class PopGame {
         // const currentPlayerCount = this.state.players.entries.length;
         // console.log(this.state.players);
 
+        const colorAssignment = this.availableBalloonColors.shift() || "purple";
+
         this.state.players.set(
             sessionId,
-            new PopPlayer(sessionId, this.displayIdCounter, 0, 0)
+            new PopPlayer(sessionId, colorAssignment, 0, 0)
         );
+    }
 
-        this.displayIdCounter++;
+    removePlayer(sessionId) {
+        const removingPlayer = this.state.players.get(sessionId);
+        this.availableBalloonColors.push(removingPlayer.balloonColor);
+        console.log("Available Colors", this.availableBalloonColors);
+
+        this.state.players.set(sessionId, null);
     }
 
     // Adds a balloon Body and updates the state schema

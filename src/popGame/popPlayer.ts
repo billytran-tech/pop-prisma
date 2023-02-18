@@ -1,6 +1,14 @@
 import { Schema, type, MapSchema } from "@colyseus/schema";
 import { BalloonState } from "./popGameState";
 
+export const StartingBalloonColors = [
+    "red",
+    "yellow",
+    "purple",
+    "blue",
+    "pink",
+];
+
 const PLAYER_HEIGHT = 100;
 const PLAYER_WIDTH = 100;
 
@@ -19,22 +27,25 @@ export class PopPlayer extends Schema {
     @type("string")
     sessionId: string;
 
-    @type("number")
-    displayId: number; // Some mapping for colors and display in the frontend
+    // @type("number")
+    // displayId: number; // Some mapping for colors and display in the frontend
+
+    @type("string")
+    balloonColor: string;
 
     @type("string")
     wallet: string;
 
     constructor(
         sessionId: string,
-        displayId: number,
+        balloonColor: string,
         startingBalloons: number,
         remainingBallons: number
     ) {
         super();
 
         this.sessionId = sessionId;
-        this.displayId = displayId;
+        this.balloonColor = balloonColor;
         this.startingBalloons = startingBalloons;
         this.remainingBalloons = remainingBallons;
     }
