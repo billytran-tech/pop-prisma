@@ -14,7 +14,18 @@ const getHistory = async (req: any, resp: Response) => {
     resp.status(200).json({ history });
 };
 
-const deposit = (req: Request, resp: Response) => {};
+const deposit = async (req: any, resp: Response) => {
+    const depositAmount = Number(req.body.creditDepositAmount);
+
+    const result = await Credits.deposit(
+        req.wallet,
+        depositAmount,
+        req.body.tx
+    );
+
+    return resp.status(200).json(result);
+};
+
 const withdraw = async (req: any, resp: Response) => {
     const userWallet = req.wallet;
     const withdrawAmount = Number(req.body.withdrawAmount);

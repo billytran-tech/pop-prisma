@@ -21,11 +21,36 @@ const popKeypair = Keypair.fromSecretKey(
 const deposit = async (
     // Deposit vs Credit terminology
     userWallet: string,
-    amount: number
-    // tx: string, // Encoded transaction
+    amount: number,
+    encodedTx: string // Encoded transaction
 ) => {
-    // Need to put on chain interaction in here somewhere
-    const updatedBalance = db.$transaction(async (tx) => {
+    const userRecord = await db.user.findFirst({
+        where: { wallet: userWallet },
+        include: { balance: true },
+    });
+
+    // Create the Credit Record and set the tx sig
+    const txSignature = await solana.sendEncodedTransaction(encodedTx);
+    const pendingCredit = await db.credit.create({
+        data: {
+            amount,
+            user: { connect: { id: userRecord.id } },
+            balance: { connect: { id: userRecord.balance.id } },
+            type: "deposit",
+            txSignature: txSignature,
+        },
+    });
+
+    // If we can confirm the transaction, set the record to confirmed
+    const result = await solana.confirmTransaction(txSignature, "processed");
+    if (result.value.err) {
+        return { err: "Could not confirm transaction " };
+    }
+
+    // TODO: Fetch Transaction and make sure it says what it should
+
+    // Update the balance record
+    const updatedBalance = await db.$transaction(async (tx) => {
         const user = await tx.user.findFirst({
             where: { wallet: userWallet },
             include: { balance: true },
@@ -50,13 +75,6 @@ const deposit = async (
                 },
             });
         }
-        const depositRecord = await tx.credit.create({
-            data: {
-                amount: amount,
-                user: { connect: { id: user.id } },
-                balance: { connect: { id: userBalance.id } },
-            },
-        });
 
         const newBalance = Number(userBalance.amount) + amount;
 
@@ -65,10 +83,15 @@ const deposit = async (
             data: { amount: newBalance, updatedAt: new Date() },
         });
 
-        return { updatedBalance };
+        await db.credit.update({
+            where: { id: pendingCredit.id },
+            data: { confirmed: true, updatedAt: new Date() },
+        });
+
+        return { err: null, updatedBalance };
     });
 
-    return updatedBalance;
+    return { balance: updatedBalance.updatedBalance.amount };
 };
 
 // Attempts to debit the user balance

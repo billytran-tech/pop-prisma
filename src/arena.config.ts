@@ -110,6 +110,15 @@ export default Arena({
                     .json({ solanaBalance: { walletBalance } });
             }
         );
+        app.get(
+            "/recentBlockhash",
+            authenticateToken,
+            async (req: any, res: Response) => {
+                const recentBlockash = await solana.getLatestBlockhash();
+
+                return res.status(200).json(recentBlockash);
+            }
+        );
 
         // Credit System
         app.get("/credits", authenticateToken, CreditsController.get); // Get the credits for signed in user
