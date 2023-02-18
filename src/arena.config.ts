@@ -87,7 +87,7 @@ export default Arena({
     },
 
     initializeExpress: (app) => {
-        app.use(cors());
+        app.use(cors({origin: "*"}));
 
         app.post("/doLogin", AuthController.doLogin);
         app.post("/test", (req, resp) => {
