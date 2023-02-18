@@ -11,6 +11,13 @@ import DartManager from "./dartManager";
 import { PopBalloon, PopPlayer, StartingBalloonColors } from "./popPlayer";
 import { MapSchema } from "@colyseus/schema";
 import Credits from "../popGame/credits";
+import {
+    Keypair,
+    Transaction,
+    SystemProgram,
+    PublicKey,
+} from "@solana/web3.js";
+import db from "../popGame/db";
 
 // TODO: Put all of these into some gameconfig record/object
 const WALL_WIDTH = 10;
@@ -18,24 +25,27 @@ const GAME_TIME_LENGTH = 30000; // Game time in ms\
 const DART_SPEED = 10; // unitless unit per second?
 const BALLOON_SPEED = 3;
 const MAX_PLAYER_BALLOON_COUNT = 20;
+const HOUSE_CUT = 0.05;
 
 // TODO: Refactor this bit to have multiple balloon Costs per room
 const COST_PER_BALLOON = 10; // In Credits
 const CREDIT_PER_SOL = 100;
 
+const popKeypair = Keypair.fromSecretKey(
+    new Uint8Array(JSON.parse(process.env.TEST_WALLET!))
+);
+
+// TODO: Refactor this mess
 // The pop game
 // Includes a reference to the matterjs physics engine and the colyseus room state
 export class PopGame {
     // TODO: Organize these class variables. Some of these should probably just go on the "State" object
-
     // Matter.js engine
     engine = null;
     // Matter.js world
     world = null;
-
     // Colyseus room state. Need to update whenever there are updates in the world.
     state: PopGameState = null;
-
     worldDimensions: WorldDimensions;
     topWall;
     rightWall;
@@ -45,12 +55,9 @@ export class PopGame {
     topLeftBallista;
     bottomRightBallista;
     bottomLeftBallista;
-
     balloons: { [key: string]: Matter.Body } = {};
-
     dartManager: DartManager;
     darts: { [key: string]: Matter.Body } = {};
-
     pauseGame = false;
 
     // TODO: Switch to basing things off of the rooms delta time
@@ -62,6 +69,9 @@ export class PopGame {
     hasBeenCleared = false;
     gameOverAt;
     availableBalloonColors = [...StartingBalloonColors];
+    gameRecordId: number; // The id column in the database so we can tie debits back to this game
+    creatingGameRecord = false;
+    playersReady = false;
 
     constructor(state, worldWidth: number, worldHeight: number) {
         this.state = state;
@@ -222,27 +232,47 @@ export class PopGame {
 
     // Kind of the main Loop?
     // TODO: Refactor this into a statemachine at somepoint. Simple enough right now
+    // Grosss
     onRoomUpdate(deltaTime) {
         const timeSinceStart = new Date().getTime() - this.gameStartTime;
         let playersWithStartingBalloons = 0;
 
-        Array.from(this.state.players.keys()).map((sessionId) => {
-            const player = this.state.players.get(sessionId);
-            if (player.startingBalloons > 0)
-                playersWithStartingBalloons = playersWithStartingBalloons + 1;
-        });
+        // If we're in the betting phase, count up all the players with at least one balloon bought
+        if (this.state.currentGameState == PopGameStates.betting) {
+            Array.from(this.state.players.keys()).map((sessionId) => {
+                const player = this.state.players.get(sessionId);
+                if (player.startingBalloons > 0)
+                    playersWithStartingBalloons =
+                        playersWithStartingBalloons + 1;
+            });
+        }
+
+        if (playersWithStartingBalloons > 1) {
+            this.playersReady = true;
+        }
 
         // Whack time based state machine
         // This should go somewhere else
         if (timeSinceStart < 15000) {
             if (this.hasBeenCleared) this.hasBeenCleared = false;
 
+            // Create the record for this new game
+            if (!this.creatingGameRecord && !this.gameRecordId) {
+                console.log("Creating Game Record");
+                this.creatingGameRecord = true;
+
+                db.game.create({ data: {} }).then((gameRecord) => {
+                    this.gameRecordId = gameRecord.id;
+                    this.creatingGameRecord = false;
+                    console.log("Game Record", this.gameRecordId, "Created");
+                });
+            }
+
             this.state.currentGameState = PopGameStates.betting;
         } else if (
-            !this.state.winningPlayer &&
-            playersWithStartingBalloons > 1
-            // timeSinceStart >= 10000 &&
-            // timeSinceStart < 35000
+            // Waiting for players
+            !this.state.winningPlayer && // TODO: Add some logic here to we have to wait a bit before it moves on
+            this.playersReady
         ) {
             this.state.currentGameState = PopGameStates.running;
 
@@ -261,6 +291,7 @@ export class PopGame {
 
             this.dartManager.run(); // Fire darts if its time to. Probably should have this down a level
 
+            // console.log("Running");
             Matter.Engine.update(this.engine, deltaTime); // This triggers the afterUpdate in the PopGame Class
         } else if (
             // (timeSinceStart >= 35000 && timeSinceStart >= 40000) ||
@@ -271,7 +302,7 @@ export class PopGame {
             const timeSinceGameOver = new Date().getTime() - this.gameOverAt;
             if (timeSinceGameOver < 5000) {
                 // No OP
-                console.log("Do nothing");
+                // console.log("Do nothing");
             } else if (!this.hasBeenCleared) {
                 console.log("Clearing");
                 this.state.currentGameState = PopGameStates.gameOver;
@@ -314,13 +345,65 @@ export class PopGame {
 
                 this.gameStartTime = new Date().getTime();
                 this.hasBeenCleared = true;
-                this.state.winningPlayer = null;
                 this.gameOverAt = null;
 
-                // Do Payout
+                // Do the player Payout
+                this.payPlayer(this.gameRecordId, this.state.winningPlayer);
+                this.state.winningPlayer = null;
+                this.gameRecordId = null;
+                this.playersReady = false;
             }
         }
     }
+
+    payPlayer(gameRecordId: number, winningPlayer: string) {
+        console.log("Paying Player");
+        db.debit
+            .aggregate({
+                _sum: { amount: true },
+                where: { gameId: this.gameRecordId },
+            })
+            .then((aggregate) => {
+                // We have to use thens because we cant block the thread
+                console.log("Aggregate", gameRecordId, winningPlayer);
+                console.log(aggregate);
+
+                const winningPubkey = new PublicKey(winningPlayer);
+
+                // TODO: Research the dangers of casting these number
+                const houseCut = Math.floor(
+                    Number(aggregate._sum.amount) * HOUSE_CUT
+                );
+                const winnerCut = Number(aggregate._sum.amount) - houseCut;
+                Credits.credit(
+                    winningPlayer,
+                    winnerCut,
+                    "winnings",
+                    gameRecordId
+                ).then((result) => {
+                    console.log("Credit result", result);
+                });
+            });
+    }
+
+    // // TODO: Get Rules
+    // // TODO: Move this to asynchronous job
+    // async doPayout(winningPlayer: string) {
+    //     // Do Payout
+    //     console.log("Doing Payout");
+    //     const winningPubkey = new PublicKey(winningPlayer);
+    //     const gameJackpotAmount = await db.debit.aggregate({
+    //         _sum: { amount: true },
+    //         where: { gameId: this.gameRecordId },
+    //     });
+    //     // TODO: Research the dangers of casting these number
+    //     const houseCut = Math.floor(
+    //         Number(gameJackpotAmount._sum.amount) * HOUSE_CUT
+    //     );
+
+    //     const winnerCut = Number(gameJackpotAmount._sum.amount) - houseCut;
+    //     console.log("Paying winner", winnerCut);
+    // }
 
     getVelocityMagnitude(velocity: { x: number; y: number }) {
         return Math.pow(velocity.x, 2) + Math.pow(velocity.y, 2);
@@ -488,7 +571,7 @@ export class PopGame {
         this.availableBalloonColors.push(removingPlayer.balloonColor);
         console.log("Available Colors", this.availableBalloonColors);
 
-        this.state.players.set(sessionId, null);
+        this.state.players.delete(sessionId);
     }
 
     // Adds a balloon Body and updates the state schema
@@ -538,7 +621,7 @@ export class PopGame {
     }
 
     // Attempts to buy balloons for the user
-    async buyBalloons(userWallet, sessionId, numberOfBalloons) {
+    async buyBalloons(userWallet, sessionId, numberOfBalloons, gameId) {
         const player = this.state.players[sessionId];
         const playerBalance = await Credits.getBalance(userWallet);
 
@@ -565,14 +648,18 @@ export class PopGame {
             };
         }
 
-        const debitResult = await Credits.debit(userWallet, balloonCost);
-        console.log("New Balance", debitResult);
+        const debitResult = await Credits.debit(
+            userWallet,
+            balloonCost,
+            gameId
+        );
+        // console.log("New Balance", debitResult);
 
-        console.log("Updating player state", player);
+        // console.log("Updating player state", player);
 
         player.startingBalloons = numberOfBalloons + player.startingBalloons;
         player.remainingBalloons = numberOfBalloons + player.remainingBalloons;
-        console.log("Updating player", player);
+        // console.log("Updating player", player);
 
         return {
             err: null,

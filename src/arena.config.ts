@@ -30,11 +30,9 @@ function authenticateToken(req, res, next) {
         token,
         process.env.SECRET as string,
         (err: any, payload: any) => {
-            console.log("MiddleWare", payload);
-
+            if (!payload) return res.sendStatus(403);
             req.wallet = payload.publicKey;
 
-            console.log(err);
             if (err) return res.sendStatus(403);
 
             next();
@@ -87,7 +85,7 @@ export default Arena({
     },
 
     initializeExpress: (app) => {
-        app.use(cors({origin: "*"}));
+        app.use(cors({ origin: "*" }));
 
         app.post("/doLogin", AuthController.doLogin);
         app.post("/test", (req, resp) => {

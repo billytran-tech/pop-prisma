@@ -94,8 +94,76 @@ const deposit = async (
     return { balance: updatedBalance.updatedBalance.amount };
 };
 
+// TODO: Refactor Deposti and Credit because they're pretty much the same
+// thing
+// This just straight updates the user balance in the database
+const credit = async (
+    // Deposit vs Credit terminology
+    userWallet: string,
+    amount: number,
+    type: string = "credit",
+    gameId?: number
+) => {
+    const userRecord = await db.user.findFirst({
+        where: { wallet: userWallet },
+        include: { balance: true },
+    });
+
+    // Update the balance record
+    const updatedBalance = await db.$transaction(async (tx) => {
+        const user = await tx.user.findFirst({
+            where: { wallet: userWallet },
+            include: { balance: true },
+        });
+        let userBalance = user.balance;
+
+        if (!user) return { err: "Could not find user by wallet Address" };
+
+        if (!userBalance) {
+            console.log("Balance does not exist. Creating");
+            userBalance = await tx.balance.create({
+                data: {
+                    amount: 0,
+                    createdAt: new Date(),
+                    updatedAt: new Date(),
+                    type: "solana",
+                    user: {
+                        connect: {
+                            id: user.id,
+                        },
+                    },
+                },
+            });
+
+            const creditRecord = await db.credit.create({
+                data: {
+                    amount,
+                    user: { connect: { id: userRecord.id } },
+                    balance: { connect: { id: userBalance.id } },
+                    type: type,
+                },
+            });
+        }
+
+        const newBalance = Number(userBalance.amount) + amount;
+
+        const updatedBalance = await tx.balance.update({
+            where: { id: userBalance.id },
+            data: { amount: newBalance, updatedAt: new Date() },
+        });
+
+        return { err: null, updatedBalance };
+    });
+
+    return { balance: updatedBalance.updatedBalance.amount };
+};
+
 // Attempts to debit the user balance
-const debit = async (userWallet: string, debitAmount: number) => {
+const debit = async (
+    userWallet: string,
+    debitAmount: number,
+    gameId?: number
+) => {
     const remainingAmount = await db.$transaction(async (tx) => {
         const user = await db.user.findFirst({
             where: { wallet: userWallet },
@@ -122,6 +190,11 @@ const debit = async (userWallet: string, debitAmount: number) => {
                 balance: {
                     connect: { id: user.balance.id },
                 },
+                ...((gameId == 0 || gameId) && {
+                    game: {
+                        connect: { id: gameId },
+                    },
+                }),
             },
         });
         const updatedBalance = await db.balance.update({
@@ -302,6 +375,7 @@ const getCreditsForUser = async (userWallet: string) => {
 const getAll = () => {};
 
 export default {
+    credit,
     deposit,
     debit,
     withdraw,

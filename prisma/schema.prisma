@@ -47,6 +47,8 @@ model Credit {
   type        String   @default("credit")
   txSignature String?
   confirmed   Boolean  @default(false)
+  game        Game?    @relation(fields: [gameId], references: [id])
+  gameId      Int?
 }
 
 model Debit {
@@ -56,8 +58,10 @@ model Debit {
   userId    String
   balance   Balance  @relation(fields: [balanceId], references: [id])
   balanceId String
+  game      Game?    @relation(fields: [gameId], references: [id])
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
+  gameId    Int?
 }
 
 model Withdraw {
@@ -74,13 +78,16 @@ model Withdraw {
 }
 
 model Game {
-  id           Int        @id @default(autoincrement())
-  processed    Boolean    @default(false)
-  winnerPayout String?
-  housePayout  String?
-  createdAt    DateTime
-  updatedAt    DateTime
-  GamePlay     GamePlay[]
+  id                     Int        @id @default(autoincrement())
+  processed              Boolean    @default(false)
+  numberOfBalloonsInGame Int?
+  winnerPayout           String?
+  housePayout            String?
+  createdAt              DateTime   @default(now())
+  updatedAt              DateTime   @default(now())
+  GamePlay               GamePlay[]
+  Debit                  Debit[]
+  Credit                 Credit[]
 }
 
 model GamePlay {

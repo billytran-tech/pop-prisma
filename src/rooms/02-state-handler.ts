@@ -52,7 +52,8 @@ export class StateHandlerRoom extends Room<PopGameState> {
                     const buyBalloonsResult = await this.popGame.buyBalloons(
                         decodedAuthToken.publicKey,
                         client.sessionId,
-                        message.balloonCount
+                        message.balloonCount,
+                        this.popGame.gameRecordId
                     );
 
                     buyBalloonsResult.err
