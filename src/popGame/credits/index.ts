@@ -223,6 +223,7 @@ const withdraw = async (userWallet: string, withdrawCreditAmount: number) => {
 // Get the credit balance for a user
 // Right now since we're only dealing with solan, the type will always be sol
 const getBalance = async (userWallet: string) => {
+    console.log("Getting balance for ", userWallet);
     const userRecord = await db.user.findFirst({
         where: { wallet: userWallet },
     });

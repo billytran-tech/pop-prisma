@@ -2,6 +2,7 @@ import { Room, Client } from "colyseus";
 import { PopGame } from "../popGame/popGame";
 import { PopGameState, PopGameStates } from "../popGame/popGameState";
 import jwt from "jsonwebtoken";
+import { PopPlayer } from "../popGame/popPlayer";
 
 export class StateHandlerRoom extends Room<PopGameState> {
     maxClients = 15; // Change this
@@ -13,7 +14,7 @@ export class StateHandlerRoom extends Room<PopGameState> {
 
     onCreate(options) {
         this.setState(new PopGameState());
-        this.popGame = new PopGame(this.state, 592, 592);
+        this.popGame = new PopGame(this.state, 822, 822);
 
         // Register user interactions here
         this.onMessage(
@@ -41,9 +42,15 @@ export class StateHandlerRoom extends Room<PopGameState> {
                     // Notify client
                     client.send("error", { err: "Could not buy Balloons!" });
                 } else {
+                    const player: PopPlayer = this.popGame.state.players.get(
+                        client.sessionId
+                    );
+
+                    player.wallet = decodedAuthToken.publicKey;
+
                     // Try to buy balloons
                     const buyBalloonsResult = await this.popGame.buyBalloons(
-                        decodedAuthToken.userWallet,
+                        decodedAuthToken.publicKey,
                         client.sessionId,
                         message.balloonCount
                     );

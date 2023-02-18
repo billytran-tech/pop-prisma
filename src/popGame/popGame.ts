@@ -62,6 +62,7 @@ export class PopGame {
     gameStartTime = new Date().getTime();
 
     balloonsCreated = false;
+    hasBeenCleared = false;
 
     constructor(state, worldWidth: number, worldHeight: number) {
         this.state = state;
@@ -230,8 +231,14 @@ export class PopGame {
         // Whack time based state machine
         // This should go somewhere else
         if (timeSinceStart < 10000) {
+            if (this.hasBeenCleared) this.hasBeenCleared = false;
+
             this.state.currentGameState = PopGameStates.betting;
-        } else if (timeSinceStart >= 10000 && timeSinceStart < 35000) {
+        } else if (
+            !this.state.winningPlayer
+            // timeSinceStart >= 10000 &&
+            // timeSinceStart < 35000
+        ) {
             this.state.currentGameState = PopGameStates.running;
 
             // Created the player's baloons if we haven't yet
@@ -250,47 +257,58 @@ export class PopGame {
             this.dartManager.run(); // Fire darts if its time to. Probably should have this down a level
 
             Matter.Engine.update(this.engine, deltaTime); // This triggers the afterUpdate in the PopGame Class
-        } else if (timeSinceStart >= 35000) {
-            // Reset the clock
-            this.balloonsCreated = false;
+        } else if (
+            (timeSinceStart >= 35000 && timeSinceStart >= 40000) ||
+            this.state.winningPlayer
+        ) {
+            if (!this.hasBeenCleared) {
+                console.log("Clearing");
+                this.state.currentGameState = PopGameStates.gameOver;
 
-            // Clear the board
-            // Balloons
-            Object.entries(this.balloons).map((keyValue) => {
-                Matter.Composite.remove(this.world, keyValue[1]);
-            });
-            this.balloons = {};
-            this.state.balloons = new MapSchema<PopBalloon>();
+                // Reset the clock
+                this.balloonsCreated = false;
 
-            // Darts
-            // this.darts.map((dart) => {
-            //     Matter.Composite.remove(this.world, dart);
-            // });
-            Object.values(this.darts).map((dart) =>
-                Matter.Composite.remove(this.world, dart)
-            );
+                // Clear the board
+                // Balloons
+                Object.entries(this.balloons).map((keyValue) => {
+                    Matter.Composite.remove(this.world, keyValue[1]);
+                });
+                this.balloons = {};
+                this.state.balloons = new MapSchema<PopBalloon>();
 
-            // Reset Objects
-            this.darts = {};
-            this.state.darts = new MapSchema<Dart>();
-            // Reset Player Balloon Count
-            Array.from(this.state.players.keys()).map((key) => {
-                const player = this.state.players[key];
-
-                console.log("Resettingm Counts", player);
-                // player.startingBalloons = 0;
-                // player.remainingBalloons = 0;
-
-                console.log;
-                this.state.players[key] = new PopPlayer(
-                    player.sessionId,
-                    player.displayId,
-                    0,
-                    0
+                // Darts
+                // this.darts.map((dart) => {
+                //     Matter.Composite.remove(this.world, dart);
+                // });
+                Object.values(this.darts).map((dart) =>
+                    Matter.Composite.remove(this.world, dart)
                 );
-            });
 
-            this.gameStartTime = new Date().getTime();
+                // Reset Objects
+                this.darts = {};
+                this.state.darts = new MapSchema<Dart>();
+                // Reset Player Balloon Count
+                Array.from(this.state.players.keys()).map((key) => {
+                    const player = this.state.players[key];
+
+                    console.log("Resettingm Counts", player);
+                    // player.startingBalloons = 0;
+                    // player.remainingBalloons = 0;
+
+                    this.state.players[key] = new PopPlayer(
+                        player.sessionId,
+                        player.displayId,
+                        0,
+                        0
+                    );
+                });
+
+                this.gameStartTime = new Date().getTime();
+                this.hasBeenCleared = true;
+                this.state.winningPlayer = null;
+
+                // Do Payout
+            }
         }
     }
 
@@ -412,25 +430,31 @@ export class PopGame {
 
                     // Check for winner
                     // Prbably should keep a counter. Would be faster than looping
-                    const remainingBalloons = Array.from(
-                        this.state.balloons.keys()
-                    ).filter((key) => {
-                        const balloon = this.state.balloons[key];
+                    const winnerLookup = {};
+                    Array.from(this.state.balloons.keys()).map((key) => {
+                        const balloon: PopBalloon = this.state.balloons[key];
+                        const owner: PopPlayer = balloon.owner;
 
-                        return balloon.popped == false;
+                        winnerLookup[owner.sessionId] = owner.remainingBalloons;
                     });
 
-                    console.log("Remaining Balloons", remainingBalloons.length);
+                    const playersStillInTheGame = Object.entries(
+                        winnerLookup
+                    ).filter((keyValue) => {
+                        console.log("Key Value", keyValue);
+                        const playerSessionID = keyValue[0];
+                        const playerBalloonCount = keyValue[1];
 
-                    // Set the winner and pause the game?
-                    if (remainingBalloons.length == 0) {
-                        this.pauseGame = true;
+                        return playerBalloonCount > 0;
+                    });
 
-                        // const winningPlayer = this.state.balloons.get(
-                        //     remainingBalloons[0]
-                        // ).label;
+                    if (playersStillInTheGame.length == 1) {
+                        // this.pauseGame = true;
+                        const winner = playersStillInTheGame[0];
+                        const player = this.state.players.get(winner[0]);
 
-                        this.state.winningPlayer = "test";
+                        this.state.winningPlayer = player.wallet;
+                        console.log("WINNING PLAYER", player.wallet);
                     }
                 }
             });

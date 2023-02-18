@@ -60,7 +60,7 @@ class DartManager {
 
         this.singlesRound = 4; // Fire four times
         this.doublesRound = 4;
-        this.tripplesRound = 4;
+        this.tripplesRound = 9999999999;
 
         this.worldHeight = worldHeight;
         this.worldWidth = worldWidth;
