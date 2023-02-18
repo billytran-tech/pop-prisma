@@ -3,11 +3,12 @@ import nacl from "tweetnacl";
 import { PublicKey } from "@solana/web3.js";
 import bs58 from "bs58";
 import jwt from "jsonwebtoken";
+import db from "../../popGame/db";
 
 // TODO: Add salt at some point
 const message = "pop!012345678901234567890123456789";
 
-const doLogin = (req: Request, resp: Response) => {
+const doLogin = async (req: Request, resp: Response) => {
     console.log("DOING LGIN");
     const publicKey = new PublicKey(req.body.publicKey);
     const signature = req.body.signature;
@@ -18,7 +19,15 @@ const doLogin = (req: Request, resp: Response) => {
         publicKey.toBytes()
     );
 
-    console.log("Was Verified?", verified);
+    const userRecord = await db.user.create({
+        data: {
+            wallet: publicKey.toBase58(),
+            balance: {
+                create: { amount: 0, type: "solana", updatedAt: new Date() },
+            },
+        },
+    });
+
     const accessToken = jwt.sign(
         { publicKey: publicKey.toBase58() },
         process.env.SECRET

@@ -14,8 +14,8 @@ model User {
   id          String     @id @default(uuid())
   wallet      String
   balance     Balance?
-  createdAt   DateTime
-  updatedAt   DateTime
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @default(now())
   credits     Credit[]
   debits      Debit[]
   withdrawals Withdraw[]
@@ -32,7 +32,7 @@ model Balance {
   debits      Debit[]
   withdrawals Withdraw[]
   createdAt   DateTime   @default(now())
-  updatedAt   DateTime
+  updatedAt   DateTime   @default(now())
 }
 
 model Credit {
