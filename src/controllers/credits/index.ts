@@ -8,11 +8,25 @@ const get = async (req: any, resp: Response) => {
     return resp.status(200).json(credits);
 };
 
+const getHistory = async (req: any, resp: Response) => {
+    const history = await Credits.getHistory(req.wallet);
+
+    resp.status(200).json({ history });
+};
+
 const deposit = (req: Request, resp: Response) => {};
-const withdraw = (req: Request, resp: Response) => {}; // Queues up async withdraw job
+const withdraw = async (req: any, resp: Response) => {
+    const userWallet = req.wallet;
+    const withdrawAmount = Number(req.body.withdrawAmount);
+
+    const withdrawResult = await Credits.withdraw(userWallet, withdrawAmount);
+
+    return resp.status(200).json(withdrawResult);
+};
 
 export default {
     get,
     deposit,
     withdraw,
+    getHistory,
 };

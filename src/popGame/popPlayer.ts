@@ -25,11 +25,18 @@ export class PopPlayer extends Schema {
     @type("string")
     wallet: string;
 
-    constructor(sessionId: string, displayId: number) {
+    constructor(
+        sessionId: string,
+        displayId: number,
+        startingBalloons: number,
+        remainingBallons: number
+    ) {
         super();
 
         this.sessionId = sessionId;
         this.displayId = displayId;
+        this.startingBalloons = startingBalloons;
+        this.remainingBalloons = remainingBallons;
     }
 }
 

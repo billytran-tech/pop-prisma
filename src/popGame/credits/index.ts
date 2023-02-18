@@ -1,7 +1,21 @@
 import db from "../db";
+import solana from "../../solana";
+import {
+    PublicKey,
+    SystemProgram,
+    Transaction,
+    Keypair,
+    LAMPORTS_PER_SOL,
+} from "@solana/web3.js";
+
+const CREDIT_PER_SOL = 100;
 
 const insufficientAmountError =
     "Could not debit account because of insuffient funds";
+
+const popKeypair = Keypair.fromSecretKey(
+    new Uint8Array(JSON.parse(process.env.TEST_WALLET!))
+);
 
 // Processes some deposit transaction
 const deposit = async (
@@ -89,18 +103,99 @@ const debit = async (userWallet: string, debitAmount: number) => {
         });
         const updatedBalance = await db.balance.update({
             where: { id: user.balance.id },
-            data: { amount: remainingBalance },
+            data: { amount: remainingBalance, updatedAt: new Date() },
         });
 
-        return updatedBalance.amount;
+        return { err: null, balance: updatedBalance.amount };
     });
 
-    return { balance: remainingAmount };
+    return { balance: remainingAmount.balance };
 };
 
 // Withdraw a certain number of credits for a user
 // TODO: Async job hook up stuff for this
-const withdraw = () => {};
+const withdraw = async (userWallet: string, withdrawCreditAmount: number) => {
+    const userRecord = await db.user.findFirst({
+        where: { wallet: userWallet },
+        include: { balance: true },
+    });
+
+    if (!userRecord)
+        return { err: `Could not find user Record for ${userWallet}` };
+
+    const amount = await db.$transaction(async (tx) => {
+        // Check Balance
+        const userBalance = await getBalance(userWallet);
+        if (userBalance.balance < withdrawCreditAmount) {
+            console.log(insufficientAmountError);
+            return { err: insufficientAmountError, withdrawCreditAmount: null };
+        }
+
+        // Update the balance amount and create a debit record
+        const remainingBalance =
+            Number(userRecord.balance.amount) - withdrawCreditAmount;
+
+        // Create the withdraw Record
+        const withdrawRecord = await db.withdraw.create({
+            data: {
+                amount: withdrawCreditAmount,
+                user: { connect: { id: userRecord.id } },
+                balance: { connect: { id: userRecord.balance.id } },
+            },
+        });
+        // Update the Balance
+        const updatedBalance = await db.balance.update({
+            where: { id: userRecord.balance.id },
+            data: { amount: remainingBalance, updatedAt: new Date() },
+        });
+
+        return {
+            err: null,
+            withdrawCreditAmount,
+            record: withdrawRecord,
+            remainingBalance,
+        };
+    });
+
+    // Convert Credit to Sol Value
+    const solAmount =
+        (withdrawCreditAmount / CREDIT_PER_SOL) * LAMPORTS_PER_SOL;
+
+    // Actually Send Sol
+    const withdrawTx = new Transaction();
+    const userPubkey = new PublicKey(userWallet);
+    const transferIx = SystemProgram.transfer({
+        fromPubkey: popKeypair.publicKey,
+        toPubkey: userPubkey,
+        lamports: solAmount,
+    });
+    withdrawTx.add(transferIx);
+
+    const txSignature = await solana.sendTransaction(withdrawTx, [popKeypair]);
+    await db.withdraw.update({
+        where: { id: amount.record.id },
+        data: { txSignature: txSignature, updatedAt: new Date() },
+    });
+
+    const result = await solana.confirmTransaction(txSignature, "processed");
+    if (!result.value.err) {
+        await db.withdraw.update({
+            where: { id: amount.record.id },
+            data: {
+                txSignature: txSignature,
+                updatedAt: new Date(),
+                confirmed: true,
+            },
+        });
+    }
+
+    return {
+        txSignature,
+        withdrawCreditAmount,
+        solAmount,
+        remainingBalance: amount.remainingBalance,
+    };
+};
 
 // Get the credit balance for a user
 // Right now since we're only dealing with solan, the type will always be sol
@@ -124,8 +219,60 @@ const getBalance = async (userWallet: string) => {
     return { balance: creditBalance.amount };
 };
 
+const getHistory = async (userWallet) => {
+    // const [debits, credits] = await Promise.all([
+    //     // getDebitsForUser(userWallet),
+    //     getCreditsForUser(userWallet),
+    // ]);
+    // const records = orderBy(
+    //     [
+    //         ...credits.credits.map((c)=>{return {...c, type: 'credit'}})
+    //         // ...debits.debits,
+    //     ],
+    //     ["createdAt"],
+    //     ["desc"]
+    // );
+    // console.log("History", records);
+    // return { err: null, history: records.sort };
+};
+
 // Retuns the debits for a specific user
-const getDebitsForUser = () => {};
+const getDebitsForUser = async (userWallet: string) => {
+    const userRecord = await db.user.findFirst({
+        where: { wallet: userWallet },
+    });
+
+    if (!userRecord) {
+        return { err: "Could not find User", debits: null };
+    }
+
+    const debits = await db.debit.findMany({
+        where: { user: userRecord },
+        orderBy: { createdAt: "desc" },
+        take: 10,
+    });
+
+    return { err: null, debits };
+};
+
+// Returns Individual records for tall of the credits
+const getCreditsForUser = async (userWallet: string) => {
+    const userRecord = await db.user.findFirst({
+        where: { wallet: userWallet },
+    });
+
+    if (!userRecord) {
+        return { err: "Could not find User", debits: null };
+    }
+
+    const credits = await db.credit.findMany({
+        where: { user: userRecord },
+        orderBy: { createdAt: "desc" },
+        take: 10,
+    });
+
+    return { err: null, credits };
+};
 
 // Retuns all of the bets in the system
 const getAll = () => {};
@@ -136,4 +283,7 @@ export default {
     withdraw,
     getAll,
     getBalance,
+    getHistory,
+    getCreditsForUser,
+    getDebitsForUser,
 };

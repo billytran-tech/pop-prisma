@@ -17,9 +17,11 @@ const WALL_WIDTH = 10;
 const GAME_TIME_LENGTH = 30000; // Game time in ms\
 const DART_SPEED = 10; // unitless unit per second?
 const BALLOON_SPEED = 3;
+const MAX_PLAYER_BALLOON_COUNT = 20;
 
 // TODO: Refactor this bit to have multiple balloon Costs per room
 const COST_PER_BALLOON = 10; // In Credits
+const CREDIT_PER_SOL = 100;
 
 // The pop game
 // Includes a reference to the matterjs physics engine and the colyseus room state
@@ -271,6 +273,22 @@ export class PopGame {
             // Reset Objects
             this.darts = {};
             this.state.darts = new MapSchema<Dart>();
+            // Reset Player Balloon Count
+            Array.from(this.state.players.keys()).map((key) => {
+                const player = this.state.players[key];
+
+                console.log("Resettingm Counts", player);
+                // player.startingBalloons = 0;
+                // player.remainingBalloons = 0;
+
+                console.log;
+                this.state.players[key] = new PopPlayer(
+                    player.sessionId,
+                    player.displayId,
+                    0,
+                    0
+                );
+            });
 
             this.gameStartTime = new Date().getTime();
         }
@@ -376,8 +394,10 @@ export class PopGame {
                         const balloon = this.state.balloons.get(
                             pair.bodyA.label
                         );
-                        console.log("Setting balloon", BalloonState.popped);
+
                         balloon.balloonState = BalloonState.popped;
+                        balloon.owner.remainingBalloons =
+                            balloon.owner.remainingBalloons - 1;
                     } else {
                         // this.removePlayer(pair.bodyA.label);
                         Matter.Composite.remove(this.world, pair.bodyB);
@@ -385,8 +405,9 @@ export class PopGame {
                         const balloon = this.state.balloons.get(
                             pair.bodyB.label
                         );
-                        console.log("Setting balloon", BalloonState.popped);
                         balloon.balloonState = BalloonState.popped;
+                        balloon.owner.remainingBalloons =
+                            balloon.owner.remainingBalloons - 1;
                     }
 
                     // Check for winner
@@ -422,7 +443,7 @@ export class PopGame {
 
         this.state.players.set(
             sessionId,
-            new PopPlayer(sessionId, this.displayIdCounter)
+            new PopPlayer(sessionId, this.displayIdCounter, 0, 0)
         );
 
         this.displayIdCounter++;
@@ -479,6 +500,15 @@ export class PopGame {
         const player = this.state.players[sessionId];
         const playerBalance = await Credits.getBalance(userWallet);
 
+        if (
+            player.startingBalloons + numberOfBalloons >
+            MAX_PLAYER_BALLOON_COUNT
+        ) {
+            return {
+                err: "Too Many balloons for Player",
+            };
+        }
+
         const balloonCost = COST_PER_BALLOON * numberOfBalloons;
         console.log(
             "Player trying to buy",
@@ -496,14 +526,16 @@ export class PopGame {
         const debitResult = await Credits.debit(userWallet, balloonCost);
         console.log("New Balance", debitResult);
 
-        player.credits = player.credits - balloonCost;
+        console.log("Updating player state", player);
 
-        player.startingBalloons = numberOfBalloons;
-        player.remainingBalloons = numberOfBalloons;
+        player.startingBalloons = numberOfBalloons + player.startingBalloons;
+        player.remainingBalloons = numberOfBalloons + player.remainingBalloons;
+        console.log("Updating player", player);
 
         return {
             err: null,
             msg: `Bought ${numberOfBalloons}`,
+            balance: debitResult.balance,
         };
     }
 }

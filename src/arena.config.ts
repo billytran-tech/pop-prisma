@@ -2,9 +2,10 @@ import Arena from "@colyseus/arena";
 import { monitor } from "@colyseus/monitor";
 import path from "path";
 import serveIndex from "serve-index";
-import express from "express";
+import express, { Request, Response } from "express";
 import cors from "cors";
 import jwt from "jsonwebtoken";
+import solana from "./solana";
 
 // Import demo room handlers
 import { LobbyRoom, RelayRoom } from "colyseus";
@@ -12,6 +13,7 @@ import { StateHandlerRoom } from "./rooms/02-state-handler";
 
 import CreditsController from "./controllers/credits";
 import AuthController from "./controllers/auth";
+import { PublicKey } from "@solana/web3.js";
 
 (BigInt.prototype as any).toJSON = function () {
     return this.toString();
@@ -93,17 +95,34 @@ export default Arena({
             resp.status(200).json({ ok: 1 });
         });
 
-        // Credit System
-        app.get("/credits", authenticateToken, CreditsController.get); // Get the credits for signed in userr
-        app.post(
-            "/depositCredits",
+        // Other Stuff
+        // Returns the owners wallet balance in lamports
+        app.get(
+            "/solanaBalance",
             authenticateToken,
-            CreditsController.deposit
+            async (req: any, res: Response) => {
+                const wallet = new PublicKey(req.wallet);
+                const walletBalance = await solana.getBalance(wallet);
+
+                console.log("wallet balance ", walletBalance);
+                return res
+                    .status(200)
+                    .json({ solanaBalance: { walletBalance } });
+            }
         );
+
+        // Credit System
+        app.get("/credits", authenticateToken, CreditsController.get); // Get the credits for signed in user
+        app.post("/credits", authenticateToken, CreditsController.deposit);
         app.post(
             "/credits/withdraw",
             authenticateToken,
             CreditsController.withdraw
+        );
+        app.get(
+            "/credits/history",
+            authenticateToken,
+            CreditsController.getHistory
         );
 
         app.use(

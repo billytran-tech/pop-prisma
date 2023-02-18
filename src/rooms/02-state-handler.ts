@@ -47,11 +47,13 @@ export class StateHandlerRoom extends Room<PopGameState> {
                         client.sessionId,
                         message.balloonCount
                     );
+
                     buyBalloonsResult.err
                         ? client.send("error", buyBalloonsResult)
-                        : client.send("buy-balloon-success");
-
-                    client.send("buy-balloons-success");
+                        : client.send("buy-balloon-success", {
+                              ...buyBalloonsResult,
+                              balance: Number(buyBalloonsResult.balance),
+                          });
                 }
             }
         );

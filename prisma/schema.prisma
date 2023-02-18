@@ -19,7 +19,7 @@ model User {
   credits     Credit[]
   debits      Debit[]
   withdrawals Withdraw[]
-  gamePlays    GamePlay[]
+  gamePlays   GamePlay[]
 }
 
 model Balance {
@@ -36,30 +36,38 @@ model Balance {
 }
 
 model Credit {
-  id        String  @id @default(uuid())
+  id        String   @id @default(uuid())
   amount    BigInt
-  user      User    @relation(fields: [userId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
   userId    String
-  balance   Balance @relation(fields: [balanceId], references: [id])
+  balance   Balance  @relation(fields: [balanceId], references: [id])
   balanceId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
 }
 
 model Debit {
-  id        String  @id @default(uuid())
+  id        String   @id @default(uuid())
   amount    BigInt
-  user      User    @relation(fields: [userId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
   userId    String
-  balance   Balance @relation(fields: [balanceId], references: [id])
+  balance   Balance  @relation(fields: [balanceId], references: [id])
   balanceId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
 }
 
 model Withdraw {
-  id        String  @id @default(uuid())
-  amount    BigInt
-  user      User    @relation(fields: [userId], references: [id])
-  userId    String
-  balance   Balance @relation(fields: [balanceId], references: [id])
-  balanceId String
+  id          String   @id @default(uuid())
+  amount      BigInt
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+  balance     Balance  @relation(fields: [balanceId], references: [id])
+  balanceId   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now())
+  txSignature String?
+  confirmed   Boolean  @default(false)
 }
 
 model Game {
