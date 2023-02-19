@@ -86,9 +86,9 @@ export class PopGame {
 
         this.engine = Matter.Engine.create({ gravity: { scale: 0 } });
         this.world = this.engine.world;
+        this.wallWidth = wallWidth;
         this.init(this.worldDimensions.width, this.worldDimensions.height);
 
-        this.wallWidth = wallWidth;
         this.dartManager = new DartManager(
             this,
             this.worldDimensions.height,
@@ -114,6 +114,7 @@ export class PopGame {
                 restitution: 0.9,
             }
         );
+
         this.rightWall = Bodies.rectangle(
             this.wallWidth + worldWidth + this.wallWidth / 2,
             this.wallWidth + worldHeight / 2,
@@ -222,6 +223,7 @@ export class PopGame {
             }
         );
 
+        console.log("THIS TOP WALL", this.topWall);
         Matter.Composite.add(this.world, [
             this.topWall,
             this.rightWall,
@@ -496,9 +498,11 @@ export class PopGame {
 
     initCollisionEvents() {
         // The collision events
+        console.log("INITI COLLISION IEVENTS ");
         Matter.Events.on(this.engine, "collisionStart", (event) => {
             const pairs = event.pairs;
 
+            console.log("Collisiion", pairs);
             pairs.forEach((pair) => {
                 const dartCollision =
                     pair.bodyA.label.startsWith("dart") ||
