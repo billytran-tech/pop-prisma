@@ -20,7 +20,6 @@ import {
 import db from "../popGame/db";
 
 // TODO: Put all of these into some gameconfig record/object
-const WALL_WIDTH = 50;
 const GAME_TIME_LENGTH = 30000; // Game time in ms\
 const DART_SPEED = 10; // unitless unit per second?
 const BALLOON_SPEED = 3;
@@ -47,6 +46,7 @@ export class PopGame {
     // Colyseus room state. Need to update whenever there are updates in the world.
     state: PopGameState = null;
     worldDimensions: WorldDimensions;
+    wallWidth: number;
     topWall;
     rightWall;
     bottomWall;
@@ -73,7 +73,12 @@ export class PopGame {
     creatingGameRecord = false;
     playersReady = false;
 
-    constructor(state, worldWidth: number, worldHeight: number) {
+    constructor(
+        state,
+        worldWidth: number,
+        worldHeight: number,
+        wallWidth: number
+    ) {
         this.state = state;
 
         this.worldDimensions = new WorldDimensions(worldWidth, worldHeight);
@@ -83,20 +88,22 @@ export class PopGame {
         this.world = this.engine.world;
         this.init(this.worldDimensions.width, this.worldDimensions.height);
 
+        this.wallWidth = wallWidth;
         this.dartManager = new DartManager(
             this,
             this.worldDimensions.height,
-            this.worldDimensions.width
+            this.worldDimensions.width,
+            this.wallWidth
         );
     }
 
     init(worldWidth: number, worldHeight: number) {
         // Add some boundary in our world
         this.topWall = Bodies.rectangle(
-            WALL_WIDTH + worldWidth / 2,
-            WALL_WIDTH / 2,
+            this.wallWidth + worldWidth / 2,
+            this.wallWidth / 2,
             worldWidth,
-            WALL_WIDTH,
+            this.wallWidth,
             {
                 isStatic: true,
                 label: "wall-top",
@@ -108,9 +115,9 @@ export class PopGame {
             }
         );
         this.rightWall = Bodies.rectangle(
-            WALL_WIDTH + worldWidth + WALL_WIDTH / 2,
-            WALL_WIDTH + worldHeight / 2,
-            WALL_WIDTH,
+            this.wallWidth + worldWidth + this.wallWidth / 2,
+            this.wallWidth + worldHeight / 2,
+            this.wallWidth,
             worldHeight,
             {
                 isStatic: true,
@@ -124,10 +131,10 @@ export class PopGame {
         );
 
         this.bottomWall = Bodies.rectangle(
-            WALL_WIDTH + worldWidth / 2,
-            WALL_WIDTH + worldHeight + WALL_WIDTH / 2,
+            this.wallWidth + worldWidth / 2,
+            this.wallWidth + worldHeight + this.wallWidth / 2,
             worldWidth,
-            WALL_WIDTH,
+            this.wallWidth,
             {
                 isStatic: true,
                 label: "wall-bottom",
@@ -140,9 +147,9 @@ export class PopGame {
         );
 
         this.leftWall = Bodies.rectangle(
-            WALL_WIDTH / 2,
-            WALL_WIDTH + worldHeight / 2,
-            WALL_WIDTH,
+            this.wallWidth / 2,
+            this.wallWidth + worldHeight / 2,
+            this.wallWidth,
             worldHeight,
             {
                 isStatic: true,
@@ -156,8 +163,8 @@ export class PopGame {
         );
 
         this.topRightBallista = Bodies.circle(
-            WALL_WIDTH + worldWidth + WALL_WIDTH / 2,
-            WALL_WIDTH / 2,
+            this.wallWidth + worldWidth + this.wallWidth / 2,
+            this.wallWidth / 2,
             34,
             {
                 isStatic: true,
@@ -171,8 +178,8 @@ export class PopGame {
         );
 
         this.topLeftBallista = Bodies.circle(
-            WALL_WIDTH / 2,
-            WALL_WIDTH / 2,
+            this.wallWidth / 2,
+            this.wallWidth / 2,
             34,
             {
                 isStatic: true,
@@ -186,8 +193,8 @@ export class PopGame {
         );
 
         this.bottomLeftBallista = Bodies.circle(
-            WALL_WIDTH / 2,
-            WALL_WIDTH / 2 + worldHeight + WALL_WIDTH / 2,
+            this.wallWidth / 2,
+            this.wallWidth / 2 + worldHeight + this.wallWidth / 2,
             34,
             {
                 isStatic: true,
@@ -201,8 +208,8 @@ export class PopGame {
         );
 
         this.bottomRightBallista = Bodies.circle(
-            WALL_WIDTH + worldWidth + WALL_WIDTH / 2,
-            WALL_WIDTH + worldHeight + WALL_WIDTH / 2,
+            this.wallWidth + worldWidth + this.wallWidth / 2,
+            this.wallWidth + worldHeight + this.wallWidth / 2,
             34,
             {
                 isStatic: true,
@@ -267,7 +274,6 @@ export class PopGame {
                     console.log("Game Record", this.gameRecordId, "Created");
                 });
             }
-
             this.state.currentGameState = PopGameStates.betting;
         } else if (
             // Waiting for players

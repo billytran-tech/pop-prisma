@@ -29,10 +29,7 @@ const bottomRightDartAngles = [315, 295, 335];
 class DartManager {
     worldHeight: number;
     worldWidth: number;
-
-    // Some addional offsets to add to the postion of whatever is shooting the darts
-    xOffset: number;
-    yOffset: number;
+    wallWidth: number;
 
     popGame: PopGame;
 
@@ -53,6 +50,7 @@ class DartManager {
         popGame: PopGame,
         worldHeight: number,
         worldWidth: number,
+        wallWidth: number,
         xOffset = 0,
         yOffset = 0
     ) {
@@ -64,8 +62,7 @@ class DartManager {
 
         this.worldHeight = worldHeight;
         this.worldWidth = worldWidth;
-        this.yOffset = yOffset;
-        this.xOffset = xOffset;
+        this.wallWidth = wallWidth;
     }
 
     // Update state of the dart manager. Do anything you have to
@@ -116,8 +113,8 @@ class DartManager {
     getTopLeftCorner() {
         return {
             label: "topLeftCorner",
-            x: Wall,
-            y: 0,
+            x: this.wallWidth + 5,
+            y: this.wallWidth + 5,
             angles: topLeftDartAngles,
         };
     }
@@ -125,8 +122,8 @@ class DartManager {
     getTopRightCorner() {
         return {
             label: "topRightCorner",
-            x: this.worldWidth + 30,
-            y: 0,
+            x: this.wallWidth + this.worldWidth - 5,
+            y: this.wallWidth + 5,
             angles: topRightDartAngles,
         };
     }
@@ -134,8 +131,8 @@ class DartManager {
     getBottomRightCorner() {
         return {
             label: "bottomRightCorner",
-            x: this.worldWidth,
-            y: this.worldHeight,
+            x: this.wallWidth + this.worldWidth - 5,
+            y: this.wallWidth + this.worldHeight - 5,
             angles: bottomRightDartAngles,
         };
     }
@@ -143,8 +140,8 @@ class DartManager {
     getBottomLeftCorner() {
         return {
             label: "bottomLeftCorner",
-            x: 0,
-            y: this.worldHeight + 30,
+            x: this.wallWidth + 5,
+            y: this.wallWidth + this.worldHeight - 5,
             angles: bottomLeftDartAngles,
         };
     }
