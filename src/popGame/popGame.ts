@@ -20,7 +20,7 @@ import {
 import db from "../popGame/db";
 
 // TODO: Put all of these into some gameconfig record/object
-const WALL_WIDTH = 10;
+const WALL_WIDTH = 50;
 const GAME_TIME_LENGTH = 30000; // Game time in ms\
 const DART_SPEED = 10; // unitless unit per second?
 const BALLOON_SPEED = 3;

@@ -14,7 +14,7 @@ export class StateHandlerRoom extends Room<PopGameState> {
 
     onCreate(options) {
         this.setState(new PopGameState());
-        this.popGame = new PopGame(this.state, 822, 822);
+        this.popGame = new PopGame(this.state, 722, 722);
 
         // Register user interactions here
         this.onMessage(

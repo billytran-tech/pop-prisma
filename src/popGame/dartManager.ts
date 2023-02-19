@@ -116,7 +116,7 @@ class DartManager {
     getTopLeftCorner() {
         return {
             label: "topLeftCorner",
-            x: 0,
+            x: Wall,
             y: 0,
             angles: topLeftDartAngles,
         };
