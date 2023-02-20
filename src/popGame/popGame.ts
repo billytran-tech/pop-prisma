@@ -427,6 +427,23 @@ export class PopGame {
 
             // if (stateBalloon.balloonState == BalloonState.popped) return; // Skip this if its popped
 
+            // Check if the balloon is out of bounds for some reason?
+            const xLimit =
+                this.wallWidth + this.worldDimensions.height + this.wallWidth;
+            const yLimit =
+                this.wallWidth + this.worldDimensions.height + this.wallWidth;
+            if (bodyBalloon.position.x >= xLimit) {
+                bodyBalloon.position.x = xLimit - this.wallWidth * 2;
+            } else if (bodyBalloon.position.x < 0) {
+                bodyBalloon.position.x = xLimit + this.wallWidth * 2;
+            }
+
+            if (bodyBalloon.position.y >= yLimit) {
+                bodyBalloon.position.y = yLimit - this.wallWidth * 2;
+            } else if (bodyBalloon.position.y < 0) {
+                bodyBalloon.position.y = yLimit + this.wallWidth * 2;
+            }
+
             let velocityAngle;
             if (bodyBalloon.velocity.x > 0) {
                 velocityAngle = Math.atan(
