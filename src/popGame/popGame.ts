@@ -16,6 +16,7 @@ import {
     Transaction,
     SystemProgram,
     PublicKey,
+    LAMPORTS_PER_SOL,
 } from "@solana/web3.js";
 import db from "../popGame/db";
 
@@ -25,9 +26,10 @@ const DART_SPEED = 10; // unitless unit per second?
 const BALLOON_SPEED = 3;
 const MAX_PLAYER_BALLOON_COUNT = 20;
 const HOUSE_CUT = 0.05;
+const STARTING_BET_TIME = 15000; // 15 Seconds
 
 // TODO: Refactor this bit to have multiple balloon Costs per room
-const COST_PER_BALLOON = 10; // In Credits
+const COST_PER_BALLOON = 0.1; // In Credits
 const CREDIT_PER_SOL = 100;
 
 const popKeypair = Keypair.fromSecretKey(
@@ -95,6 +97,8 @@ export class PopGame {
             this.worldDimensions.width,
             this.wallWidth
         );
+
+        this.state.bettingEndsAt = this.gameStartTime + 15000;
     }
 
     init(worldWidth: number, worldHeight: number) {
@@ -243,7 +247,8 @@ export class PopGame {
     // TODO: Refactor this into a statemachine at somepoint. Simple enough right now
     // Grosss
     onRoomUpdate(deltaTime) {
-        const timeSinceStart = new Date().getTime() - this.gameStartTime;
+        const now = new Date().getTime();
+        const timeSinceStart = now - this.gameStartTime;
         let playersWithStartingBalloons = 0;
 
         // If we're in the betting phase, count up all the players with at least one balloon bought
@@ -280,7 +285,8 @@ export class PopGame {
         } else if (
             // Waiting for players
             !this.state.winningPlayer && // TODO: Add some logic here to we have to wait a bit before it moves on
-            this.playersReady
+            this.playersReady &&
+            now > this.state.bettingEndsAt
         ) {
             this.state.currentGameState = PopGameStates.running;
 
@@ -301,10 +307,7 @@ export class PopGame {
 
             // console.log("Running");
             Matter.Engine.update(this.engine, deltaTime); // This triggers the afterUpdate in the PopGame Class
-        } else if (
-            // (timeSinceStart >= 35000 && timeSinceStart >= 40000) ||
-            this.state.winningPlayer
-        ) {
+        } else if (this.state.winningPlayer) {
             if (!this.gameOverAt) this.gameOverAt = new Date().getTime();
 
             const timeSinceGameOver = new Date().getTime() - this.gameOverAt;
@@ -352,6 +355,7 @@ export class PopGame {
                 });
 
                 this.gameStartTime = new Date().getTime();
+                this.state.bettingEndsAt = this.gameStartTime + 15000;
                 this.hasBeenCleared = true;
                 this.gameOverAt = null;
 
@@ -661,7 +665,8 @@ export class PopGame {
             };
         }
 
-        const balloonCost = COST_PER_BALLOON * numberOfBalloons;
+        const balloonCost =
+            COST_PER_BALLOON * numberOfBalloons * LAMPORTS_PER_SOL;
         console.log(
             "Player trying to buy",
             numberOfBalloons,

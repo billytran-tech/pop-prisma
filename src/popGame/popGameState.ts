@@ -101,5 +101,9 @@ export class PopGameState extends Schema {
     @type("number")
     pricePerBalloon: number;
 
-    @type(WorldDimensions) worldDimensions;
+    @type(WorldDimensions)
+    worldDimensions;
+
+    @type("number")
+    bettingEndsAt: number; // When betting is over
 }

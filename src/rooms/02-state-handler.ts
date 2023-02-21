@@ -56,12 +56,18 @@ export class StateHandlerRoom extends Room<PopGameState> {
                         this.popGame.gameRecordId
                     );
 
-                    buyBalloonsResult.err
-                        ? client.send("error", buyBalloonsResult)
-                        : client.send("buy-balloon-success", {
-                              ...buyBalloonsResult,
-                              balance: Number(buyBalloonsResult.balance),
-                          });
+                    buyBalloonsResult.err;
+
+                    if (buyBalloonsResult.err) {
+                        client.send("error", buyBalloonsResult);
+                    } else {
+                        this.popGame.state.bettingEndsAt =
+                            this.popGame.state.bettingEndsAt + 3000; // Add 3 Seconds everytime somebody bets
+                        client.send("buy-balloon-success", {
+                            ...buyBalloonsResult,
+                            balance: Number(buyBalloonsResult.balance),
+                        });
+                    }
                 }
             }
         );
