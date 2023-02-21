@@ -8,8 +8,6 @@ import {
     LAMPORTS_PER_SOL,
 } from "@solana/web3.js";
 
-const CREDIT_PER_SOL = 100;
-
 const insufficientAmountError =
     "Could not debit account because of insuffient funds";
 
@@ -48,6 +46,7 @@ const deposit = async (
     }
 
     // TODO: Fetch Transaction and make sure it says what it should
+    // Fetch the Transaction and double check amout etc
 
     // Update the balance record
     const updatedBalance = await db.$transaction(async (tx) => {
@@ -60,7 +59,7 @@ const deposit = async (
         if (!user) return { err: "Could not find user by wallet Address" };
 
         if (!userBalance) {
-            console.log("Balance does not exist. Creating");
+            console.log("Balance does not exist. Creating for user");
             userBalance = await tx.balance.create({
                 data: {
                     amount: 0,
@@ -253,9 +252,8 @@ const withdraw = async (userWallet: string, withdrawCreditAmount: number) => {
         };
     });
 
-    // Convert Credit to Sol Value
-    const solAmount =
-        (withdrawCreditAmount / CREDIT_PER_SOL) * LAMPORTS_PER_SOL;
+    // Is this in lamports???
+    const solAmount = withdrawCreditAmount * LAMPORTS_PER_SOL;
 
     // Actually Send Sol
     const withdrawTx = new Transaction();

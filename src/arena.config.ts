@@ -88,10 +88,6 @@ export default Arena({
         app.use(cors({ origin: "*" }));
 
         app.post("/doLogin", AuthController.doLogin);
-        app.post("/test", (req, resp) => {
-            console.log("Testing post");
-            resp.status(200).json({ ok: 1 });
-        });
 
         // Other Stuff
         // Returns the owners wallet balance in lamports
@@ -102,7 +98,6 @@ export default Arena({
                 const wallet = new PublicKey(req.wallet);
                 const walletBalance = await solana.getBalance(wallet);
 
-                console.log("wallet balance ", walletBalance);
                 return res
                     .status(200)
                     .json({ solanaBalance: { walletBalance } });
