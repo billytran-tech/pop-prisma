@@ -14,7 +14,7 @@ export class StateHandlerRoom extends Room<PopGameState> {
 
     onCreate(options) {
         this.setState(new PopGameState());
-        this.popGame = new PopGame(this.state, 733, 733, 50);
+        this.popGame = new PopGame(this.state, 733, 733, 50, this);
 
         // Register user interactions here
         this.onMessage(
@@ -90,11 +90,20 @@ export class StateHandlerRoom extends Room<PopGameState> {
         this.popGame.addPlayer(client.sessionId);
     }
 
+    // We don't want to remove the player entirely
+    // Results in the player's balloons being removed
     onLeave(client) {
         this.popGame.removePlayer(client.sessionId);
     }
 
     onDispose() {
         console.log("Dispose StateHandlerRoom");
+    }
+
+    // Broadcast a message to downstream clients
+    // Allows winner to update their balance without everybody polling
+    broadCastGameWinner(winnerWallet: string, newBalance: number) {
+        console.log("BROADCASTING GAME WINNER");
+        this.broadcast("game-winner", { winnerWallet, newBalance });
     }
 }

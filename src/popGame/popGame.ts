@@ -19,6 +19,7 @@ import {
     LAMPORTS_PER_SOL,
 } from "@solana/web3.js";
 import db from "../popGame/db";
+import { StateHandlerRoom } from "../rooms/02-state-handler";
 
 // TODO: Put all of these into some gameconfig record/object
 const GAME_TIME_LENGTH = 30000; // Game time in ms\
@@ -74,12 +75,18 @@ export class PopGame {
     gameRecordId: number; // The id column in the database so we can tie debits back to this game
     creatingGameRecord = false;
     playersReady = false;
+    playerAlreadyPaid = false;
+
+    // Kind of a weird circular reference. Maybe we should just be passing references to functions
+    // kind of like how we do with react components :shrug:
+    popRoom: StateHandlerRoom;
 
     constructor(
         state,
         worldWidth: number,
         worldHeight: number,
-        wallWidth: number
+        wallWidth: number,
+        popRoom: StateHandlerRoom
     ) {
         this.state = state;
 
@@ -99,6 +106,7 @@ export class PopGame {
         );
 
         this.state.bettingEndsAt = this.gameStartTime + 15000;
+        this.popRoom = popRoom;
     }
 
     init(worldWidth: number, worldHeight: number) {
@@ -244,7 +252,7 @@ export class PopGame {
     }
 
     // Kind of the main Loop?
-    // TODO: Refactor this into a statemachine at somepoint. Simple enough right now
+    // TODO: Refactor this into a statemachine at some point. Simple enough right now.... not anymore
     // Grosss
     onRoomUpdate(deltaTime) {
         const now = new Date().getTime();
@@ -312,8 +320,10 @@ export class PopGame {
 
             const timeSinceGameOver = new Date().getTime() - this.gameOverAt;
             if (timeSinceGameOver < 5000) {
+                // Pause here for the game to show who won
                 // No OP
                 // console.log("Do nothing");
+                this.payPlayer(this.gameRecordId, this.state.winningPlayer);
             } else if (!this.hasBeenCleared) {
                 console.log("Clearing");
                 this.state.currentGameState = PopGameStates.gameOver;
@@ -350,8 +360,6 @@ export class PopGame {
                         0,
                         0
                     );
-
-                    console.log("STate", this.state);
                 });
 
                 this.gameStartTime = new Date().getTime();
@@ -360,33 +368,31 @@ export class PopGame {
                 this.gameOverAt = null;
 
                 // Do the player Payout
-                this.payPlayer(this.gameRecordId, this.state.winningPlayer);
                 this.state.winningPlayer = null;
                 this.gameRecordId = null;
                 this.playersReady = false;
+                this.playerAlreadyPaid = false;
             }
         }
     }
 
     payPlayer(gameRecordId: number, winningPlayer: string) {
-        console.log("Paying Player");
+        if (this.playerAlreadyPaid) return;
+
+        console.log("Paying Player", winningPlayer);
         db.debit
             .aggregate({
                 _sum: { amount: true },
                 where: { gameId: this.gameRecordId },
             })
             .then((aggregate) => {
-                // We have to use thens because we cant block the thread
-                console.log("Aggregate", gameRecordId, winningPlayer);
-                console.log(aggregate);
-
-                const winningPubkey = new PublicKey(winningPlayer);
-
                 // TODO: Research the dangers of casting these number
                 const houseCut = Math.floor(
                     Number(aggregate._sum.amount) * HOUSE_CUT
                 );
+
                 const winnerCut = Number(aggregate._sum.amount) - houseCut;
+
                 Credits.credit(
                     winningPlayer,
                     winnerCut,
@@ -394,28 +400,16 @@ export class PopGame {
                     gameRecordId
                 ).then((result) => {
                     console.log("Credit result", result);
+                    this.popRoom.broadCastGameWinner(
+                        winningPlayer,
+                        Number(result.balance)
+                    );
                 });
             });
+
+        // Mark that this game has tried to pay the player
+        this.playerAlreadyPaid = true;
     }
-
-    // // TODO: Get Rules
-    // // TODO: Move this to asynchronous job
-    // async doPayout(winningPlayer: string) {
-    //     // Do Payout
-    //     console.log("Doing Payout");
-    //     const winningPubkey = new PublicKey(winningPlayer);
-    //     const gameJackpotAmount = await db.debit.aggregate({
-    //         _sum: { amount: true },
-    //         where: { gameId: this.gameRecordId },
-    //     });
-    //     // TODO: Research the dangers of casting these number
-    //     const houseCut = Math.floor(
-    //         Number(gameJackpotAmount._sum.amount) * HOUSE_CUT
-    //     );
-
-    //     const winnerCut = Number(gameJackpotAmount._sum.amount) - houseCut;
-    //     console.log("Paying winner", winnerCut);
-    // }
 
     getVelocityMagnitude(velocity: { x: number; y: number }) {
         return Math.pow(velocity.x, 2) + Math.pow(velocity.y, 2);
