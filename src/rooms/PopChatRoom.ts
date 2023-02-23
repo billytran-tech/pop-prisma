@@ -2,13 +2,18 @@ import { Room } from "colyseus";
 import Users from "../popGame/users";
 import jwt, { JwtPayload } from "jsonwebtoken";
 
+interface ChatMessage {
+    publicKey: string;
+    chatHandle: string;
+    message: string;
+}
+
 export class PopChatRoom extends Room {
-    static chatHistoryMaxLength = 100; // Maybe less? Maybe more
-    chatHistory = [];
+    static chatHistoryMaxLength = 20; // Maybe less? Maybe more
+
+    chatHistory: ChatMessage[] = [];
 
     onCreate(options) {
-        console.log("PopChatRoom created!", options);
-
         this.onMessage("message", async (client, message) => {
             console.log(
                 "ChatRoom received message from",
@@ -33,16 +38,25 @@ export class PopChatRoom extends Room {
                 chatHandle = decodedJwt.publicKey.slice(0, 5);
             }
 
-            const renderedMessage = `[${chatHandle}] ${message.message}`;
+            // const renderedMessage = `[${chatHandle}] ${message.message}`;
+            const chatMessage = {
+                publicKey: decodedJwt.publicKey,
+                chatHandle,
+                message: message.message,
+            };
+
             this.broadcast("chat-messages", {
-                message: renderedMessage,
+                chatMessage,
             });
-            this.addMessageToHistory(renderedMessage);
+
+            this.addMessageToHistory(chatMessage);
         });
 
         // User is attempting to set their global handle
         this.onMessage("set-handle", async (client, setHandleMsg) => {
             const messageJwt = setHandleMsg.jwt;
+
+            // console.log("Here!!!");
 
             const decodedJwt = jwt.verify(
                 messageJwt,
@@ -52,8 +66,10 @@ export class PopChatRoom extends Room {
             const userPubKey = decodedJwt.publicKey;
 
             // If it Checks out
-            const newHandle = setHandleMsg.nickname;
+            const newHandle = setHandleMsg.newHandle;
             const result = await Users.setHandleForUser(userPubKey, newHandle);
+
+            this.updateUserHandleinHistory(userPubKey, newHandle);
 
             result.err
                 ? client.send("error", result)
@@ -78,7 +94,8 @@ export class PopChatRoom extends Room {
         console.log("Dispose ChatRoom");
     }
 
-    addMessageToHistory(message: string) {
+    // Pushes a single message into the history
+    addMessageToHistory(message: ChatMessage) {
         console.log("adding message to history");
         // Remove one of the entries if the length is big
         if (this.chatHistory.length >= PopChatRoom.chatHistoryMaxLength) {
@@ -86,5 +103,20 @@ export class PopChatRoom extends Room {
         }
 
         this.chatHistory.push(message);
+    }
+
+    // Updates the user's handle in the history
+    updateUserHandleinHistory(userPubKey: string, newHandle: string) {
+        this.chatHistory = this.chatHistory.map((chatMessage) => {
+            const match = chatMessage.publicKey === userPubKey;
+            if (!match) return chatMessage;
+
+            return { ...chatMessage, chatHandle: newHandle };
+        });
+
+        // Send new history
+        // TODO: Change the implementation of this not to send a slug of data down
+        // stream.
+        this.broadcast("handle-change", { userPubKey, newHandle });
     }
 }
