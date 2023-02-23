@@ -10,6 +10,7 @@ import solana from "./solana";
 // Import demo room handlers
 import { LobbyRoom, RelayRoom } from "colyseus";
 import { StateHandlerRoom } from "./rooms/02-state-handler";
+import { PopChatRoom } from "./rooms/PopChatRoom";
 
 import CreditsController from "./controllers/credits";
 import AuthController from "./controllers/auth";
@@ -47,37 +48,15 @@ export default Arena({
 
     initializeGameServer: (gameServer) => {
         // Define "lobby" room
-        gameServer.define("lobby", LobbyRoom);
+        // gameServer.define("lobby", LobbyRoom);
 
-        // Define "relay" room
-        gameServer
-            .define("relay", RelayRoom, { maxClients: 4 })
-            .enableRealtimeListing();
-
-        // // Define "chat" room
-        // gameServer.define("chat", ChatRoom).enableRealtimeListing();
-
-        // // Register ChatRoom with initial options, as "chat_with_options"
-        // // onInit(options) will receive client join options + options registered here.
-        // gameServer.define("chat_with_options", ChatRoom, {
-        //     custom_options: "you can use me on Room#onCreate",
-        // });
+        // PopChatRoom
+        gameServer.define("pop-global", PopChatRoom).enableRealtimeListing();
 
         // Define "state_handler" room
         gameServer
             .define("state_handler", StateHandlerRoom)
             .enableRealtimeListing();
-
-        // // Define "auth" room
-        // gameServer.define("auth", AuthRoom).enableRealtimeListing();
-
-        // // Define "reconnection" room
-        // gameServer
-        //     .define("reconnection", ReconnectionRoom)
-        //     .enableRealtimeListing();
-
-        // // Define "custom_lobby" room
-        // gameServer.define("custom_lobby", CustomLobbyRoom);
 
         gameServer.onShutdown(function () {
             console.log(`game server is going down.`);

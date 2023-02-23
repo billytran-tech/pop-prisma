@@ -20,6 +20,7 @@ model User {
   debits      Debit[]
   withdrawals Withdraw[]
   gamePlays   GamePlay[]
+  handle      String?    @unique
 }
 
 model Balance {
