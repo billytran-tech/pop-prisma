@@ -4,17 +4,23 @@ import { PopGameState, PopGameStates } from "../popGame/popGameState";
 import jwt from "jsonwebtoken";
 import { PopPlayer } from "../popGame/popPlayer";
 
-export class StateHandlerRoom extends Room<PopGameState> {
+export class PopGameRoom extends Room<PopGameState> {
     maxClients = 15; // Change this
 
     popGame: PopGame;
-    // dartManager: DartManager;
-
-    buyInTime: number = 10000;
 
     onCreate(options) {
+        console.log(options);
+
         this.setState(new PopGameState());
-        this.popGame = new PopGame(this.state, 733, 733, 50, this);
+        this.popGame = new PopGame(
+            this.state,
+            733,
+            733,
+            50,
+            options.balloonPrice,
+            this
+        );
 
         // Register user interactions here
         this.onMessage(
@@ -85,8 +91,6 @@ export class StateHandlerRoom extends Room<PopGameState> {
 
     // When an individual joins the room
     onJoin(client: Client) {
-        console.log("Client Joined Session!");
-
         this.popGame.addPlayer(client.sessionId);
     }
 
@@ -101,7 +105,8 @@ export class StateHandlerRoom extends Room<PopGameState> {
     }
 
     // Broadcast a message to downstream clients
-    // Allows winner to update their balance without everybody polling
+    // Allows winner to update their balance without everybody getting the
+    // full slug of history
     broadCastGameWinner(winnerWallet: string, newBalance: number) {
         console.log("BROADCASTING GAME WINNER");
         this.broadcast("game-winner", { winnerWallet, newBalance });

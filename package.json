@@ -4,6 +4,7 @@
     "description": "Usage Examples of Colyseus Game Server with Arena Hosting",
     "main": "lib/index.js",
     "scripts": {
+        "heroku-prebuild": "npx prisma migrate deploy",
         "start": "ts-node-dev --respawn --transpile-only src/index.ts",
         "build": "tsc && node node_modules/copyfiles/copyfiles package.json ./lib && node node_modules/copyfiles/copyfiles arena.env ./lib && node node_modules/copyfiles/copyfiles -u 1 src/static/* ./lib",
         "clean": "node node_modules/rimraf/bin lib",

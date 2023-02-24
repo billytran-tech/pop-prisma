@@ -56,8 +56,6 @@ export class PopChatRoom extends Room {
         this.onMessage("set-handle", async (client, setHandleMsg) => {
             const messageJwt = setHandleMsg.jwt;
 
-            // console.log("Here!!!");
-
             const decodedJwt = jwt.verify(
                 messageJwt,
                 process.env.SECRET

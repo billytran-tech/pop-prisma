@@ -106,4 +106,7 @@ export class PopGameState extends Schema {
 
     @type("number")
     bettingEndsAt: number; // When betting is over
+
+    @type("number")
+    balloonPrice: number;
 }

@@ -11,27 +11,14 @@ import DartManager from "./dartManager";
 import { PopBalloon, PopPlayer, StartingBalloonColors } from "./popPlayer";
 import { MapSchema } from "@colyseus/schema";
 import Credits from "../popGame/credits";
-import {
-    Keypair,
-    Transaction,
-    SystemProgram,
-    PublicKey,
-    LAMPORTS_PER_SOL,
-} from "@solana/web3.js";
+import { Keypair, LAMPORTS_PER_SOL } from "@solana/web3.js";
 import db from "../popGame/db";
-import { StateHandlerRoom } from "../rooms/02-state-handler";
+import { PopGameRoom } from "../rooms/PopGameRoom";
 
 // TODO: Put all of these into some gameconfig record/object
-const GAME_TIME_LENGTH = 30000; // Game time in ms\
-const DART_SPEED = 10; // unitless unit per second?
 const BALLOON_SPEED = 3;
 const MAX_PLAYER_BALLOON_COUNT = 20;
 const HOUSE_CUT = 0.05;
-const STARTING_BET_TIME = 15000; // 15 Seconds
-
-// TODO: Refactor this bit to have multiple balloon Costs per room
-const COST_PER_BALLOON = 0.1; // In Credits
-const CREDIT_PER_SOL = 100;
 
 const popKeypair = Keypair.fromSecretKey(
     new Uint8Array(JSON.parse(process.env.TEST_WALLET!))
@@ -79,14 +66,16 @@ export class PopGame {
 
     // Kind of a weird circular reference. Maybe we should just be passing references to functions
     // kind of like how we do with react components :shrug:
-    popRoom: StateHandlerRoom;
+    popRoom: PopGameRoom;
+    balloonPrice: number;
 
     constructor(
         state,
         worldWidth: number,
         worldHeight: number,
         wallWidth: number,
-        popRoom: StateHandlerRoom
+        balloonPrice: number,
+        popRoom: PopGameRoom
     ) {
         this.state = state;
 
@@ -105,6 +94,7 @@ export class PopGame {
             this.wallWidth
         );
 
+        this.balloonPrice = balloonPrice;
         this.state.bettingEndsAt = this.gameStartTime + 15000;
         this.popRoom = popRoom;
     }
@@ -660,7 +650,7 @@ export class PopGame {
         }
 
         const balloonCost =
-            COST_PER_BALLOON * numberOfBalloons * LAMPORTS_PER_SOL;
+            this.balloonPrice * numberOfBalloons * LAMPORTS_PER_SOL;
         console.log(
             "Player trying to buy",
             numberOfBalloons,

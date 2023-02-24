@@ -8,8 +8,7 @@ import jwt from "jsonwebtoken";
 import solana from "./solana";
 
 // Import demo room handlers
-import { LobbyRoom, RelayRoom } from "colyseus";
-import { StateHandlerRoom } from "./rooms/02-state-handler";
+import { PopGameRoom } from "./rooms/PopGameRoom";
 import { PopChatRoom } from "./rooms/PopChatRoom";
 
 import CreditsController from "./controllers/credits";
@@ -44,18 +43,29 @@ function authenticateToken(req, res, next) {
 export default Arena({
     getId: () => "Pop!",
 
+    // TODO: Read about this
     // initializeTransport: (options) => new uWebSocketsTransport(options),
 
     initializeGameServer: (gameServer) => {
-        // Define "lobby" room
-        // gameServer.define("lobby", LobbyRoom);
-
         // PopChatRoom
         gameServer.define("pop-global", PopChatRoom).enableRealtimeListing();
 
-        // Define "state_handler" room
+        // Different Pop Game rooms
+        // TODO: Make some kind of game config records
         gameServer
-            .define("state_handler", StateHandlerRoom)
+            .define("pop_0_1", PopGameRoom, { balloonPrice: 0.1 })
+            .enableRealtimeListing();
+        gameServer
+            .define("pop_0_2", PopGameRoom, { balloonPrice: 0.2 })
+            .enableRealtimeListing();
+        gameServer
+            .define("pop_0_5", PopGameRoom, { balloonPrice: 0.5 })
+            .enableRealtimeListing();
+        gameServer
+            .define("pop_1_0", PopGameRoom, { balloonPrice: 1.0 })
+            .enableRealtimeListing();
+        gameServer
+            .define("pop_2_0", PopGameRoom, { balloonPrice: 2.0 })
             .enableRealtimeListing();
 
         gameServer.onShutdown(function () {
@@ -110,10 +120,7 @@ export default Arena({
             "/",
             serveIndex(path.join(__dirname, "static"), { icons: true })
         );
-        app.use("/", express.static(path.join(__dirname, "static")));
-
-        // app.use(serveIndex(path.join(__dirname, "static"), {'icons': true}))
-        // app.use(express.static(path.join(__dirname, "static")));
+        app.use("/", express.static(path.join(__dirname, "static"))); // Probably should remove this
 
         // (optional) attach web monitoring panel
         app.use("/colyseus", monitor());
