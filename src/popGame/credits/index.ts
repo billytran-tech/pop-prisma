@@ -8,6 +8,7 @@ import {
     LAMPORTS_PER_SOL,
 } from "@solana/web3.js";
 import logger from "loglevel";
+import { orderBy, compact } from "lodash";
 
 const insufficientAmountError =
     "Could not debit account because of insuffient funds";
@@ -58,7 +59,6 @@ const deposit = async (
         let userBalance = user.balance;
 
         if (!user) {
-            logger.error();
             return { err: "Could not find user by wallet Address" };
         }
 
@@ -126,7 +126,7 @@ const credit = async (
         if (!user) return { err: "Could not find user by wallet Address" };
 
         if (!userBalance) {
-            console.log("Balance does not exist. Creating");
+            logger.info(`Balance does not exist for user ${userWallet}`);
             userBalance = await tx.balance.create({
                 data: {
                     amount: 0,
@@ -147,6 +147,7 @@ const credit = async (
                     user: { connect: { id: userRecord.id } },
                     balance: { connect: { id: userBalance.id } },
                     type: type,
+                    game: { connect: { id: gameId } },
                 },
             });
         }
@@ -216,6 +217,7 @@ const debit = async (
 
 // Withdraw a certain number of credits for a user
 // TODO: Async job hook up stuff for this
+// TODO: Set a minimum to withdraw
 const withdraw = async (userWallet: string, withdrawCreditAmount: number) => {
     const userRecord = await db.user.findFirst({
         where: { wallet: userWallet },
@@ -236,6 +238,18 @@ const withdraw = async (userWallet: string, withdrawCreditAmount: number) => {
         // Update the balance amount and create a debit record
         const remainingBalance =
             Number(userRecord.balance.amount) - withdrawCreditAmount;
+
+        const userHasEnough = remainingBalance > 0;
+
+        // User does not have enough to withdraw
+        if (!userHasEnough) {
+            logger.warn(
+                `User does not have enough credits to withdraw`,
+                userWallet,
+                withdrawCreditAmount
+            );
+            return { err: "User does not have enough credits to withdraw" };
+        }
 
         // Create the withdraw Record
         const withdrawRecord = await db.withdraw.create({
@@ -278,6 +292,7 @@ const withdraw = async (userWallet: string, withdrawCreditAmount: number) => {
         data: { txSignature: txSignature, updatedAt: new Date() },
     });
 
+    // Might want to add retries or soemthing on this one
     const result = await solana.confirmTransaction(txSignature, "processed");
     if (!result.value.err) {
         await db.withdraw.update({
@@ -322,22 +337,61 @@ const getBalance = async (userWallet: string) => {
     return { balance: creditBalance.amount };
 };
 
+// Convenience method to return the most recent deposits for a user
+const getDepositsForUser = async (userWallet: string, take: number = 5) => {
+    const userRecord = await db.user.findFirst({
+        where: { wallet: userWallet },
+    });
+    const deposits = await db.credit.findMany({
+        where: { userId: userRecord.id, type: "deposit" },
+        orderBy: { createdAt: "desc" },
+        take: take,
+    });
+
+    return { deposits };
+};
+
+// Convenience method to return the most recent deposits for a user
+const getWithdrawsForUser = async (userWallet: string, take: number = 5) => {
+    const userRecord = await db.user.findFirst({
+        where: { wallet: userWallet },
+    });
+    const withdraws = await db.debit.findMany({
+        where: { userId: userRecord.id },
+        orderBy: { createdAt: "desc" },
+        take: take,
+    });
+    return { withdraws };
+};
+
 // TODO: Implement this
 const getHistory = async (userWallet) => {
-    // const [debits, credits] = await Promise.all([
-    //     // getDebitsForUser(userWallet),
-    //     getCreditsForUser(userWallet),
-    // ]);
-    // const records = orderBy(
-    //     [
-    //         ...credits.credits.map((c)=>{return {...c, type: 'credit'}})
-    //         // ...debits.debits,
-    //     ],
-    //     ["createdAt"],
-    //     ["desc"]
-    // );
-    // console.log("History", records);
-    // return { err: null, history: records.sort };
+    const [deposits, withdraws] = await Promise.all([
+        getDepositsForUser(userWallet),
+        getWithdrawsForUser(userWallet),
+    ]);
+
+    // Format this history a little...
+    const history = [
+        ...deposits.deposits.map((w) => {
+            return {
+                amount: w.amount,
+                createdAt: w.createdAt,
+                type: "deposit",
+            };
+        }),
+        ,
+        ...withdraws.withdraws.map((w) => {
+            return {
+                amount: w.amount,
+                createdAt: w.createdAt,
+                type: "withdraw",
+            };
+        }),
+    ];
+    const orderedHistory = compact(orderBy(history, "createdAt", "desc"));
+
+    return { err: null, history: orderedHistory };
 };
 
 // Retuns the debits for a specific user
