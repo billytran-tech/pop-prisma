@@ -12,7 +12,7 @@ const get = async (req: any, resp: Response) => {
 const getHistory = async (req: any, resp: Response) => {
     const history = await Credits.getHistory(req.wallet);
 
-    resp.status(200).json({ history });
+    resp.status(200).json({ history: history.history });
 };
 
 const deposit = async (req: any, resp: Response) => {

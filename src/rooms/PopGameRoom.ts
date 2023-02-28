@@ -91,20 +91,27 @@ export class PopGameRoom extends Room<PopGameState> {
 
     // When an individual joins the room
     onJoin(client: Client) {
+        logger.info(
+            `Client`,
+            client.sessionId,
+            `is joining the ${this.popGame.balloonPrice} game`
+        );
         this.popGame.addPlayer(client.sessionId);
     }
 
     // We don't want to remove the player entirely
     // Results in the player's balloons being removed
     onLeave(client) {
+        logger.info(
+            `Client`,
+            client.sessionId,
+            `is leaving the ${this.popGame.balloonPrice} game`
+        );
         this.popGame.removePlayer(client.sessionId);
     }
 
     onDispose() {
-        logger.info(
-            "Dispose StateHandlerRoom",
-            this.popGame.state.balloonPrice
-        );
+        logger.info("Dispose StateHandlerRoom", this.popGame.balloonPrice);
     }
 
     // Broadcast a message to downstream clients
