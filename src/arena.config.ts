@@ -63,13 +63,25 @@ export default Arena({
             .define("pop_0_2", PopGameRoom, { balloonPrice: 0.2 })
             .enableRealtimeListing();
         gameServer
-            .define("pop_0_5", PopGameRoom, { balloonPrice: 0.5 })
+            .define("pop_0_3", PopGameRoom, { balloonPrice: 0.3 })
+            .enableRealtimeListing();
+        gameServer
+            .define("pop_0_4", PopGameRoom, { balloonPrice: 0.4 })
             .enableRealtimeListing();
         gameServer
             .define("pop_1_0", PopGameRoom, { balloonPrice: 1.0 })
             .enableRealtimeListing();
         gameServer
             .define("pop_2_0", PopGameRoom, { balloonPrice: 2.0 })
+            .enableRealtimeListing();
+        gameServer
+            .define("pop_3_0", PopGameRoom, { balloonPrice: 3.0 })
+            .enableRealtimeListing();
+        gameServer
+            .define("pop_5_0", PopGameRoom, { balloonPrice: 5.0 })
+            .enableRealtimeListing();
+        gameServer
+            .define("pop_8_0", PopGameRoom, { balloonPrice: 8.0 })
             .enableRealtimeListing();
 
         gameServer.onShutdown(function () {
