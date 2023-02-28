@@ -101,14 +101,16 @@ export class PopGameRoom extends Room<PopGameState> {
     }
 
     onDispose() {
-        console.log("Dispose StateHandlerRoom");
+        console.log(
+            "Dispose StateHandlerRoom",
+            this.popGame.state.balloonPrice
+        );
     }
 
     // Broadcast a message to downstream clients
     // Allows winner to update their balance without everybody getting the
     // full slug of history
     broadCastGameWinner(winnerWallet: string, newBalance: number) {
-        console.log("BROADCASTING GAME WINNER");
         this.broadcast("game-winner", { winnerWallet, newBalance });
     }
 }
