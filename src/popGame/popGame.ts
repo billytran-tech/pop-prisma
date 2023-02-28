@@ -14,6 +14,7 @@ import Credits from "../popGame/credits";
 import { Keypair, LAMPORTS_PER_SOL } from "@solana/web3.js";
 import db from "../popGame/db";
 import { PopGameRoom } from "../rooms/PopGameRoom";
+import logger from "loglevel";
 
 // TODO: Put all of these into some gameconfig record/object
 const BALLOON_SPEED = 3;
@@ -225,7 +226,6 @@ export class PopGame {
             }
         );
 
-        console.log("THIS TOP WALL", this.topWall);
         Matter.Composite.add(this.world, [
             this.topWall,
             this.rightWall,
@@ -270,13 +270,11 @@ export class PopGame {
 
             // Create the record for this new game
             if (!this.creatingGameRecord && !this.gameRecordId) {
-                console.log("Creating Game Record");
                 this.creatingGameRecord = true;
 
                 db.game.create({ data: {} }).then((gameRecord) => {
                     this.gameRecordId = gameRecord.id;
                     this.creatingGameRecord = false;
-                    console.log("Game Record", this.gameRecordId, "Created");
                 });
             }
             this.state.currentGameState = PopGameStates.betting;
@@ -303,7 +301,6 @@ export class PopGame {
 
             this.dartManager.run(); // Fire darts if its time to. Probably should have this down a level
 
-            // console.log("Running");
             Matter.Engine.update(this.engine, deltaTime); // This triggers the afterUpdate in the PopGame Class
         } else if (this.state.winningPlayer) {
             if (!this.gameOverAt) this.gameOverAt = new Date().getTime();
@@ -311,11 +308,9 @@ export class PopGame {
             const timeSinceGameOver = new Date().getTime() - this.gameOverAt;
             if (timeSinceGameOver < 5000) {
                 // Pause here for the game to show who won
-                // No OP
-                // console.log("Do nothing");
+                // NOOP
                 this.payPlayer(this.gameRecordId, this.state.winningPlayer);
             } else if (!this.hasBeenCleared) {
-                console.log("Clearing");
                 this.state.currentGameState = PopGameStates.gameOver;
 
                 // Reset the clock
@@ -369,7 +364,10 @@ export class PopGame {
     payPlayer(gameRecordId: number, winningPlayer: string) {
         if (this.playerAlreadyPaid) return;
 
-        console.log("Paying Player", winningPlayer);
+        logger.info(
+            `Paying winning player ${winningPlayer} for game ${gameRecordId}`
+        );
+
         db.debit
             .aggregate({
                 _sum: { amount: true },
@@ -389,7 +387,7 @@ export class PopGame {
                     "winnings",
                     gameRecordId
                 ).then((result) => {
-                    console.log("Credit result", result);
+                    logger.debug(`Credi`);
                     this.popRoom.broadCastGameWinner(
                         winningPlayer,
                         Number(result.balance)
@@ -409,7 +407,6 @@ export class PopGame {
     // their positions in the schema
     updateBalloonPositions() {
         for (const key in this.balloons) {
-            // console.log("UPDATING BALLOON POSITIONS", new Date());
             const bodyBalloon = this.balloons[key];
             const stateBalloon = this.state.balloons[bodyBalloon.label];
 
@@ -503,11 +500,9 @@ export class PopGame {
 
     initCollisionEvents() {
         // The collision events
-        console.log("INITI COLLISION IEVENTS ");
         Matter.Events.on(this.engine, "collisionStart", (event) => {
             const pairs = event.pairs;
 
-            console.log("Collisiion", pairs);
             pairs.forEach((pair) => {
                 const dartCollision =
                     pair.bodyA.label.startsWith("dart") ||
@@ -549,8 +544,6 @@ export class PopGame {
                     const playersStillInTheGame = Object.entries(
                         winnerLookup
                     ).filter((keyValue) => {
-                        console.log("Key Value", keyValue);
-                        const playerSessionID = keyValue[0];
                         const playerBalloonCount = keyValue[1];
 
                         return playerBalloonCount > 0;
@@ -562,7 +555,6 @@ export class PopGame {
                         const player = this.state.players.get(winner[0]);
 
                         this.state.winningPlayer = player.wallet;
-                        console.log("WINNING PLAYER", player.wallet);
                     }
                 }
             });
@@ -570,9 +562,6 @@ export class PopGame {
     }
 
     addPlayer(sessionId) {
-        // const currentPlayerCount = this.state.players.entries.length;
-        // console.log(this.state.players);
-
         const colorAssignment = this.availableBalloonColors.shift() || "purple";
 
         this.state.players.set(
@@ -584,7 +573,6 @@ export class PopGame {
     removePlayer(sessionId) {
         const removingPlayer = this.state.players.get(sessionId);
         this.availableBalloonColors.push(removingPlayer.balloonColor);
-        console.log("Available Colors", this.availableBalloonColors);
 
         this.state.players.delete(sessionId);
     }
@@ -651,13 +639,6 @@ export class PopGame {
 
         const balloonCost =
             this.balloonPrice * numberOfBalloons * LAMPORTS_PER_SOL;
-        console.log(
-            "Player trying to buy",
-            numberOfBalloons,
-            "for ",
-            balloonCost,
-            "Credits"
-        );
         if (balloonCost > playerBalance.balance) {
             return {
                 err: "Not Enough Credits",
@@ -669,13 +650,9 @@ export class PopGame {
             balloonCost,
             gameId
         );
-        // console.log("New Balance", debitResult);
-
-        // console.log("Updating player state", player);
 
         player.startingBalloons = numberOfBalloons + player.startingBalloons;
         player.remainingBalloons = numberOfBalloons + player.remainingBalloons;
-        // console.log("Updating player", player);
 
         return {
             err: null,

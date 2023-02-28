@@ -3,6 +3,7 @@ import { PopGame } from "../popGame/popGame";
 import { PopGameState, PopGameStates } from "../popGame/popGameState";
 import jwt from "jsonwebtoken";
 import { PopPlayer } from "../popGame/popPlayer";
+import logger from "loglevel";
 
 export class PopGameRoom extends Room<PopGameState> {
     maxClients = 15; // Change this
@@ -10,8 +11,7 @@ export class PopGameRoom extends Room<PopGameState> {
     popGame: PopGame;
 
     onCreate(options) {
-        console.log(options);
-
+        this.autoDispose = false; // Rooms don't automatically get destroyed when no one is in them
         this.setState(new PopGameState());
         this.popGame = new PopGame(
             this.state,
@@ -101,7 +101,7 @@ export class PopGameRoom extends Room<PopGameState> {
     }
 
     onDispose() {
-        console.log(
+        logger.info(
             "Dispose StateHandlerRoom",
             this.popGame.state.balloonPrice
         );

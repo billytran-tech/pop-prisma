@@ -7,6 +7,7 @@ import {
     Keypair,
     LAMPORTS_PER_SOL,
 } from "@solana/web3.js";
+import logger from "loglevel";
 
 const insufficientAmountError =
     "Could not debit account because of insuffient funds";
@@ -56,10 +57,16 @@ const deposit = async (
         });
         let userBalance = user.balance;
 
-        if (!user) return { err: "Could not find user by wallet Address" };
+        if (!user) {
+            logger.error();
+            return { err: "Could not find user by wallet Address" };
+        }
 
         if (!userBalance) {
-            console.log("Balance does not exist. Creating for user");
+            logger.info(
+                `Balance does not exist for user ${userWallet}. Creating`
+            );
+
             userBalance = await tx.balance.create({
                 data: {
                     amount: 0,
@@ -294,7 +301,8 @@ const withdraw = async (userWallet: string, withdrawCreditAmount: number) => {
 // Get the credit balance for a user
 // Right now since we're only dealing with solan, the type will always be sol
 const getBalance = async (userWallet: string) => {
-    console.log("Getting balance for ", userWallet);
+    logger.info(`Fetching credit balance for ${userWallet}`);
+
     const userRecord = await db.user.findFirst({
         where: { wallet: userWallet },
     });
@@ -307,13 +315,14 @@ const getBalance = async (userWallet: string) => {
     });
 
     if (!creditBalance) {
-        console.log("No Balance exists for", userWallet);
+        logger.warn("No Balance exists for", userWallet);
         return { balance: 0 }; // Record hasn't been created yet?
     }
 
     return { balance: creditBalance.amount };
 };
 
+// TODO: Implement this
 const getHistory = async (userWallet) => {
     // const [debits, credits] = await Promise.all([
     //     // getDebitsForUser(userWallet),

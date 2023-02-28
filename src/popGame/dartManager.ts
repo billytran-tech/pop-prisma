@@ -78,13 +78,11 @@ class DartManager {
         if (timeSinceLastFiring >= timeBetweenFires) {
             // Fire singles
             if (this.singlesRound > 0) {
-                console.log("Firing single");
                 this.singlesRound--;
                 this.fireRandomWall(1);
             }
 
             if (this.doublesRound > 0 && this.singlesRound == 0) {
-                console.log("Firing Doubles");
                 this.doublesRound--;
                 this.fireRandomWall(2);
             }
@@ -94,7 +92,6 @@ class DartManager {
                 this.singlesRound == 0 &&
                 this.doublesRound == 0
             ) {
-                console.log("Firing Tripples");
                 this.tripplesRound--;
                 this.fireRandomWall(3);
             }
@@ -148,11 +145,9 @@ class DartManager {
 
     fireRandomWall(numberOfDarts: number) {
         const wall = this.getRandomWallPosition();
-        console.log(wall);
 
         const angles =
             numberOfDarts == 2 ? [...wall.angles.slice(1)] : [...wall.angles];
-        console.log(angles);
         const darts = range(numberOfDarts).map((idx) => {
             return {
                 x: wall.x,
@@ -169,7 +164,6 @@ class DartManager {
         darts: { x: number; y: number; angle: number; originLabel: string }[]
     ) {
         const dartBodies = darts.map((dart) => {
-            console.log("Firing Dart");
             return this.fireDart(
                 dart.x,
                 dart.y,
@@ -213,8 +207,6 @@ class DartManager {
     ) {
         const vectors = this.getVectorsFromUnitAngle(angle);
 
-        console.log("Components", vectors);
-
         const dartLabel = `dart_${this.dartNumber}_${origin}`;
         const dart = Matter.Bodies.rectangle(x, y, 5, 50, {
             isStatic: false,
@@ -231,7 +223,6 @@ class DartManager {
                 group: 0,
             },
         });
-        console.log("Dart XY", dart.position.x, dart.position.y);
 
         // TODO: Combine classes that have a matterjs body
         // and also have a schema
@@ -256,7 +247,6 @@ class DartManager {
     // Returns one of the four predefined wall positions
     getRandomWallPosition() {
         const roll = Math.floor(Math.random() * 4);
-        console.log("Random Wall", roll);
 
         switch (roll) {
             case 0: {

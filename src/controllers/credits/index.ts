@@ -5,7 +5,6 @@ import Credits from "../../popGame/credits";
 // Returns the current credits for the user
 const get = async (req: any, resp: Response) => {
     const credits = await Credits.getBalance(req.wallet);
-    console.log("GOT CREDITS", credits);
 
     return resp.status(200).json(credits);
 };

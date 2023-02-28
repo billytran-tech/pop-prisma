@@ -15,6 +15,10 @@ import CreditsController from "./controllers/credits";
 import AuthController from "./controllers/auth";
 import { PublicKey } from "@solana/web3.js";
 
+import * as logger from "loglevel";
+
+logger.setLevel(logger.levels.INFO);
+
 (BigInt.prototype as any).toJSON = function () {
     return this.toString();
 };
@@ -69,7 +73,7 @@ export default Arena({
             .enableRealtimeListing();
 
         gameServer.onShutdown(function () {
-            console.log(`game server is going down.`);
+            logger.warn(`Game Server is Going down.`);
         });
     },
 
@@ -130,5 +134,6 @@ export default Arena({
         /**
          * Before before gameServer.listen() is called.
          */
+        logger.info(`🎈 Pop Game server is about to start`);
     },
 });

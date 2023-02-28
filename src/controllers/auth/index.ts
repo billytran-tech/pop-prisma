@@ -9,7 +9,6 @@ import db from "../../popGame/db";
 const message = "pop!012345678901234567890123456789";
 
 const doLogin = async (req: Request, resp: Response) => {
-    console.log("DOING LGIN");
     const publicKey = new PublicKey(req.body.publicKey);
     const signature = req.body.signature;
 

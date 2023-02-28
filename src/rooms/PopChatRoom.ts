@@ -1,6 +1,7 @@
 import { Room } from "colyseus";
 import Users from "../popGame/users";
 import jwt, { JwtPayload } from "jsonwebtoken";
+import logger from "loglevel";
 
 interface ChatMessage {
     publicKey: string;
@@ -89,12 +90,11 @@ export class PopChatRoom extends Room {
     }
 
     onDispose() {
-        console.log("Dispose ChatRoom");
+        logger.info(`Disposing of chat room`);
     }
 
     // Pushes a single message into the history
     addMessageToHistory(message: ChatMessage) {
-        console.log("adding message to history");
         // Remove one of the entries if the length is big
         if (this.chatHistory.length >= PopChatRoom.chatHistoryMaxLength) {
             this.chatHistory.shift();
