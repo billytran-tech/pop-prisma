@@ -95,7 +95,10 @@ export class PopGame {
             this.wallWidth
         );
 
+        // Don't need both of these
         this.balloonPrice = balloonPrice;
+        this.state.balloonPrice = balloonPrice;
+
         this.state.bettingEndsAt = this.gameStartTime + 15000;
         this.popRoom = popRoom;
     }
@@ -561,7 +564,12 @@ export class PopGame {
         });
     }
 
+    // I guess we're kind of saving seats
     addPlayer(sessionId) {
+        // Check if player already has balloons in the game
+        // Update the session id of the game player to match
+        // New just create a new player
+
         const colorAssignment = this.availableBalloonColors.shift() || "purple";
 
         this.state.players.set(
@@ -572,6 +580,13 @@ export class PopGame {
 
     removePlayer(sessionId) {
         const removingPlayer = this.state.players.get(sessionId);
+
+        // If no current game remove player
+
+        // Check if the player has any balloons in the game
+        // Do anything
+        // if no balloons remove the player
+
         this.availableBalloonColors.push(removingPlayer.balloonColor);
 
         this.state.players.delete(sessionId);

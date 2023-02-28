@@ -29,6 +29,7 @@ export class PopGameRoom extends Room<PopGameState> {
                 client,
                 message: { balloonCount: number; authToken: string }
             ) => {
+                logger.debug(`Received Message to buy balloons`);
                 // Check if the game is betting right now
                 if (
                     this.popGame.state.currentGameState !==
@@ -52,7 +53,11 @@ export class PopGameRoom extends Room<PopGameState> {
                         client.sessionId
                     );
 
+                    // TODO: Make sure things match up here
                     player.wallet = decodedAuthToken.publicKey;
+                    logger.info(
+                        `${player.wallet} is buying ${message.balloonCount} balloons`
+                    );
 
                     // Try to buy balloons
                     const buyBalloonsResult = await this.popGame.buyBalloons(

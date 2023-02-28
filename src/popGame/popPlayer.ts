@@ -27,9 +27,6 @@ export class PopPlayer extends Schema {
     @type("string")
     sessionId: string;
 
-    // @type("number")
-    // displayId: number; // Some mapping for colors and display in the frontend
-
     @type("string")
     balloonColor: string;
 
