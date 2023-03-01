@@ -14,6 +14,7 @@ import { PopChatRoom } from "./rooms/PopChatRoom";
 import CreditsController from "./controllers/credits";
 import AuthController from "./controllers/auth";
 import { PublicKey } from "@solana/web3.js";
+import Users from "../src/popGame/users";
 
 import * as logger from "loglevel";
 
@@ -118,6 +119,19 @@ export default Arena({
             }
         );
 
+        app.get("/me", authenticateToken, async (req: any, res: Response) => {
+            const wallet = new PublicKey(req.wallet);
+            const user = await Users.getUserByWallet(wallet.toBase58());
+
+            return res
+                .status(200)
+                .json({
+                    user: {
+                        chatHandle: user.user.handle,
+                        wallet: user.user.wallet,
+                    },
+                });
+        });
         // Credit System
         app.get("/credits", authenticateToken, CreditsController.get); // Get the credits for signed in user
         app.post("/credits", authenticateToken, CreditsController.deposit);

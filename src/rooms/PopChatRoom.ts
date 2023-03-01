@@ -82,6 +82,7 @@ export class PopChatRoom extends Room {
     }
 
     onJoin(client) {
+        console.log("User Joined");
         this.broadcast("messages", `${client.sessionId} joined.`);
     }
 
