@@ -1,9 +1,10 @@
 import { Room, Client } from "colyseus";
 import { PopGame } from "../popGame/popGame";
 import { PopGameState, PopGameStates } from "../popGame/popGameState";
-import jwt from "jsonwebtoken";
+import jwt, { JwtPayload } from "jsonwebtoken";
 import { PopPlayer } from "../popGame/popPlayer";
 import logger from "loglevel";
+import Users from "../popGame/users";
 
 export class PopGameRoom extends Room<PopGameState> {
     maxClients = 15; // Change this
@@ -95,13 +96,23 @@ export class PopGameRoom extends Room<PopGameState> {
     }
 
     // When an individual joins the room
-    onJoin(client: Client) {
+    async onJoin(client: Client, options: any) {
         logger.info(
             `Client`,
             client.sessionId,
             `is joining the ${this.popGame.balloonPrice} game`
         );
-        this.popGame.addPlayer(client.sessionId);
+
+        const decodedJwt = jwt.verify(
+            options.accessToken,
+            process.env.SECRET
+        ) as JwtPayload;
+        const pubKey = decodedJwt.publicKey;
+
+        const userRecord = await Users.getUserByWallet(pubKey);
+        const userHandle = userRecord.user.handle || pubKey;
+
+        this.popGame.addPlayer(client.sessionId, userHandle);
     }
 
     // We don't want to remove the player entirely

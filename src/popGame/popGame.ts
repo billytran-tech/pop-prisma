@@ -565,7 +565,7 @@ export class PopGame {
     }
 
     // I guess we're kind of saving seats
-    addPlayer(sessionId) {
+    addPlayer(sessionId, userHandle) {
         // Check if player already has balloons in the game
         // Update the session id of the game player to match
         // New just create a new player
@@ -574,7 +574,7 @@ export class PopGame {
 
         this.state.players.set(
             sessionId,
-            new PopPlayer(sessionId, colorAssignment, 0, 0)
+            new PopPlayer(sessionId, colorAssignment, 0, 0, userHandle)
         );
     }
 

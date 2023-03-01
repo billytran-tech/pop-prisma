@@ -33,11 +33,15 @@ export class PopPlayer extends Schema {
     @type("string")
     wallet: string;
 
+    @type("string")
+    chatHandle: string;
+
     constructor(
         sessionId: string,
         balloonColor: string,
         startingBalloons: number,
-        remainingBallons: number
+        remainingBallons: number,
+        chatHandle: string
     ) {
         super();
 
@@ -45,6 +49,7 @@ export class PopPlayer extends Schema {
         this.balloonColor = balloonColor;
         this.startingBalloons = startingBalloons;
         this.remainingBalloons = remainingBallons;
+        this.chatHandle = chatHandle;
     }
 }
 
