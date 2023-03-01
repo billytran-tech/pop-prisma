@@ -5,3 +5,5 @@ lib
 *.js
 .env
 development.env
+.env
+*.env

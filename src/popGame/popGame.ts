@@ -590,6 +590,7 @@ export class PopGame {
         this.availableBalloonColors.push(removingPlayer.balloonColor);
 
         this.state.players.delete(sessionId);
+        console.log("players", Array.from(this.state.players.keys()));
     }
 
     // Adds a balloon Body and updates the state schema
