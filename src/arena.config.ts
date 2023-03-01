@@ -123,14 +123,12 @@ export default Arena({
             const wallet = new PublicKey(req.wallet);
             const user = await Users.getUserByWallet(wallet.toBase58());
 
-            return res
-                .status(200)
-                .json({
-                    user: {
-                        chatHandle: user.user.handle,
-                        wallet: user.user.wallet,
-                    },
-                });
+            return res.status(200).json({
+                user: {
+                    chatHandle: user.user.handle || wallet.toBase58(),
+                    wallet: user.user.wallet,
+                },
+            });
         });
         // Credit System
         app.get("/credits", authenticateToken, CreditsController.get); // Get the credits for signed in user
