@@ -16,9 +16,9 @@ export class PopGameRoom extends Room<PopGameState> {
         this.setState(new PopGameState());
         this.popGame = new PopGame(
             this.state,
-            733,
-            733,
-            50,
+            832,
+            832,
+            55,
             options.balloonPrice,
             this
         );

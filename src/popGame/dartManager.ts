@@ -137,7 +137,7 @@ class DartManager {
     getBottomLeftCorner() {
         return {
             label: "bottomLeftCorner",
-            x: this.wallWidth + 5,
+            x: this.wallWidth - 5,
             y: this.wallWidth + this.worldHeight - 5,
             angles: bottomLeftDartAngles,
         };

@@ -346,7 +346,8 @@ export class PopGame {
                         player.sessionId,
                         player.balloonColor,
                         0,
-                        0
+                        0,
+                        player.chatHandle
                     );
                 });
 
