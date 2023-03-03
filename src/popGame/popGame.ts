@@ -309,7 +309,7 @@ export class PopGame {
             if (!this.gameOverAt) this.gameOverAt = new Date().getTime();
 
             const timeSinceGameOver = new Date().getTime() - this.gameOverAt;
-            if (timeSinceGameOver < 5000) {
+            if (timeSinceGameOver < 7000) {
                 // Pause here for the game to show who won
                 // NOOP
                 this.payPlayer(this.gameRecordId, this.state.winningPlayer);

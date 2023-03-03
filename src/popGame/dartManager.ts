@@ -208,7 +208,7 @@ class DartManager {
         const vectors = this.getVectorsFromUnitAngle(angle);
 
         const dartLabel = `dart_${this.dartNumber}_${origin}`;
-        const dart = Matter.Bodies.rectangle(x, y, 5, 50, {
+        const dart = Matter.Bodies.rectangle(x, y, 50, 5, {
             isStatic: false,
             restitution: 0,
             force: { x: vectors.x * 10, y: vectors.y * 10 },
