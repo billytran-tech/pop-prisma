@@ -342,6 +342,11 @@ const getDepositsForUser = async (userWallet: string, take: number = 5) => {
     const userRecord = await db.user.findFirst({
         where: { wallet: userWallet },
     });
+
+    if (!userRecord) {
+        return { deposits: [] };
+    }
+
     const deposits = await db.credit.findMany({
         where: { userId: userRecord.id, type: "deposit" },
         orderBy: { createdAt: "desc" },
