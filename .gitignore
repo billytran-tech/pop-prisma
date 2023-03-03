@@ -7,3 +7,5 @@ lib
 development.env
 .env
 *.env
+.env
+development.env
