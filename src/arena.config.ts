@@ -93,12 +93,12 @@ export default Arena({
     initializeExpress: (app) => {
         app.use(cors({ origin: "*" }));
 
-        app.post("/doLogin", AuthController.doLogin);
+        app.post("/api/doLogin", AuthController.doLogin);
 
         // Other Stuff
         // Returns the owners wallet balance in lamports
         app.get(
-            "/solanaBalance",
+            "/api/solanaBalance",
             authenticateToken,
             async (req: any, res: Response) => {
                 const wallet = new PublicKey(req.wallet);
@@ -110,7 +110,7 @@ export default Arena({
             }
         );
         app.get(
-            "/recentBlockhash",
+            "/api/recentBlockhash",
             authenticateToken,
             async (req: any, res: Response) => {
                 const recentBlockash = await solana.getLatestBlockhash();
@@ -119,7 +119,7 @@ export default Arena({
             }
         );
 
-        app.get("/me", authenticateToken, async (req: any, res: Response) => {
+        app.get("/api/me", authenticateToken, async (req: any, res: Response) => {
             const wallet = new PublicKey(req.wallet);
             const user = await Users.getUserByWallet(wallet.toBase58());
 
@@ -135,21 +135,21 @@ export default Arena({
 
             return res.status(200).json({
                 user: {
-                    chatHandle: user.user.handle || wallet.toBase58(),
-                    wallet: user.user.wallet,
+                    chatHandle: user?.user?.handle || wallet.toBase58(),
+                    wallet: user?.user?.wallet,
                 },
             });
         });
         // Credit System
-        app.get("/credits", authenticateToken, CreditsController.get); // Get the credits for signed in user
-        app.post("/credits", authenticateToken, CreditsController.deposit);
+        app.get("/api/credits", authenticateToken, CreditsController.get); // Get the credits for signed in user
+        app.post("/api/credits", authenticateToken, CreditsController.deposit);
         app.post(
-            "/credits/withdraw",
+            "/api/credits/withdraw",
             authenticateToken,
             CreditsController.withdraw
         );
         app.get(
-            "/credits/history",
+            "/api/credits/history",
             authenticateToken,
             CreditsController.getHistory
         );
