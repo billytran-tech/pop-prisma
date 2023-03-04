@@ -29,7 +29,7 @@ function authenticateToken(req, res, next) {
     const authHeader = req.headers["authorization"];
     const token = authHeader && authHeader.split(" ")[1];
 
-    if (token == null) return res.sendStatus(401);
+    if (!token || token == "null") return res.sendStatus(401);
 
     jwt.verify(
         token,
@@ -119,27 +119,31 @@ export default Arena({
             }
         );
 
-        app.get("/api/me", authenticateToken, async (req: any, res: Response) => {
-            const wallet = new PublicKey(req.wallet);
-            const user = await Users.getUserByWallet(wallet.toBase58());
+        app.get(
+            "/api/me",
+            authenticateToken,
+            async (req: any, res: Response) => {
+                const wallet = new PublicKey(req.wallet);
+                const user = await Users.getUserByWallet(wallet.toBase58());
 
-            // Hopefully fix user bit
-            if (!user) {
+                // Hopefully fix user bit
+                if (!user) {
+                    return res.status(200).json({
+                        user: {
+                            chatHandle: wallet?.toBase58(),
+                            wallet: wallet,
+                        },
+                    });
+                }
+
                 return res.status(200).json({
                     user: {
-                        chatHandle: wallet?.toBase58(),
-                        wallet: wallet,
+                        chatHandle: user?.user?.handle || wallet.toBase58(),
+                        wallet: user?.user?.wallet,
                     },
                 });
             }
-
-            return res.status(200).json({
-                user: {
-                    chatHandle: user?.user?.handle || wallet.toBase58(),
-                    wallet: user?.user?.wallet,
-                },
-            });
-        });
+        );
         // Credit System
         app.get("/api/credits", authenticateToken, CreditsController.get); // Get the credits for signed in user
         app.post("/api/credits", authenticateToken, CreditsController.deposit);

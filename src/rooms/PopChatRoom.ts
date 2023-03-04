@@ -15,6 +15,7 @@ export class PopChatRoom extends Room {
     chatHistory: ChatMessage[] = [];
 
     onCreate(options) {
+        this.autoDispose = false;
         this.onMessage("message", async (client, message) => {
             console.log(
                 "ChatRoom received message from",

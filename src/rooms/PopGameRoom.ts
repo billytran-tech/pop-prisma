@@ -46,8 +46,10 @@ export class PopGameRoom extends Room<PopGameState> {
                     message.authToken,
                     process.env.SECRET
                 );
+
                 if (!decodedAuthToken) {
                     // Notify client
+                    logger.warn(`Buy balloon request with no verified jwt`);
                     client.send("error", { err: "Could not buy Balloons!" });
                 } else {
                     const player: PopPlayer = this.popGame.state.players.get(
@@ -92,6 +94,21 @@ export class PopGameRoom extends Room<PopGameState> {
     }
 
     onAuth(client, options, req) {
+        try {
+            const decodedJwt = jwt.verify(
+                options.accessToken,
+                process.env.SECRET
+            ) as JwtPayload;
+
+            options.decodedJwt = decodedJwt;
+        } catch (e) {
+            logger.warn(
+                `Could not decod jwt for incoming join. User is not logged propbably.`
+            );
+
+            return false;
+        }
+
         return true;
     }
 
@@ -103,12 +120,7 @@ export class PopGameRoom extends Room<PopGameState> {
             `is joining the ${this.popGame.balloonPrice} game`
         );
 
-        const decodedJwt = jwt.verify(
-            options.accessToken,
-            process.env.SECRET
-        ) as JwtPayload;
-        const pubKey = decodedJwt.publicKey;
-
+        const pubKey = options.decodedJwt.publicKey;
         const userRecord = await Users.getUserByWallet(pubKey);
         const userHandle = userRecord?.user?.handle || pubKey;
 
