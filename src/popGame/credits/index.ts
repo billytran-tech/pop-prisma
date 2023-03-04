@@ -19,7 +19,6 @@ const popKeypair = Keypair.fromSecretKey(
 
 // Processes some deposit transaction
 const deposit = async (
-    // Deposit vs Credit terminology
     userWallet: string,
     amount: number,
     encodedTx: string // Encoded transaction
@@ -41,15 +40,40 @@ const deposit = async (
         },
     });
 
-    // If we can confirm the transaction, set the record to confirmed
-    const result = await solana.confirmTransaction(txSignature, "processed");
-    if (result.value.err) {
-        return { err: "Could not confirm transaction " };
-    }
+    // Attempt to send deposit transaction
+    let attempts = 2;
+    let confirmed = false;
+    do {
+        try {
+            // If we can confirm the transaction, set the record to confirmed
+            const result = await solana.confirmTransaction(
+                txSignature,
+                "processed"
+            );
+
+            console.log("HERERELRKIJLJKD", result);
+
+            if (result.value.err) {
+                return { err: "Could not confirm transaction " };
+            }
+
+            confirmed = true;
+        } catch (e) {
+            logger.error("Failed to Deposit Transaction");
+            attempts = attempts - 1;
+
+            logger.error(e);
+            logger.error("Attempts", attempts);
+
+            if (attempts == 0) {
+                console.log("Could not confirm");
+                return { err: "Could not confirm transaction " };
+            }
+        }
+    } while (!confirmed && attempts > 0);
 
     // TODO: Fetch Transaction and make sure it says what it should
     // Fetch the Transaction and double check amout etc
-
     // Update the balance record
     const updatedBalance = await db.$transaction(async (tx) => {
         const user = await tx.user.findFirst({

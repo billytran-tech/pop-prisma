@@ -328,9 +328,6 @@ export class PopGame {
                 this.state.balloons = new MapSchema<PopBalloon>();
 
                 // Darts
-                // this.darts.map((dart) => {
-                //     Matter.Composite.remove(this.world, dart);
-                // });
                 Object.values(this.darts).map((dart) =>
                     Matter.Composite.remove(this.world, dart)
                 );
