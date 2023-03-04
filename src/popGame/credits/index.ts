@@ -278,7 +278,10 @@ const withdraw = async (userWallet: string, withdrawCreditAmount: number) => {
         // Create the withdraw Record
         const withdrawRecord = await db.withdraw.create({
             data: {
-                amount: withdrawCreditAmount,
+                amount: BigInt(
+                    Math.floor(withdrawCreditAmount * LAMPORTS_PER_SOL)
+                ),
+                // amount: { set: withdrawCreditAmount },
                 user: { connect: { id: userRecord.id } },
                 balance: { connect: { id: userRecord.balance.id } },
             },
@@ -286,7 +289,10 @@ const withdraw = async (userWallet: string, withdrawCreditAmount: number) => {
         // Update the Balance
         const updatedBalance = await db.balance.update({
             where: { id: userRecord.balance.id },
-            data: { amount: remainingBalance, updatedAt: new Date() },
+            data: {
+                amount: remainingBalance,
+                updatedAt: new Date(),
+            },
         });
 
         return {
