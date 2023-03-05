@@ -99,7 +99,6 @@ export class PopGame {
         this.balloonPrice = balloonPrice;
         this.state.balloonPrice = balloonPrice;
 
-        this.state.bettingEndsAt = this.gameStartTime + 15000;
         this.popRoom = popRoom;
     }
 
@@ -250,9 +249,9 @@ export class PopGame {
     onRoomUpdate(deltaTime) {
         const now = new Date().getTime();
         const timeSinceStart = now - this.gameStartTime;
-        let playersWithStartingBalloons = 0;
 
         // If we're in the betting phase, count up all the players with at least one balloon bought
+        let playersWithStartingBalloons = 0;
         if (this.state.currentGameState == PopGameStates.betting) {
             Array.from(this.state.players.keys()).map((sessionId) => {
                 const player = this.state.players.get(sessionId);
@@ -262,14 +261,20 @@ export class PopGame {
             });
         }
 
-        if (playersWithStartingBalloons > 1) {
+        // If there has been two people placing bets
+        // Try to make this a one shot
+        if (playersWithStartingBalloons > 1 && !this.playersReady) {
             this.playersReady = true;
+
+            // If we haven't set when the betting ends set it
+            if (!this.state.bettingEndsAt)
+                this.state.bettingEndsAt = now + 15000;
         }
 
         // Whack time based state machine
         // This should go somewhere else
-        if (timeSinceStart < 15000) {
-            if (this.hasBeenCleared) this.hasBeenCleared = false;
+        if (!this.playersReady) {
+            this.state.currentGameState = PopGameStates.betting;
 
             // Create the record for this new game
             if (!this.creatingGameRecord && !this.gameRecordId) {
@@ -280,7 +285,8 @@ export class PopGame {
                     this.creatingGameRecord = false;
                 });
             }
-            this.state.currentGameState = PopGameStates.betting;
+
+            this.hasBeenCleared = false; // For when the game is over
         } else if (
             // Waiting for players
             !this.state.winningPlayer && // TODO: Add some logic here to we have to wait a bit before it moves on
@@ -349,7 +355,7 @@ export class PopGame {
                 });
 
                 this.gameStartTime = new Date().getTime();
-                this.state.bettingEndsAt = this.gameStartTime + 15000;
+                this.state.bettingEndsAt = null;
                 this.hasBeenCleared = true;
                 this.gameOverAt = null;
 
