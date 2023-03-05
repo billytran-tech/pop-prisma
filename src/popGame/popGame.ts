@@ -394,7 +394,8 @@ export class PopGame {
                     "winnings",
                     gameRecordId
                 ).then((result) => {
-                    logger.debug(`Credi`);
+                    logger.debug(`Crediting user: ${winningPlayer}`);
+
                     this.popRoom.broadCastGameWinner(
                         winningPlayer,
                         Number(result.balance)
