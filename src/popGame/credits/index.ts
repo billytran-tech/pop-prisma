@@ -214,7 +214,7 @@ const debit = async (
         const remainingBalance = Number(user.balance.amount) - debitAmount;
         const debitRecord = await db.debit.create({
             data: {
-                amount: debitAmount,
+                amount: BigInt(Math.floor(debitAmount)),
                 user: {
                     connect: { id: user.id },
                 },
@@ -230,7 +230,7 @@ const debit = async (
         });
         const updatedBalance = await db.balance.update({
             where: { id: user.balance.id },
-            data: { amount: remainingBalance, updatedAt: new Date() },
+            data: { amount: BigInt(Math.floor(remainingBalance)), updatedAt: new Date() },
         });
 
         return { err: null, balance: updatedBalance.amount };
