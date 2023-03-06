@@ -263,5 +263,13 @@ class DartManager {
             }
         }
     }
+
+    reset() {
+        console.log("Resetting dart manager");
+
+        this.singlesRound = 4;
+        this.doublesRound = 4;
+        this.tripplesRound = 9999999999;
+    }
 }
 export default DartManager;

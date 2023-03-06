@@ -364,6 +364,7 @@ export class PopGame {
                 this.gameRecordId = null;
                 this.playersReady = false;
                 this.playerAlreadyPaid = false;
+                this.dartManager.reset(); // Reset the dart manager
             }
         }
     }
