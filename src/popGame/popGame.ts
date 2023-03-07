@@ -261,14 +261,18 @@ export class PopGame {
             });
         }
 
+
         // If there has been two people placing bets
         // Try to make this a one shot
         if (playersWithStartingBalloons > 1 && !this.playersReady) {
-            this.playersReady = true;
+            
+           
 
             // If we haven't set when the betting ends set it
-            if (!this.state.bettingEndsAt)
+            if (!this.state.winningPlayer){
                 this.state.bettingEndsAt = now + 15000;
+                this.playersReady = true;
+            }
         }
 
         // Whack time based state machine
