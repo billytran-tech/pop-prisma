@@ -56,7 +56,7 @@ class DartManager {
     ) {
         this.popGame = popGame;
 
-        this.singlesRound = 4; // Fire four times
+        this.singlesRound = 6; // Fire four times
         this.doublesRound = 4;
         this.tripplesRound = 9999999999;
 
@@ -267,7 +267,7 @@ class DartManager {
     reset() {
         console.log("Resetting dart manager");
 
-        this.singlesRound = 4;
+        this.singlesRound = 6;
         this.doublesRound = 4;
         this.tripplesRound = 9999999999;
     }
