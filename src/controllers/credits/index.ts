@@ -1,6 +1,7 @@
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { Request, Response } from "express";
 import Credits from "../../popGame/credits";
+import logger from "loglevel";
 
 // Returns the current credits for the user
 const get = async (req: any, resp: Response) => {
@@ -32,9 +33,17 @@ const withdraw = async (req: any, resp: Response) => {
     const userWallet = req.wallet;
     const withdrawAmount = Number(req.body.withdrawAmount);
 
-    const withdrawResult = await Credits.withdraw(userWallet, withdrawAmount);
+    try {
+        const withdrawResult = await Credits.withdraw(
+            userWallet,
+            withdrawAmount
+        );
+        return resp.status(200).json(withdrawResult);
+    } catch (e: any) {
+        logger.error(e.message);
 
-    return resp.status(200).json(withdrawResult);
+        return resp.status(500).json(e);
+    }
 };
 
 export default {

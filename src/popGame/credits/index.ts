@@ -230,7 +230,10 @@ const debit = async (
         });
         const updatedBalance = await db.balance.update({
             where: { id: user.balance.id },
-            data: { amount: BigInt(Math.floor(remainingBalance)), updatedAt: new Date() },
+            data: {
+                amount: BigInt(Math.floor(remainingBalance)),
+                updatedAt: new Date(),
+            },
         });
 
         return { err: null, balance: updatedBalance.amount };
@@ -242,7 +245,11 @@ const debit = async (
 // Withdraw a certain number of credits for a user
 // TODO: Async job hook up stuff for this
 // TODO: Set a minimum to withdraw
-const withdraw = async (userWallet: string, withdrawCreditAmount: number) => {
+const withdraw = async (userWallet: string, withdrawAmount: number) => {
+    if (typeof withdrawAmount !== "number") {
+        return { err: "Withdraw amount is not a number!" };
+    }
+    const withdrawCreditAmount = Math.floor(withdrawAmount * LAMPORTS_PER_SOL);
     const userRecord = await db.user.findFirst({
         where: { wallet: userWallet },
         include: { balance: true },
@@ -255,7 +262,11 @@ const withdraw = async (userWallet: string, withdrawCreditAmount: number) => {
         // Check Balance
         const userBalance = await getBalance(userWallet);
         if (userBalance.balance < withdrawCreditAmount) {
-            console.log(insufficientAmountError);
+            console.log(
+                insufficientAmountError,
+                userBalance,
+                withdrawCreditAmount
+            );
             return { err: insufficientAmountError, withdrawCreditAmount: null };
         }
 
@@ -278,9 +289,7 @@ const withdraw = async (userWallet: string, withdrawCreditAmount: number) => {
         // Create the withdraw Record
         const withdrawRecord = await db.withdraw.create({
             data: {
-                amount: BigInt(
-                    Math.floor(withdrawCreditAmount * LAMPORTS_PER_SOL)
-                ),
+                amount: BigInt(Math.floor(withdrawCreditAmount)),
                 // amount: { set: withdrawCreditAmount },
                 user: { connect: { id: userRecord.id } },
                 balance: { connect: { id: userRecord.balance.id } },
@@ -303,16 +312,13 @@ const withdraw = async (userWallet: string, withdrawCreditAmount: number) => {
         };
     });
 
-    // Is this in lamports???
-    const solAmount = withdrawCreditAmount * LAMPORTS_PER_SOL;
-
     // Actually Send Sol
     const withdrawTx = new Transaction();
     const userPubkey = new PublicKey(userWallet);
     const transferIx = SystemProgram.transfer({
         fromPubkey: popKeypair.publicKey,
         toPubkey: userPubkey,
-        lamports: solAmount,
+        lamports: withdrawCreditAmount,
     });
     withdrawTx.add(transferIx);
 
@@ -338,7 +344,7 @@ const withdraw = async (userWallet: string, withdrawCreditAmount: number) => {
     return {
         txSignature,
         withdrawCreditAmount,
-        solAmount,
+        solAmount: withdrawCreditAmount,
         remainingBalance: amount.remainingBalance,
     };
 };
