@@ -20,13 +20,19 @@ const deposit = async (req: any, resp: Response) => {
     const depositAmount =
         Number(req.body.creditDepositAmount) * LAMPORTS_PER_SOL;
 
-    const result = await Credits.deposit(
-        req.wallet,
-        depositAmount,
-        req.body.tx
-    );
+    try {
+        const result = await Credits.deposit(
+            req.wallet,
+            depositAmount,
+            req.body.tx
+        );
 
-    return resp.status(200).json(result);
+        return resp.status(200).json(result);
+    } catch (e: any) {
+        logger.error(e.message);
+
+        return resp.status(500).json(e);
+    }
 };
 
 const withdraw = async (req: any, resp: Response) => {
