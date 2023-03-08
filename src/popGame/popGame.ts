@@ -21,6 +21,7 @@ import { random } from "lodash";
 const BALLOON_SPEED = 3;
 const MAX_PLAYER_BALLOON_COUNT = 20;
 const HOUSE_CUT = 0.05;
+const MAX_INACTIVE_ROUNDS_FOR_PLAYER = 2; // The maximum number of rounds a user can sit out, without getting kicked from the game
 
 // TODO: Refactor this mess
 // The pop game
@@ -293,15 +294,22 @@ export class PopGame {
             this.state.currentGameState = PopGameStates.running;
 
             // Created the player's baloons if we haven't yet
+            // And mark the players that didn't bet
             if (!this.balloonsCreated) {
                 // If the balloons havent been created yet
                 this.balloonsCreated = true;
 
                 Array.from(this.state.players.keys()).map((sessionId) => {
                     const player = this.state.players.get(sessionId);
-                    _.range(player.startingBalloons).map((idx) => {
-                        this.addBalloon(sessionId);
-                    });
+
+                    if (player.startingBalloons > 0) {
+                        _.range(player.startingBalloons).map((idx) => {
+                            this.addBalloon(sessionId);
+                        });
+                    } else {
+                        logger.info(`Player did not bet marking as inactive`);
+                        player.inactiveRounds = player.inactiveRounds + 1;
+                    }
                 });
             }
 
@@ -338,17 +346,34 @@ export class PopGame {
                 // Reset Objects
                 this.darts = {};
                 this.state.darts = new MapSchema<Dart>();
+
                 // Reset Player Balloon Count
                 Array.from(this.state.players.keys()).map((key) => {
                     const player = this.state.players[key];
 
-                    this.state.players[key] = new PopPlayer(
+                    console.log(
+                        "Players inactive rounds ",
                         player.sessionId,
-                        player.balloonColor,
-                        0,
-                        0,
-                        player.chatHandle
+                        player.inactiveRounds
                     );
+                    if (
+                        player.inactiveRounds >= MAX_INACTIVE_ROUNDS_FOR_PLAYER
+                    ) {
+                        logger.info(`Removing player ${player.sessionId}`);
+                        this.removePlayer(player.sessionId);
+                    } else {
+                        console.log("Here", player);
+                        // Probably did not need a new player object.
+                        // Probably could have just reassigned everything
+                        this.state.players[key] = new PopPlayer(
+                            player.sessionId,
+                            player.balloonColor,
+                            0,
+                            0,
+                            player.chatHandle,
+                            player.inactiveRounds
+                        );
+                    }
                 });
 
                 this.gameStartTime = new Date().getTime();
@@ -577,7 +602,7 @@ export class PopGame {
 
         this.state.players.set(
             sessionId,
-            new PopPlayer(sessionId, colorAssignment, 0, 0, userHandle)
+            new PopPlayer(sessionId, colorAssignment, 0, 0, userHandle, 0)
         );
     }
 

@@ -135,6 +135,12 @@ export class PopGameRoom extends Room<PopGameState> {
             client.sessionId,
             `is leaving the ${this.popGame.balloonPrice} game`
         );
+
+        // const player = this.popGame.state.players[client.sessionId];
+
+        // // Player
+        // if()
+
         this.popGame.removePlayer(client.sessionId);
     }
 
