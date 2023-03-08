@@ -15,15 +15,12 @@ import { Keypair, LAMPORTS_PER_SOL } from "@solana/web3.js";
 import db from "../popGame/db";
 import { PopGameRoom } from "../rooms/PopGameRoom";
 import logger from "loglevel";
+import { random } from "lodash";
 
 // TODO: Put all of these into some gameconfig record/object
 const BALLOON_SPEED = 3;
 const MAX_PLAYER_BALLOON_COUNT = 20;
 const HOUSE_CUT = 0.05;
-
-const popKeypair = Keypair.fromSecretKey(
-    new Uint8Array(JSON.parse(process.env.TEST_WALLET!))
-);
 
 // TODO: Refactor this mess
 // The pop game
@@ -261,15 +258,11 @@ export class PopGame {
             });
         }
 
-
         // If there has been two people placing bets
         // Try to make this a one shot
         if (playersWithStartingBalloons > 1 && !this.playersReady) {
-            
-           
-
             // If we haven't set when the betting ends set it
-            if (!this.state.winningPlayer){
+            if (!this.state.winningPlayer) {
                 this.state.bettingEndsAt = now + 15000;
                 this.playersReady = true;
             }
@@ -617,10 +610,13 @@ export class PopGame {
         const startX = parseInt((Math.random() * 720).toFixed()) + 50;
         const startY = parseInt((Math.random() * 720).toFixed()) + 50;
 
+        const startingDirectionX = random(-0.005, 0.005, true);
+        const startyingDirectionY = random(-0.005, 0.005, true);
+
         const newBalloon = Matter.Bodies.circle(startX, startY, 17, {
             isStatic: false,
             restitution: 0.95,
-            force: { x: -0.005, y: -0.005 },
+            force: { x: startingDirectionX, y: startyingDirectionY },
             // velocity: { x: -1, y: -1 },
             friction: 0,
             frictionAir: 0,
