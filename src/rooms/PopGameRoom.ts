@@ -124,7 +124,7 @@ export class PopGameRoom extends Room<PopGameState> {
         const userRecord = await Users.getUserByWallet(pubKey);
         const userHandle = userRecord?.user?.handle || pubKey;
 
-        this.popGame.addPlayer(client.sessionId, userHandle);
+        this.popGame.addPlayer(client.sessionId, userHandle, pubKey);
     }
 
     // We don't want to remove the player entirely

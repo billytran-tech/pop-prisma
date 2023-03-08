@@ -593,16 +593,25 @@ export class PopGame {
     }
 
     // I guess we're kind of saving seats
-    addPlayer(sessionId, userHandle) {
+    addPlayer(sessionId: string, userHandle: string, walletPubkey: string) {
         // Check if player already has balloons in the game
         // Update the session id of the game player to match
         // New just create a new player
 
         const colorAssignment = this.availableBalloonColors.shift() || "purple";
 
+        // TODO: Refactor how the popplayer record gets created
         this.state.players.set(
             sessionId,
-            new PopPlayer(sessionId, colorAssignment, 0, 0, userHandle, 0)
+            new PopPlayer(
+                sessionId,
+                colorAssignment,
+                0,
+                0,
+                userHandle,
+                0,
+                walletPubkey
+            ) // lots of arguments like is is a code smell.
         );
     }
 
