@@ -88,6 +88,19 @@ export default Arena({
         );
 
         app.get("/api/me", authenticateToken, UsersController.findMe);
+        /// Profile Endpoints
+        // TODO: may need to change this endpoint to socket event
+        // Just left as apis for testing purpose
+        app.get(
+            "/api/myProfile",
+            authenticateToken,
+            UsersController.getMyProfile
+        );
+        app.put(
+            "/api/myProfile",
+            authenticateToken,
+            UsersController.updateMyProfile
+        );
 
         // Credit System
         app.get("/api/credits", authenticateToken, CreditsController.get); // Get the credits for signed in user

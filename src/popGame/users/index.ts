@@ -1,3 +1,4 @@
+import { UserProfile } from "@prisma/client";
 import db from "../db";
 
 const setHandleForUser = async (wallet: string, handle: string) => {
@@ -14,12 +15,34 @@ const setHandleForUser = async (wallet: string, handle: string) => {
 };
 
 const getUserByWallet = async (wallet: string) => {
-    const user = await db.user.findUnique({ where: { wallet: wallet } });
-
+    const user = await db.user.findUnique({
+        where: { wallet: wallet },
+    });
     return user ? { user } : { err: "Could not find user by wallet" };
 };
 
+const getUserProfileByWallet = async (wallet: string) => {
+    const user = await db.user.findUnique({
+        where: { wallet: wallet },
+        include: { userProfile: true },
+    });
+    return user ? { user } : { err: "Could not find user by wallet" };
+};
+
+const updateUserProfileById = async (
+    profileId: string,
+    newData: UserProfile
+) => {
+    const profile = await db.userProfile.update({
+        where: { id: profileId },
+        data: newData,
+    });
+    return profile ? { profile } : { err: "Could not find user profile by id" };
+};
+
 export default {
-    setHandleForUser,
     getUserByWallet,
+    getUserProfileByWallet,
+    setHandleForUser,
+    updateUserProfileById,
 };
