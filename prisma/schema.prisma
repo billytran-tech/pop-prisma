@@ -11,16 +11,42 @@ datasource db {
 }
 
 model User {
-  id          String     @id @default(uuid())
-  wallet      String?    @unique()
-  balance     Balance?
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @default(now())
-  credits     Credit[]
-  debits      Debit[]
-  withdrawals Withdraw[]
-  gamePlays   GamePlay[]
-  handle      String?    @unique
+  id            String     @id @default(uuid())
+  wallet        String?    @unique()
+  handle        String?    @unique
+  balance       Balance?
+  userProfile   UserProfile?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @default(now())
+  credits       Credit[]
+  debits        Debit[]
+  withdrawals   Withdraw[]
+  gamePlays     GamePlay[]
+  Affiliating   AffiliateLink[] @relation("inviting")
+  AffiliatedBy  AffiliateLink[] @relation("invited")
+}
+
+model UserProfile {
+  id                String     @id @default(uuid())
+  user              User       @relation(fields: [userId], references: [id])
+  userId            String     @unique
+  experience        Int        @default(0)
+  balloonsBought    Int        @default(0)
+  rakePaid          BigInt     @default(0)
+  totalSolWagered   BigInt     @default(0)
+  gamesWon          Int        @default(0)
+  totalSolWon       BigInt     @default(0)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @default(now())
+}
+
+model AffiliateLink {
+  user              User          @relation("inviting", fields: [userId], references: [id])
+  userId            String        @unique
+  invitedUser       User          @relation("invited", fields: [invitedUserId], references: [id])
+  invitedUserId     String        @unique
+
+  @@id([userId, invitedUserId])
 }
 
 model Balance {
