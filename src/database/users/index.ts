@@ -1,4 +1,4 @@
-import db from "../db";
+import db from "..";
 
 const setHandleForUser = async (wallet: string, handle: string) => {
     try {
@@ -19,7 +19,22 @@ const getUserByWallet = async (wallet: string) => {
     return user ? { user } : { err: "Could not find user by wallet" };
 };
 
+const findUserRecord = async (userWallet: string) => {
+    return await db.user.findFirst({
+        where: { wallet: userWallet },
+        include: { balance: true },
+    });
+};
+
+const findUserRecordWithoutBalance = async (userWallet: string) => {
+    return await db.user.findFirst({
+        where: { wallet: userWallet },
+    });
+};
+
 export default {
-    setHandleForUser,
+    findUserRecord,
+    findUserRecordWithoutBalance,
     getUserByWallet,
+    setHandleForUser,
 };

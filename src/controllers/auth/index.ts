@@ -3,7 +3,7 @@ import nacl from "tweetnacl";
 import { PublicKey } from "@solana/web3.js";
 import bs58 from "bs58";
 import jwt from "jsonwebtoken";
-import db from "../../popGame/db";
+import db from "../../database";
 import logger from "loglevel";
 
 // TODO: Add salt at some point

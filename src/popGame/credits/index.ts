@@ -1,5 +1,3 @@
-import db from "../db";
-import solana from "../../solana";
 import {
     PublicKey,
     SystemProgram,
@@ -7,11 +5,22 @@ import {
     Keypair,
     LAMPORTS_PER_SOL,
 } from "@solana/web3.js";
-import logger from "loglevel";
 import { orderBy, compact } from "lodash";
+import logger from "loglevel";
 
-const insufficientAmountError =
-    "Could not debit account because of insuffient funds";
+import db from "../../database";
+import Balances from "../../database/balances";
+import Credits from "../../database/credits";
+import Withdraws from "../../database/withdraws";
+import {
+    updatesForCreditTransaction,
+    updatesForDebitTransaction,
+    updatesForDepositTransction,
+    updatesForWithdrawTransaction,
+} from "../../database/transaction";
+import Users from "../../database/users";
+
+import solana from "../../solana";
 
 const popKeypair = Keypair.fromSecretKey(
     new Uint8Array(JSON.parse(process.env.TEST_WALLET!))
@@ -23,22 +32,17 @@ const deposit = async (
     amount: number,
     encodedTx: string // Encoded transaction
 ) => {
-    const userRecord = await db.user.findFirst({
-        where: { wallet: userWallet },
-        include: { balance: true },
-    });
+    const userRecord = await Users.findUserRecord(userWallet);
 
     // Create the Credit Record and set the tx sig
     const txSignature = await solana.sendEncodedTransaction(encodedTx);
-    const pendingCredit = await db.credit.create({
-        data: {
-            amount,
-            user: { connect: { id: userRecord.id } },
-            balance: { connect: { id: userRecord.balance.id } },
-            type: "deposit",
-            txSignature: txSignature,
-        },
-    });
+    const pendingCredit = await Credits.createCreditRecord(
+        userRecord.id,
+        userRecord.balance.id,
+        amount,
+        "deposit",
+        txSignature
+    );
 
     // Attempt to send deposit transaction
     let attempts = 2;
@@ -75,56 +79,16 @@ const deposit = async (
     // TODO: Fetch Transaction and make sure it says what it should
     // Fetch the Transaction and double check amout etc
     // Update the balance record
-    const updatedBalance = await db.$transaction(async (tx) => {
-        const user = await tx.user.findFirst({
-            where: { wallet: userWallet },
-            include: { balance: true },
-        });
-        let userBalance = user.balance;
-
-        if (!user) {
-            return { err: "Could not find user by wallet Address" };
-        }
-
-        if (!userBalance) {
-            logger.info(
-                `Balance does not exist for user ${userWallet}. Creating`
-            );
-
-            userBalance = await tx.balance.create({
-                data: {
-                    amount: 0,
-                    createdAt: new Date(),
-                    updatedAt: new Date(),
-                    type: "solana",
-                    user: {
-                        connect: {
-                            id: user.id,
-                        },
-                    },
-                },
-            });
-        }
-
-        const newBalance = Number(userBalance.amount) + amount;
-
-        const updatedBalance = await tx.balance.update({
-            where: { id: userBalance.id },
-            data: { amount: newBalance, updatedAt: new Date() },
-        });
-
-        await db.credit.update({
-            where: { id: pendingCredit.id },
-            data: { confirmed: true, updatedAt: new Date() },
-        });
-
-        return { err: null, updatedBalance };
-    });
+    const updatedBalance = await updatesForDepositTransction(
+        userWallet,
+        amount,
+        pendingCredit.id
+    );
 
     return { balance: updatedBalance.updatedBalance.amount };
 };
 
-// TODO: Refactor Deposti and Credit because they're pretty much the same
+// TODO: Refactor Deposit and Credit because they're pretty much the same
 // thing
 // This just straight updates the user balance in the database
 const credit = async (
@@ -134,57 +98,16 @@ const credit = async (
     type: string = "credit",
     gameId?: number
 ) => {
-    const userRecord = await db.user.findFirst({
-        where: { wallet: userWallet },
-        include: { balance: true },
-    });
+    // TODO: not sure this line is needed or not
+    // const userRecord = await Users.findUserRecord(userWallet);
 
     // Update the balance record
-    const updatedBalance = await db.$transaction(async (tx) => {
-        const user = await tx.user.findFirst({
-            where: { wallet: userWallet },
-            include: { balance: true },
-        });
-        let userBalance = user.balance;
-
-        if (!user) return { err: "Could not find user by wallet Address" };
-
-        if (!userBalance) {
-            logger.info(`Balance does not exist for user ${userWallet}`);
-            userBalance = await tx.balance.create({
-                data: {
-                    amount: 0,
-                    createdAt: new Date(),
-                    updatedAt: new Date(),
-                    type: "solana",
-                    user: {
-                        connect: {
-                            id: user.id,
-                        },
-                    },
-                },
-            });
-
-            const creditRecord = await db.credit.create({
-                data: {
-                    amount,
-                    user: { connect: { id: userRecord.id } },
-                    balance: { connect: { id: userBalance.id } },
-                    type: type,
-                    game: { connect: { id: gameId } },
-                },
-            });
-        }
-
-        const newBalance = Number(userBalance.amount) + amount;
-
-        const updatedBalance = await tx.balance.update({
-            where: { id: userBalance.id },
-            data: { amount: newBalance, updatedAt: new Date() },
-        });
-
-        return { err: null, updatedBalance };
-    });
+    const updatedBalance = await updatesForCreditTransaction(
+        userWallet,
+        amount,
+        type,
+        gameId
+    );
 
     return { balance: updatedBalance.updatedBalance.amount };
 };
@@ -195,50 +118,11 @@ const debit = async (
     debitAmount: number,
     gameId?: number
 ) => {
-    const remainingAmount = await db.$transaction(async (tx) => {
-        const user = await db.user.findFirst({
-            where: { wallet: userWallet },
-            include: { balance: true },
-        });
-
-        // Do some checks
-        if (!user) return { err: "Could not find user" };
-        if (!user.balance)
-            return {
-                err: insufficientAmountError,
-            };
-        if (user.balance.amount < debitAmount)
-            return { err: insufficientAmountError };
-
-        // Update the balance amount and create a debit record
-        const remainingBalance = Number(user.balance.amount) - debitAmount;
-        const debitRecord = await db.debit.create({
-            data: {
-                amount: BigInt(Math.floor(debitAmount)),
-                user: {
-                    connect: { id: user.id },
-                },
-                balance: {
-                    connect: { id: user.balance.id },
-                },
-                ...((gameId == 0 || gameId) && {
-                    game: {
-                        connect: { id: gameId },
-                    },
-                }),
-            },
-        });
-        const updatedBalance = await db.balance.update({
-            where: { id: user.balance.id },
-            data: {
-                amount: BigInt(Math.floor(remainingBalance)),
-                updatedAt: new Date(),
-            },
-        });
-
-        return { err: null, balance: updatedBalance.amount };
-    });
-
+    const remainingAmount = await updatesForDebitTransaction(
+        userWallet,
+        debitAmount,
+        gameId
+    );
     return { balance: remainingAmount.balance };
 };
 
@@ -250,67 +134,18 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
         return { err: "Withdraw amount is not a number!" };
     }
     const withdrawCreditAmount = Math.floor(withdrawAmount * LAMPORTS_PER_SOL);
-    const userRecord = await db.user.findFirst({
-        where: { wallet: userWallet },
-        include: { balance: true },
-    });
+    const userRecord = await Users.findUserRecord(userWallet);
 
     if (!userRecord)
         return { err: `Could not find user Record for ${userWallet}` };
 
-    const amount = await db.$transaction(async (tx) => {
-        // Check Balance
-        const userBalance = await getBalance(userWallet);
-        if (userBalance.balance < withdrawCreditAmount) {
-            console.log(
-                insufficientAmountError,
-                userBalance,
-                withdrawCreditAmount
-            );
-            return { err: insufficientAmountError, withdrawCreditAmount: null };
-        }
-
-        // Update the balance amount and create a debit record
-        const remainingBalance =
-            Number(userRecord.balance.amount) - withdrawCreditAmount;
-
-        const userHasEnough = remainingBalance > 0;
-
-        // User does not have enough to withdraw
-        if (!userHasEnough) {
-            logger.warn(
-                `User does not have enough credits to withdraw`,
-                userWallet,
-                withdrawCreditAmount
-            );
-            return { err: "User does not have enough credits to withdraw" };
-        }
-
-        // Create the withdraw Record
-        const withdrawRecord = await db.withdraw.create({
-            data: {
-                amount: BigInt(Math.floor(withdrawCreditAmount)),
-                // amount: { set: withdrawCreditAmount },
-                user: { connect: { id: userRecord.id } },
-                balance: { connect: { id: userRecord.balance.id } },
-            },
-        });
-        // Update the Balance
-        const updatedBalance = await db.balance.update({
-            where: { id: userRecord.balance.id },
-            data: {
-                amount: remainingBalance,
-                updatedAt: new Date(),
-            },
-        });
-
-        return {
-            err: null,
-            withdrawCreditAmount,
-            record: withdrawRecord,
-            remainingBalance,
-        };
-    });
+    const amount = await updatesForWithdrawTransaction(
+        userRecord.id,
+        userRecord.balance.id,
+        userWallet,
+        userRecord.balance.amount,
+        withdrawCreditAmount
+    );
 
     // Actually Send Sol
     const withdrawTx = new Transaction();
@@ -323,22 +158,13 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
     withdrawTx.add(transferIx);
 
     const txSignature = await solana.sendTransaction(withdrawTx, [popKeypair]);
-    await db.withdraw.update({
-        where: { id: amount.record.id },
-        data: { txSignature: txSignature, updatedAt: new Date() },
-    });
+
+    await Withdraws.updateWithdrawById(amount.record.id, txSignature);
 
     // Might want to add retries or soemthing on this one
     const result = await solana.confirmTransaction(txSignature, "processed");
     if (!result.value.err) {
-        await db.withdraw.update({
-            where: { id: amount.record.id },
-            data: {
-                txSignature: txSignature,
-                updatedAt: new Date(),
-                confirmed: true,
-            },
-        });
+        await Withdraws.updateWithdrawById(amount.record.id, txSignature, true);
     }
 
     return {
@@ -354,16 +180,12 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
 const getBalance = async (userWallet: string) => {
     logger.info(`Fetching credit balance for ${userWallet}`);
 
-    const userRecord = await db.user.findFirst({
-        where: { wallet: userWallet },
-    });
+    const userRecord = await Users.findUserRecordWithoutBalance(userWallet);
 
     if (!userRecord)
         return { err: `Could not find user Record for ${userWallet}` };
 
-    const creditBalance = await db.balance.findFirst({
-        where: { user: userRecord, type: "solana" },
-    });
+    const creditBalance = await Balances.getBalanceByUserRecord(userRecord);
 
     if (!creditBalance) {
         logger.warn("No Balance exists for", userWallet);

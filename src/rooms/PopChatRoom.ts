@@ -1,5 +1,5 @@
 import { Room } from "colyseus";
-import Users from "../popGame/users";
+import Users from "../database/users";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import logger from "loglevel";
 
