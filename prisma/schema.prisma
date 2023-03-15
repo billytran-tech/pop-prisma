@@ -42,9 +42,9 @@ model UserProfile {
 
 model AffiliateLink {
   user              User          @relation("inviting", fields: [userId], references: [id])
-  userId            String        @unique
+  userId            String        
   invitedUser       User          @relation("invited", fields: [invitedUserId], references: [id])
-  invitedUserId     String        @unique
+  invitedUserId     String        
 
   @@id([userId, invitedUserId])
 }

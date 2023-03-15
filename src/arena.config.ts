@@ -1,49 +1,28 @@
 import Arena from "@colyseus/arena";
 import { monitor } from "@colyseus/monitor";
+import cors from "cors";
+import express from "express";
+import * as logger from "loglevel";
 import path from "path";
 import serveIndex from "serve-index";
-import express, { Request, Response } from "express";
-import cors from "cors";
-import jwt from "jsonwebtoken";
-import solana from "./solana";
 
 // Import demo room handlers
 import { PopGameRoom } from "./rooms/PopGameRoom";
 import { PopChatRoom } from "./rooms/PopChatRoom";
 
-import CreditsController from "./controllers/credits";
-import AuthController from "./controllers/auth";
-import { PublicKey } from "@solana/web3.js";
-import Users from "../src/popGame/users";
-
-import * as logger from "loglevel";
+import {
+    AuthController,
+    CreditsController,
+    SolanaController,
+    UsersController,
+} from "./controllers";
+import { authenticateToken } from "./middleware";
 
 logger.setLevel(logger.levels.INFO);
 
 (BigInt.prototype as any).toJSON = function () {
     return this.toString();
 };
-
-// Express middleware
-function authenticateToken(req, res, next) {
-    const authHeader = req.headers["authorization"];
-    const token = authHeader && authHeader.split(" ")[1];
-
-    if (!token || token == "null") return res.sendStatus(401);
-
-    jwt.verify(
-        token,
-        process.env.SECRET as string,
-        (err: any, payload: any) => {
-            if (!payload) return res.sendStatus(403);
-            req.wallet = payload.publicKey;
-
-            if (err) return res.sendStatus(403);
-
-            next();
-        }
-    );
-}
 
 export default Arena({
     getId: () => "Pop!",
@@ -100,50 +79,44 @@ export default Arena({
         app.get(
             "/api/solanaBalance",
             authenticateToken,
-            async (req: any, res: Response) => {
-                const wallet = new PublicKey(req.wallet);
-                const walletBalance = await solana.getBalance(wallet);
-
-                return res
-                    .status(200)
-                    .json({ solanaBalance: { walletBalance } });
-            }
+            SolanaController.getWalletBalance
         );
         app.get(
             "/api/recentBlockhash",
             authenticateToken,
-            async (req: any, res: Response) => {
-                const recentBlockash = await solana.getLatestBlockhash();
-
-                return res.status(200).json(recentBlockash);
-            }
+            SolanaController.getRecentBlockhash
         );
 
+        app.get("/api/me", authenticateToken, UsersController.findMe);
+
+        /// Profile Endpoints
+        // TODO: may need to change this endpoint to socket event
+        // Just left as apis for testing purpose
         app.get(
-            "/api/me",
+            "/api/myProfile",
             authenticateToken,
-            async (req: any, res: Response) => {
-                const wallet = new PublicKey(req.wallet);
-                const user = await Users.getUserByWallet(wallet.toBase58());
-
-                // Hopefully fix user bit
-                if (!user) {
-                    return res.status(200).json({
-                        user: {
-                            chatHandle: wallet?.toBase58(),
-                            wallet: wallet,
-                        },
-                    });
-                }
-
-                return res.status(200).json({
-                    user: {
-                        chatHandle: user?.user?.handle || wallet.toBase58(),
-                        wallet: user?.user?.wallet,
-                    },
-                });
-            }
+            UsersController.getMyProfile
         );
+        app.put(
+            "/api/myProfile",
+            authenticateToken,
+            UsersController.updateMyProfile
+        );
+
+        /// Affiliate Endpoints
+        app.post(
+            "/api/inviteTo",
+            authenticateToken,
+            UsersController.createUserInvitation
+        );
+        app.delete(
+            "/api/inviteTo",
+            authenticateToken,
+            UsersController.removeUserInvitation
+        );
+        app.get("/api/invitesFrom", UsersController.getUserInvitesFrom);
+        app.get("/api/invitesTo", UsersController.getUserInvitesTo);
+
         // Credit System
         app.get("/api/credits", authenticateToken, CreditsController.get); // Get the credits for signed in user
         app.post("/api/credits", authenticateToken, CreditsController.deposit);

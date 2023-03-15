@@ -3,8 +3,6 @@ CREATE TABLE `AffiliateLink` (
     `userId` VARCHAR(191) NOT NULL,
     `invitedUserId` VARCHAR(191) NOT NULL,
 
-    UNIQUE INDEX `AffiliateLink_userId_key`(`userId`),
-    UNIQUE INDEX `AffiliateLink_invitedUserId_key`(`invitedUserId`),
     PRIMARY KEY (`userId`, `invitedUserId`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
