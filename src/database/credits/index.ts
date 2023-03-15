@@ -38,8 +38,7 @@ const getUserBalance = async (userWallet: string) => {
 
     const userRecord = await Users.findUserRecordWithoutBalance(userWallet);
 
-    if (!userRecord)
-        return { err: `Could not find user Record for ${userWallet}` };
+    if (!userRecord) throw `Could not find user Record for ${userWallet}`;
 
     const creditBalance = await Balances.getBalanceByUserRecord(userRecord);
 

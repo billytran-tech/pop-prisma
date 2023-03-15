@@ -1,8 +1,8 @@
-import { Request, Response } from "express";
-import nacl from "tweetnacl";
 import { PublicKey } from "@solana/web3.js";
 import bs58 from "bs58";
+import { Request, Response } from "express";
 import jwt from "jsonwebtoken";
+import nacl from "tweetnacl";
 import logger from "loglevel";
 
 import Users from "../../database/users";
@@ -20,16 +20,20 @@ const doLogin = async (req: Request, resp: Response) => {
         publicKey.toBytes()
     );
 
-    let userRecord = await Users.findUserRecordWithoutBalance(
-        publicKey.toBase58()
-    );
-
-    if (!userRecord) {
-        logger.info(
-            `User ${publicKey.toBase58()} does not have a record yet. Creating`
+    try {
+        const userRecord = await Users.findUserRecordWithoutBalance(
+            publicKey.toBase58()
         );
+        if (!userRecord) {
+            logger.info(
+                `User ${publicKey.toBase58()} does not have a record yet. Creating`
+            );
 
-        userRecord = await Users.createUserReacord(publicKey.toBase58());
+            await Users.createUserReacord(publicKey.toBase58());
+        }
+    } catch (e: any) {
+        logger.error(e.message ?? JSON.stringify(e));
+        return resp.status(500).json({ err: e.message ?? JSON.stringify(e) });
     }
 
     const accessToken = jwt.sign(
