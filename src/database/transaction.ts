@@ -4,6 +4,7 @@ import db from ".";
 import Balances from "./balances";
 import Credits from "./credits";
 import Debits from "./debits";
+import Users from "./users";
 import Withdraws from "./withdraws";
 
 const insufficientAmountError =
@@ -116,10 +117,7 @@ export const updatesForDebitTransaction = async (
     gameId?: number
 ) => {
     return await db.$transaction(async (tx) => {
-        const user = await db.user.findFirst({
-            where: { wallet: userWallet },
-            include: { balance: true },
-        });
+        const user = await Users.findUserRecord(userWallet);
 
         // Do some checks
         if (!user) return { err: "Could not find user" };
@@ -158,7 +156,7 @@ export const updatesForWithdrawTransaction = async (
 ) => {
     return await db.$transaction(async (tx) => {
         // Check Balance
-        const userBalance = await getBalance(userWallet);
+        const userBalance = await Credits.getUserBalance(userWallet);
         if (userBalance.balance < withdrawCreditAmount) {
             console.log(
                 insufficientAmountError,

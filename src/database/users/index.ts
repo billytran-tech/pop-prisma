@@ -1,6 +1,26 @@
 import { UserProfile } from "@prisma/client";
 import db from "..";
 
+const createUserReacord = async (wallet: string) => {
+    return await db.user.create({
+        data: {
+            wallet: wallet,
+            balance: {
+                create: {
+                    amount: 0,
+                    type: "solana",
+                    updatedAt: new Date(),
+                },
+            },
+            userProfile: {
+                create: {
+                    createdAt: new Date(),
+                },
+            },
+        },
+    });
+};
+
 const setHandleForUser = async (wallet: string, handle: string) => {
     try {
         const updatedUser = await db.user.update({
@@ -106,6 +126,7 @@ const getAffiliatesTo = async (userId: string) => {
 
 export default {
     createAffiliate,
+    createUserReacord,
     findUserRecord,
     findUserRecordWithoutBalance,
     getAffiliatesFrom,

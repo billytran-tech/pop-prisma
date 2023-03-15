@@ -15,8 +15,10 @@ import DartManager from "./dartManager";
 import { PopBalloon, PopPlayer, StartingBalloonColors } from "./popPlayer";
 import CreditsService from "../popGame/credits";
 
-import Games from "../database/games";
+import Credits from "../database/credits";
 import Debits from "../database/debits";
+import Games from "../database/games";
+
 import { PopGameRoom } from "../rooms/PopGameRoom";
 
 // TODO: Put all of these into some gameconfig record/object
@@ -671,7 +673,7 @@ export class PopGame {
     // Attempts to buy balloons for the user
     async buyBalloons(userWallet, sessionId, numberOfBalloons, gameId) {
         const player = this.state.players[sessionId];
-        const playerBalance = await CreditsService.getBalance(userWallet);
+        const playerBalance = await Credits.getUserBalance(userWallet);
 
         if (
             player.startingBalloons + numberOfBalloons >

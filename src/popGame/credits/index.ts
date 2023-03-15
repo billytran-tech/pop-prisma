@@ -8,9 +8,9 @@ import {
 import { orderBy, compact } from "lodash";
 import logger from "loglevel";
 
-import db from "../../database";
-import Balances from "../../database/balances";
 import Credits from "../../database/credits";
+import Debits from "../../database/debits";
+import Users from "../../database/users";
 import Withdraws from "../../database/withdraws";
 import {
     updatesForCreditTransaction,
@@ -18,7 +18,6 @@ import {
     updatesForDepositTransction,
     updatesForWithdrawTransaction,
 } from "../../database/transaction";
-import Users from "../../database/users";
 
 import solana from "../../solana";
 
@@ -175,60 +174,32 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
     };
 };
 
-// Get the credit balance for a user
-// Right now since we're only dealing with solan, the type will always be sol
-const getBalance = async (userWallet: string) => {
-    logger.info(`Fetching credit balance for ${userWallet}`);
-
-    const userRecord = await Users.findUserRecordWithoutBalance(userWallet);
-
-    if (!userRecord)
-        return { err: `Could not find user Record for ${userWallet}` };
-
-    const creditBalance = await Balances.getBalanceByUserRecord(userRecord);
-
-    if (!creditBalance) {
-        logger.warn("No Balance exists for", userWallet);
-        return { balance: 0 }; // Record hasn't been created yet?
-    }
-
-    return { balance: creditBalance.amount };
-};
-
 // Convenience method to return the most recent deposits for a user
 const getDepositsForUser = async (userWallet: string, take: number = 5) => {
-    const userRecord = await db.user.findFirst({
-        where: { wallet: userWallet },
-    });
+    const userRecord = await Users.findUserRecordWithoutBalance(userWallet);
 
     if (!userRecord) {
         return { deposits: [] };
     }
 
-    const deposits = await db.credit.findMany({
-        where: { userId: userRecord.id, type: "deposit" },
-        orderBy: { createdAt: "desc" },
-        take: take,
-    });
+    const deposits = await Credits.getUserCreditsById(
+        userRecord.id,
+        "deposit",
+        take
+    );
 
     return { deposits };
 };
 
 // Convenience method to return the most recent deposits for a user
 const getWithdrawsForUser = async (userWallet: string, take: number = 5) => {
-    const userRecord = await db.user.findFirst({
-        where: { wallet: userWallet },
-    });
+    const userRecord = await Users.findUserRecordWithoutBalance(userWallet);
 
     if (!userRecord) {
         return { withdraws: [] };
     }
 
-    const withdraws = await db.debit.findMany({
-        where: { userId: userRecord.id },
-        orderBy: { createdAt: "desc" },
-        take: take,
-    });
+    const withdraws = await Debits.getUserDebitsById(userRecord.id, take);
     return { withdraws };
 };
 
@@ -264,38 +235,26 @@ const getHistory = async (userWallet) => {
 
 // Retuns the debits for a specific user
 const getDebitsForUser = async (userWallet: string) => {
-    const userRecord = await db.user.findFirst({
-        where: { wallet: userWallet },
-    });
+    const userRecord = await Users.findUserRecordWithoutBalance(userWallet);
 
     if (!userRecord) {
         return { err: "Could not find User", debits: null };
     }
 
-    const debits = await db.debit.findMany({
-        where: { user: userRecord },
-        orderBy: { createdAt: "desc" },
-        take: 10,
-    });
+    const debits = await Debits.getUserDebits(userRecord, 10);
 
     return { err: null, debits };
 };
 
 // Returns Individual records for tall of the credits
 const getCreditsForUser = async (userWallet: string) => {
-    const userRecord = await db.user.findFirst({
-        where: { wallet: userWallet },
-    });
+    const userRecord = await Users.findUserRecordWithoutBalance(userWallet);
 
     if (!userRecord) {
         return { err: "Could not find User", debits: null };
     }
 
-    const credits = await db.credit.findMany({
-        where: { user: userRecord },
-        orderBy: { createdAt: "desc" },
-        take: 10,
-    });
+    const credits = await Credits.getUserCredits(userRecord, 10);
 
     return { err: null, credits };
 };
@@ -309,7 +268,6 @@ export default {
     debit,
     withdraw,
     getAll,
-    getBalance,
     getHistory,
     getCreditsForUser,
     getDebitsForUser,

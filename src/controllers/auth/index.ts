@@ -3,8 +3,9 @@ import nacl from "tweetnacl";
 import { PublicKey } from "@solana/web3.js";
 import bs58 from "bs58";
 import jwt from "jsonwebtoken";
-import db from "../../database";
 import logger from "loglevel";
+
+import Users from "../../database/users";
 
 // TODO: Add salt at some point
 const message = "pop!012345678901234567890123456789";
@@ -19,32 +20,16 @@ const doLogin = async (req: Request, resp: Response) => {
         publicKey.toBytes()
     );
 
-    let userRecord = await db.user.findFirst({
-        where: { wallet: publicKey.toBase58() },
-    });
+    let userRecord = await Users.findUserRecordWithoutBalance(
+        publicKey.toBase58()
+    );
 
     if (!userRecord) {
         logger.info(
             `User ${publicKey.toBase58()} does not have a record yet. Creating`
         );
 
-        userRecord = await db.user.create({
-            data: {
-                wallet: publicKey.toBase58(),
-                balance: {
-                    create: {
-                        amount: 0,
-                        type: "solana",
-                        updatedAt: new Date(),
-                    },
-                },
-                userProfile: {
-                    create: {
-                        createdAt: new Date(),
-                    },
-                },
-            },
-        });
+        userRecord = await Users.createUserReacord(publicKey.toBase58());
     }
 
     const accessToken = jwt.sign(

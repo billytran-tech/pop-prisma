@@ -1,3 +1,4 @@
+import { User } from "@prisma/client";
 import db from "..";
 
 const getSumAmountByGameId = async (gameId?: number) => {
@@ -31,7 +32,25 @@ const createDebitRecord = async (
     });
 };
 
+const getUserDebitsById = async (userId: string, take: number) => {
+    return await db.debit.findMany({
+        where: { userId: userId },
+        orderBy: { createdAt: "desc" },
+        take: take,
+    });
+};
+
+const getUserDebits = async (user: User, take: number) => {
+    return await db.debit.findMany({
+        where: { user },
+        orderBy: { createdAt: "desc" },
+        take: take,
+    });
+};
+
 export default {
     createDebitRecord,
     getSumAmountByGameId,
+    getUserDebits,
+    getUserDebitsById,
 };

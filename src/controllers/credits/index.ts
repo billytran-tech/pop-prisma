@@ -1,17 +1,19 @@
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { Request, Response } from "express";
-import Credits from "../../popGame/credits";
 import logger from "loglevel";
+
+import Credits from "../../database/credits";
+import CreditsService from "../../popGame/credits";
 
 // Returns the current credits for the user
 const get = async (req: any, resp: Response) => {
-    const credits = await Credits.getBalance(req.wallet);
+    const credits = await Credits.getUserBalance(req.wallet);
 
     return resp.status(200).json(credits);
 };
 
 const getHistory = async (req: any, resp: Response) => {
-    const history = await Credits.getHistory(req.wallet);
+    const history = await CreditsService.getHistory(req.wallet);
 
     resp.status(200).json({ history: history.history });
 };
@@ -21,7 +23,7 @@ const deposit = async (req: any, resp: Response) => {
         Number(req.body.creditDepositAmount) * LAMPORTS_PER_SOL;
 
     try {
-        const result = await Credits.deposit(
+        const result = await CreditsService.deposit(
             req.wallet,
             depositAmount,
             req.body.tx
@@ -40,7 +42,7 @@ const withdraw = async (req: any, resp: Response) => {
     const withdrawAmount = Number(req.body.withdrawAmount);
 
     try {
-        const withdrawResult = await Credits.withdraw(
+        const withdrawResult = await CreditsService.withdraw(
             userWallet,
             withdrawAmount
         );
