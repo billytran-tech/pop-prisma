@@ -88,6 +88,7 @@ export default Arena({
         );
 
         app.get("/api/me", authenticateToken, UsersController.findMe);
+
         /// Profile Endpoints
         // TODO: may need to change this endpoint to socket event
         // Just left as apis for testing purpose
@@ -101,6 +102,20 @@ export default Arena({
             authenticateToken,
             UsersController.updateMyProfile
         );
+
+        /// Affiliate Endpoints
+        app.post(
+            "/api/inviteTo",
+            authenticateToken,
+            UsersController.createUserInvitation
+        );
+        app.delete(
+            "/api/inviteTo",
+            authenticateToken,
+            UsersController.removeUserInvitation
+        );
+        app.get("/api/invitesFrom", UsersController.getUserInvitesFrom);
+        app.get("/api/invitesTo", UsersController.getUserInvitesTo);
 
         // Credit System
         app.get("/api/credits", authenticateToken, CreditsController.get); // Get the credits for signed in user

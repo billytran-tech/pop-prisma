@@ -28,8 +28,7 @@ const findMe = async (req: any, res: Response) => {
 const getMyProfile = async (req: any, res: Response) => {
     const wallet = new PublicKey(req.wallet);
     const user = await Users.getUserProfileByWallet(wallet.toBase58());
-    console.log(user);
-    // Hopefully fix user bit
+
     if (!user) {
         return res.status(200).json({
             user: {
@@ -51,7 +50,7 @@ const getMyProfile = async (req: any, res: Response) => {
 
 /// TODO: currently made only one endpoints which can update all fields
 /// may need to divide into separatly
-/** Sample input
+/** Sample body input
 {
     "experience": 100,
     "balloonsBought": 2,
@@ -90,8 +89,111 @@ const updateMyProfile = async (req: any, res: Response) => {
     });
 };
 
+/** Sample body input
+ * {
+ *  "inviteTo": <userId>
+ * }
+ * **/
+const createUserInvitation = async (req: any, res: Response) => {
+    const inviteUserId = req.body.inviteTo;
+
+    const wallet = new PublicKey(req.wallet);
+    const user = await Users.getUserProfileByWallet(wallet.toBase58());
+    if (!user) {
+        return res.status(404).json("Not found the user wallet");
+    }
+
+    const inviteUser = await Users.getUserById(inviteUserId);
+    if (!inviteUser) {
+        return res.status(404).json("Not found the inviting user id");
+    }
+
+    const link = await Users.createAffiliate(user?.user?.id, inviteUserId);
+
+    if (!link?.link) {
+        res.status(500).json(link.err);
+        return;
+    }
+
+    return res.status(200).json({
+        user: {
+            chatHandle: user?.user?.handle || wallet.toBase58(),
+            wallet: user?.user?.wallet,
+            userProfile: user?.user?.userProfile,
+            newAffiliateLink: link.link,
+        },
+    });
+};
+
+/** Sample body input
+ * {
+ *  "inviteTo": <userId>
+ * }
+ * **/
+const removeUserInvitation = async (req: any, res: Response) => {
+    const inviteUserId = req.body.inviteTo;
+
+    const wallet = new PublicKey(req.wallet);
+    const user = await Users.getUserProfileByWallet(wallet.toBase58());
+    if (!user) {
+        return res.status(404).json("Not found the user wallet");
+    }
+
+    const inviteUser = await Users.getUserById(inviteUserId);
+    if (!inviteUser) {
+        return res.status(404).json("Not found the inviting user id");
+    }
+
+    const status = await Users.removeAffiliate(user?.user?.id, inviteUserId);
+
+    if (!status?.status) {
+        res.status(500).json(status.err);
+        return;
+    }
+
+    return res.status(200).json(status);
+};
+
+/** Sample body input
+ * {
+ *  "wallet": <wallet address>
+ * }
+ * **/
+const getUserInvitesFrom = async (req: any, res: Response) => {
+    const wallet = new PublicKey(req.body.wallet);
+    const user = await Users.getUserProfileByWallet(wallet.toBase58());
+    if (!user) {
+        return res.status(404).json("Not found the user wallet");
+    }
+
+    const invites = await Users.getAffiliatesFrom(user?.user?.id);
+
+    return res.status(200).json(invites);
+};
+
+/** Sample body input
+ * {
+ *  "wallet": <wallet address>
+ * }
+ * **/
+const getUserInvitesTo = async (req: any, res: Response) => {
+    const wallet = new PublicKey(req.body.wallet);
+    const user = await Users.getUserProfileByWallet(wallet.toBase58());
+    if (!user) {
+        return res.status(404).json("Not found the user wallet");
+    }
+
+    const invites = await Users.getAffiliatesTo(user?.user?.id);
+
+    return res.status(200).json(invites);
+};
+
 export default {
+    createUserInvitation,
     findMe,
     getMyProfile,
+    getUserInvitesFrom,
+    getUserInvitesTo,
     updateMyProfile,
+    removeUserInvitation,
 };
