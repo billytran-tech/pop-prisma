@@ -38,6 +38,11 @@ const doLogin = async (req: Request, resp: Response) => {
                         updatedAt: new Date(),
                     },
                 },
+                userProfile: {
+                    create: {
+                        createdAt: new Date(),
+                    },
+                },
             },
         });
     }
