@@ -5,14 +5,19 @@ const createWithdrawRecord = async (
     balanceId: string,
     withdrawCreditAmount: number
 ) => {
-    return await db.withdraw.create({
-        data: {
-            amount: BigInt(Math.floor(withdrawCreditAmount)),
-            // amount: { set: withdrawCreditAmount },
-            user: { connect: { id: userId } },
-            balance: { connect: { id: balanceId } },
-        },
-    });
+    try {
+        const result = await db.withdraw.create({
+            data: {
+                amount: BigInt(Math.floor(withdrawCreditAmount)),
+                // amount: { set: withdrawCreditAmount },
+                user: { connect: { id: userId } },
+                balance: { connect: { id: balanceId } },
+            },
+        });
+        return { result };
+    } catch (e: any) {
+        return { err: e.message ?? JSON.stringify(e) };
+    }
 };
 
 const updateWithdrawById = async (
@@ -20,10 +25,15 @@ const updateWithdrawById = async (
     txSig: string,
     confirmed?: boolean
 ) => {
-    return await db.withdraw.update({
-        where: { id: withdrawId },
-        data: { txSignature: txSig, updatedAt: new Date(), confirmed },
-    });
+    try {
+        const result = await db.withdraw.update({
+            where: { id: withdrawId },
+            data: { txSignature: txSig, updatedAt: new Date(), confirmed },
+        });
+        return { result };
+    } catch (e: any) {
+        return { err: e.message ?? JSON.stringify(e) };
+    }
 };
 
 export default {

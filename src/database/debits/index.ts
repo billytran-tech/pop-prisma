@@ -2,10 +2,15 @@ import { User } from "@prisma/client";
 import db from "..";
 
 const getSumAmountByGameId = async (gameId?: number) => {
-    return await db.debit.aggregate({
-        _sum: { amount: true },
-        where: { gameId: gameId },
-    });
+    try {
+        const result = await db.debit.aggregate({
+            _sum: { amount: true },
+            where: { gameId: gameId },
+        });
+        return { result };
+    } catch (e: any) {
+        return { err: e.message ?? JSON.stringify(e) };
+    }
 };
 
 const createDebitRecord = async (
@@ -14,38 +19,53 @@ const createDebitRecord = async (
     debitAmount: number,
     gameId?: number
 ) => {
-    return await db.debit.create({
-        data: {
-            amount: BigInt(Math.floor(debitAmount)),
-            user: {
-                connect: { id: userId },
-            },
-            balance: {
-                connect: { id: userBalanceId },
-            },
-            ...((gameId == 0 || gameId) && {
-                game: {
-                    connect: { id: gameId },
+    try {
+        const result = await db.debit.create({
+            data: {
+                amount: BigInt(Math.floor(debitAmount)),
+                user: {
+                    connect: { id: userId },
                 },
-            }),
-        },
-    });
+                balance: {
+                    connect: { id: userBalanceId },
+                },
+                ...((gameId == 0 || gameId) && {
+                    game: {
+                        connect: { id: gameId },
+                    },
+                }),
+            },
+        });
+        return { result };
+    } catch (e: any) {
+        return { err: e.message ?? JSON.stringify(e) };
+    }
 };
 
 const getUserDebitsById = async (userId: string, take: number) => {
-    return await db.debit.findMany({
-        where: { userId: userId },
-        orderBy: { createdAt: "desc" },
-        take: take,
-    });
+    try {
+        const result = await db.debit.findMany({
+            where: { userId: userId },
+            orderBy: { createdAt: "desc" },
+            take: take,
+        });
+        return { result };
+    } catch (e: any) {
+        return { err: e.message ?? JSON.stringify(e) };
+    }
 };
 
 const getUserDebits = async (user: User, take: number) => {
-    return await db.debit.findMany({
-        where: { user },
-        orderBy: { createdAt: "desc" },
-        take: take,
-    });
+    try {
+        const result = await db.debit.findMany({
+            where: { user },
+            orderBy: { createdAt: "desc" },
+            take: take,
+        });
+        return { result };
+    } catch (e: any) {
+        return { err: e.message ?? JSON.stringify(e) };
+    }
 };
 
 export default {

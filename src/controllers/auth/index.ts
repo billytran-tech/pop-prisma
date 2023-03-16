@@ -11,40 +11,48 @@ import Users from "../../database/users";
 const message = "pop!012345678901234567890123456789";
 
 const doLogin = async (req: Request, resp: Response) => {
-    const publicKey = new PublicKey(req.body.publicKey);
-    const signature = req.body.signature;
+    let { publicKey, signature } = req.body;
 
-    const verified = nacl.sign.detached.verify(
-        new TextEncoder().encode(message),
-        bs58.decode(signature),
-        publicKey.toBytes()
-    );
+    if (!publicKey || !signature)
+        return resp
+            .status(403)
+            .json({ err: "Publickey or signature is not exit" });
 
     try {
+        publicKey = new PublicKey(publicKey);
+
+        const verified = nacl.sign.detached.verify(
+            new TextEncoder().encode(message),
+            bs58.decode(signature),
+            publicKey.toBytes()
+        );
+
         const userRecord = await Users.findUserRecordWithoutBalance(
             publicKey.toBase58()
         );
-        if (!userRecord) {
+
+        if (userRecord.err) throw userRecord.err;
+        if (!userRecord.result) {
             logger.info(
                 `User ${publicKey.toBase58()} does not have a record yet. Creating`
             );
 
             await Users.createUserReacord(publicKey.toBase58());
         }
+
+        const accessToken = jwt.sign(
+            { publicKey: publicKey.toBase58() },
+            process.env.SECRET
+        );
+
+        if (verified) {
+            return resp.status(200).json({ accessToken });
+        } else {
+            return resp.status(400).json({ err: "Could not login" });
+        }
     } catch (e: any) {
         logger.error(e.message ?? JSON.stringify(e));
         return resp.status(500).json({ err: e.message ?? JSON.stringify(e) });
-    }
-
-    const accessToken = jwt.sign(
-        { publicKey: publicKey.toBase58() },
-        process.env.SECRET
-    );
-
-    if (verified) {
-        return resp.status(200).json({ accessToken });
-    } else {
-        return resp.status(400).json({ err: "Could not login" });
     }
 };
 

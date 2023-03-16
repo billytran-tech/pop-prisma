@@ -13,22 +13,32 @@ const createCreditRecord = async (
     txSig?: string,
     gameId?: number
 ) => {
-    return await db.credit.create({
-        data: {
-            amount,
-            user: { connect: { id: userId } },
-            balance: { connect: { id: balanceId } },
-            type,
-            txSignature: txSig,
-            game: { connect: { id: gameId } },
-        },
-    });
+    try {
+        const result = await db.credit.create({
+            data: {
+                amount,
+                user: { connect: { id: userId } },
+                balance: { connect: { id: balanceId } },
+                type,
+                txSignature: txSig,
+                game: { connect: { id: gameId } },
+            },
+        });
+        return { result };
+    } catch (e: any) {
+        return { err: e.message ?? JSON.stringify(e) };
+    }
 };
 const setPendingAsConfirmed = async (creditId: string) => {
-    return await db.credit.update({
-        where: { id: creditId },
-        data: { confirmed: true, updatedAt: new Date() },
-    });
+    try {
+        const result = await db.credit.update({
+            where: { id: creditId },
+            data: { confirmed: true, updatedAt: new Date() },
+        });
+        return { result };
+    } catch (e: any) {
+        return { err: e.message ?? JSON.stringify(e) };
+    }
 };
 
 // Get the credit balance for a user
@@ -36,18 +46,27 @@ const setPendingAsConfirmed = async (creditId: string) => {
 const getUserBalance = async (userWallet: string) => {
     logger.info(`Fetching credit balance for ${userWallet}`);
 
-    const userRecord = await Users.findUserRecordWithoutBalance(userWallet);
+    try {
+        const userRecord = await Users.findUserRecordWithoutBalance(userWallet);
 
-    if (!userRecord) throw `Could not find user Record for ${userWallet}`;
+        if (userRecord.err)
+            throw `Could not find user Record for ${userWallet}`;
 
-    const creditBalance = await Balances.getBalanceByUserRecord(userRecord);
+        const creditBalance = await Balances.getBalanceByUserRecord(
+            userRecord.result
+        );
+        if (creditBalance.err)
+            throw `Could not get credit balance for ${userWallet}`;
 
-    if (!creditBalance) {
-        logger.warn("No Balance exists for", userWallet);
-        return { balance: 0 }; // Record hasn't been created yet?
+        if (!creditBalance.result) {
+            logger.warn("No Balance exists for", userWallet);
+            return { balance: 0 }; // Record hasn't been created yet?
+        }
+
+        return { balance: creditBalance.result.amount };
+    } catch (e: any) {
+        return { err: e.message ?? JSON.stringify(e) };
     }
-
-    return { balance: creditBalance.amount };
 };
 
 const getUserCreditsById = async (
@@ -55,19 +74,29 @@ const getUserCreditsById = async (
     type: string,
     take: number
 ) => {
-    return await db.credit.findMany({
-        where: { userId: userId, type },
-        orderBy: { createdAt: "desc" },
-        take: take,
-    });
+    try {
+        const result = await db.credit.findMany({
+            where: { userId: userId, type },
+            orderBy: { createdAt: "desc" },
+            take: take,
+        });
+        return { result };
+    } catch (e: any) {
+        return { err: e.message ?? JSON.stringify };
+    }
 };
 
 const getUserCredits = async (user: User, take: number) => {
-    return await db.credit.findMany({
-        where: { user },
-        orderBy: { createdAt: "desc" },
-        take: take,
-    });
+    try {
+        const result = await db.credit.findMany({
+            where: { user },
+            orderBy: { createdAt: "desc" },
+            take: take,
+        });
+        return { result };
+    } catch (e: any) {
+        return { err: e.message ?? JSON.stringify(e) };
+    }
 };
 
 export default {
