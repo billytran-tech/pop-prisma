@@ -36,6 +36,24 @@ const getUserProfileByWallet = async (wallet: string) => {
     return user ? { user } : { err: "Could not find user profile by wallet" };
 };
 
+const getUserProfileById = async (userId: string) => {
+    const userProfile = await db.userProfile.findUnique({
+        where: { userId },
+    });
+    return userProfile
+        ? { userProfile }
+        : { err: "Could not find user profile by user id" };
+};
+
+const getUserProfileByPersonalCode = async (code: string) => {
+    const userProfile = await db.userProfile.findUnique({
+        where: { personalCode: code },
+    });
+    return userProfile
+        ? { userProfile }
+        : { err: "Could not find user profile by personal code" };
+};
+
 const updateUserProfileById = async (
     profileId: string,
     newData: UserProfile
@@ -97,7 +115,9 @@ export default {
     getAffiliatesTo,
     getUserByWallet,
     getUserById,
+    getUserProfileById,
     getUserProfileByWallet,
+    getUserProfileByPersonalCode,
     setHandleForUser,
     updateUserProfileById,
     removeAffiliate,
