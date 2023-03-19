@@ -80,6 +80,9 @@ export default Arena({
             UsersController.createMyProfile
         );
 
+        app.get("/api/discord/login", AuthController.loginDiscord);
+        app.get("/api/discord/callback", AuthController.handleDiscordAuth);
+
         // Other Stuff
         // Returns the owners wallet balance in lamports
         app.get(

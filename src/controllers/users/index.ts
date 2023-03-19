@@ -90,6 +90,7 @@ const getProfileByUserName = async (req: any, res: Response) => {
 const createMyProfile = async (req: any, res: Response) => {
     const { name, discord, twitter, affiliateCode } = req.body;
     const wallet = new PublicKey(req.wallet);
+    console.log('Signup', name, discord, twitter, affiliateCode, wallet.toBase58());
     const user = await Users.getUserProfileByWallet(wallet.toBase58());
 
     if (!user) {
