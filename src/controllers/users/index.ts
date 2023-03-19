@@ -84,18 +84,19 @@ const getProfileByUserName = async (req: any, res: Response) => {
 {
     discord?: string
     twitter?: string
-    personalCode?: string
     affiliateCode?: string
 }
 **/
 const createMyProfile = async (req: any, res: Response) => {
-    const { discord, twitter, affiliateCode } = req.body;
+    const { name, discord, twitter, affiliateCode } = req.body;
     const wallet = new PublicKey(req.wallet);
     const user = await Users.getUserProfileByWallet(wallet.toBase58());
 
     if (!user) {
         return res.status(404).json("Not found the user profile");
     }
+
+    await Users.setNameForUser(wallet.toBase58(), name);
 
     const profile = await Users.updateUserProfileById(
         user?.user?.userProfile?.id,
