@@ -609,8 +609,8 @@ export class PopGame {
                 0,
                 0,
                 userHandle,
-                0,
-                walletPubkey
+                0
+                // walletPubkey
             ) // lots of arguments like is is a code smell.
         );
     }

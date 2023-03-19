@@ -19,7 +19,7 @@ const findMe = async (req: any, res: Response) => {
 
     return res.status(200).json({
         user: {
-            chatHandle: user?.user?.handle || wallet.toBase58(),
+            chatHandle: user?.user?.name || wallet.toBase58(),
             wallet: user?.user?.wallet,
         },
     });
@@ -41,17 +41,17 @@ const getMyProfile = async (req: any, res: Response) => {
 
     return res.status(200).json({
         user: {
-            chatHandle: user?.user?.handle || wallet.toBase58(),
+            chatHandle: user?.user?.name || wallet.toBase58(),
             wallet: user?.user?.wallet,
             userProfile: user?.user?.userProfile,
         },
     });
 };
 
-/// Get Query: ?userId=<id>
-const getProfileById = async (req: any, res: Response) => {
-    const { userId } = req.query;
-    const userProfile = await Users.getUserProfileById(userId);
+/// Get Query: ?wallet=<wallet>
+const getProfileByWallet = async (req: any, res: Response) => {
+    const { wallet } = req.query;
+    const userProfile = await Users.getUserProfileByWallet(wallet);
 
     if (userProfile.err) {
         return res.status(404).json({
@@ -64,10 +64,10 @@ const getProfileById = async (req: any, res: Response) => {
     });
 };
 
-/// Get Query: ?personalCode=<code>
-const getProfileByPersonalCode = async (req: any, res: Response) => {
-    const { personalCode } = req.query;
-    const userProfile = await Users.getUserProfileByPersonalCode(personalCode);
+/// Get Query: ?name=<username>
+const getProfileByUserName = async (req: any, res: Response) => {
+    const { name } = req.query;
+    const userProfile = await Users.getUserProfileByUserName(name);
 
     if (userProfile.err) {
         return res.status(404).json({
@@ -89,7 +89,7 @@ const getProfileByPersonalCode = async (req: any, res: Response) => {
 }
 **/
 const createMyProfile = async (req: any, res: Response) => {
-    const { discord, twitter, personalCode, affiliateCode } = req.body;
+    const { discord, twitter, affiliateCode } = req.body;
     const wallet = new PublicKey(req.wallet);
     const user = await Users.getUserProfileByWallet(wallet.toBase58());
 
@@ -103,7 +103,6 @@ const createMyProfile = async (req: any, res: Response) => {
             ...user?.user?.userProfile,
             discord,
             twitter,
-            personalCode,
         }
     );
 
@@ -112,7 +111,7 @@ const createMyProfile = async (req: any, res: Response) => {
     }
 
     if (affiliateCode) {
-        const invitingUserProfile = await Users.getUserProfileByPersonalCode(
+        const invitingUserProfile = await Users.getUserProfileByUserName(
             affiliateCode
         );
 
@@ -122,7 +121,7 @@ const createMyProfile = async (req: any, res: Response) => {
 
         const link = await Users.createAffiliate(
             user?.user?.id,
-            invitingUserProfile.userProfile.userId
+            invitingUserProfile.user.id
         );
 
         if (link.err) {
@@ -133,7 +132,7 @@ const createMyProfile = async (req: any, res: Response) => {
 
     return res.status(200).json({
         user: {
-            chatHandle: user?.user?.handle || wallet.toBase58(),
+            chatHandle: user?.user?.name || wallet.toBase58(),
             wallet: user?.user?.wallet,
             userProfile: profile?.profile,
             affiliateCode,
@@ -173,7 +172,7 @@ const updateMyProfile = async (req: any, res: Response) => {
 
     return res.status(200).json({
         user: {
-            chatHandle: user?.user?.handle || wallet.toBase58(),
+            chatHandle: user?.user?.name || wallet.toBase58(),
             wallet: user?.user?.wallet,
             userProfile: profile?.profile,
         },
@@ -208,7 +207,7 @@ const createUserInvitation = async (req: any, res: Response) => {
 
     return res.status(200).json({
         user: {
-            chatHandle: user?.user?.handle || wallet.toBase58(),
+            chatHandle: user?.user?.name || wallet.toBase58(),
             wallet: user?.user?.wallet,
             userProfile: user?.user?.userProfile,
             newAffiliateLink: link.link,
@@ -284,8 +283,8 @@ export default {
     createMyProfile,
     findMe,
     getMyProfile,
-    getProfileById,
-    getProfileByPersonalCode,
+    getProfileByWallet,
+    getProfileByUserName,
     getUserInvitesFrom,
     getUserInvitesTo,
     updateMyProfile,

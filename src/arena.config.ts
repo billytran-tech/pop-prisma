@@ -103,11 +103,8 @@ export default Arena({
             authenticateToken,
             UsersController.getMyProfile
         );
-        app.get("/api/profileById", UsersController.getProfileById);
-        app.get(
-            "/api/profileByPersonalCode",
-            UsersController.getProfileByPersonalCode
-        );
+        app.get("/api/profileByWallet", UsersController.getProfileByWallet);
+        app.get("/api/profileByUserName", UsersController.getProfileByUserName);
         app.put(
             "/api/myProfile",
             authenticateToken,

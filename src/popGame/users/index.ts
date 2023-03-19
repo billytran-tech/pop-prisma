@@ -1,14 +1,18 @@
 import { UserProfile } from "@prisma/client";
 import db from "../db";
 
-const setHandleForUser = async (wallet: string, handle: string) => {
+const setNameForUser = async (wallet: string, name: string) => {
     try {
         const updatedUser = await db.user.update({
             where: { wallet: wallet },
-            data: { handle },
+            data: { name },
         });
 
-        return { userWallet: wallet, handle: updatedUser.handle };
+        return {
+            userWallet: wallet,
+            handle: updatedUser.name,
+            userId: updatedUser.id,
+        };
     } catch (e: any) {
         return { err: "Could not change handle for user", details: e.message };
     }
@@ -28,6 +32,14 @@ const getUserById = async (userId: string) => {
     return user ? { user } : { err: "Could not find user by id" };
 };
 
+const getUserProfileByUserName = async (name: string) => {
+    const user = await db.user.findUnique({
+        where: { name },
+        include: { userProfile: true },
+    });
+    return user ? { user } : { err: "Could not find user by id" };
+};
+
 const getUserProfileByWallet = async (wallet: string) => {
     const user = await db.user.findUnique({
         where: { wallet: wallet },
@@ -43,15 +55,6 @@ const getUserProfileById = async (userId: string) => {
     return userProfile
         ? { userProfile }
         : { err: "Could not find user profile by user id" };
-};
-
-const getUserProfileByPersonalCode = async (code: string) => {
-    const userProfile = await db.userProfile.findUnique({
-        where: { personalCode: code },
-    });
-    return userProfile
-        ? { userProfile }
-        : { err: "Could not find user profile by personal code" };
 };
 
 const updateUserProfileById = async (
@@ -115,10 +118,10 @@ export default {
     getAffiliatesTo,
     getUserByWallet,
     getUserById,
+    getUserProfileByUserName,
     getUserProfileById,
     getUserProfileByWallet,
-    getUserProfileByPersonalCode,
-    setHandleForUser,
+    setNameForUser,
     updateUserProfileById,
     removeAffiliate,
 };

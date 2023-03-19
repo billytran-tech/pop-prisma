@@ -122,7 +122,7 @@ export class PopGameRoom extends Room<PopGameState> {
 
         const pubKey = options.decodedJwt.publicKey;
         const userRecord = await Users.getUserByWallet(pubKey);
-        const userHandle = userRecord?.user?.handle || pubKey;
+        const userHandle = userRecord?.user?.name || pubKey;
 
         this.popGame.addPlayer(client.sessionId, userHandle, pubKey);
     }

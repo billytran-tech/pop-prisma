@@ -35,7 +35,7 @@ export class PopChatRoom extends Room {
             let chatHandle;
             if (result.user) {
                 chatHandle =
-                    result.user.handle || decodedJwt.publicKey.slice(0, 5); // Maybe should use db record
+                    result.user.name || decodedJwt.publicKey.slice(0, 5); // Maybe should use db record
             } else {
                 chatHandle = decodedJwt.publicKey.slice(0, 5);
             }
@@ -67,7 +67,7 @@ export class PopChatRoom extends Room {
 
             // If it Checks out
             const newHandle = setHandleMsg.newHandle;
-            const result = await Users.setHandleForUser(userPubKey, newHandle);
+            const result = await Users.setNameForUser(userPubKey, newHandle);
 
             this.updateUserHandleinHistory(userPubKey, newHandle);
 
