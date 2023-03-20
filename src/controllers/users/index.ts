@@ -2,6 +2,7 @@ import { PublicKey } from "@solana/web3.js";
 import { Response } from "express";
 
 import Users from "../../popGame/users";
+import AuthService from "../../popGame/auth";
 
 const findMe = async (req: any, res: Response) => {
     const wallet = new PublicKey(req.wallet);
@@ -88,12 +89,20 @@ const getProfileByUserName = async (req: any, res: Response) => {
 }
 **/
 const createMyProfile = async (req: any, res: Response) => {
-    const { name, discord, twitter, affiliateCode } = req.body;
+    let { name, discord, twitter, affiliateCode } = req.body;
     const wallet = new PublicKey(req.wallet);
+    console.log('Signup', name, discord, twitter, affiliateCode, wallet.toBase58());
     const user = await Users.getUserProfileByWallet(wallet.toBase58());
 
     if (!user) {
         return res.status(404).json("Not found the user profile");
+    }
+
+    if (discord) {
+        const discordRes = await AuthService.getDiscordInfoByToken(discord);
+        if (!discordRes.err) {
+            discord = discordRes.userName;
+        }
     }
 
     await Users.setNameForUser(wallet.toBase58(), name);
