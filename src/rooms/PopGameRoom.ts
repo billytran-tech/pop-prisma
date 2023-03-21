@@ -154,4 +154,8 @@ export class PopGameRoom extends Room<PopGameState> {
     broadCastGameWinner(winnerWallet: string, newBalance: number) {
         this.broadcast("game-winner", { winnerWallet, newBalance });
     }
+
+    updateAffiliateWinner(wallet: string) {
+        this.broadcast("winner-affiliate", { wallet });
+    }
 }
