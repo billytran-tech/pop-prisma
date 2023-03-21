@@ -253,7 +253,7 @@ const removeUserInvitation = async (req: any, res: Response) => {
  * }
  * **/
 const getUserInvitesFrom = async (req: any, res: Response) => {
-    const wallet = new PublicKey(req.body.wallet);
+    const wallet = new PublicKey(req.query.wallet);
     const user = await Users.getUserProfileByWallet(wallet.toBase58());
     if (!user) {
         return res.status(404).json("Not found the user wallet");
@@ -270,7 +270,7 @@ const getUserInvitesFrom = async (req: any, res: Response) => {
  * }
  * **/
 const getUserInvitesTo = async (req: any, res: Response) => {
-    const wallet = new PublicKey(req.body.wallet);
+    const wallet = new PublicKey(req.query.wallet);
     const user = await Users.getUserProfileByWallet(wallet.toBase58());
     if (!user) {
         return res.status(404).json("Not found the user wallet");
