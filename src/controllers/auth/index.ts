@@ -31,18 +31,12 @@ const doLogin = async (req: Request, resp: Response) => {
 
         userRecord = await db.user.create({
             data: {
-                name: publicKey.toBase58(),
                 wallet: publicKey.toBase58(),
                 balance: {
                     create: {
                         amount: 0,
                         type: "solana",
                         updatedAt: new Date(),
-                    },
-                },
-                userProfile: {
-                    create: {
-                        createdAt: new Date(),
                     },
                 },
             },
