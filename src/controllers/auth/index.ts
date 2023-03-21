@@ -1,61 +1,58 @@
-import { Request, Response } from "express";
-import nacl from "tweetnacl";
 import { PublicKey } from "@solana/web3.js";
 import bs58 from "bs58";
+import { Request, Response } from "express";
 import jwt from "jsonwebtoken";
-import db from "../../popGame/db";
+import nacl from "tweetnacl";
 import logger from "loglevel";
+
+import Users from "../../database/users";
 
 // TODO: Add salt at some point
 const message = "pop!012345678901234567890123456789";
 
 const doLogin = async (req: Request, resp: Response) => {
-    const publicKey = new PublicKey(req.body.publicKey);
-    const signature = req.body.signature;
+    let { publicKey, signature } = req.body;
 
-    const verified = nacl.sign.detached.verify(
-        new TextEncoder().encode(message),
-        bs58.decode(signature),
-        publicKey.toBytes()
-    );
+    if (!publicKey || !signature)
+        return resp
+            .status(403)
+            .json({ err: "Publickey or signature is not exit" });
 
-    let userRecord = await db.user.findFirst({
-        where: { wallet: publicKey.toBase58() },
-    });
+    try {
+        publicKey = new PublicKey(publicKey);
 
-    if (!userRecord) {
-        logger.info(
-            `User ${publicKey.toBase58()} does not have a record yet. Creating`
+        const verified = nacl.sign.detached.verify(
+            new TextEncoder().encode(message),
+            bs58.decode(signature),
+            publicKey.toBytes()
         );
 
-        userRecord = await db.user.create({
-            data: {
-                wallet: publicKey.toBase58(),
-                balance: {
-                    create: {
-                        amount: 0,
-                        type: "solana",
-                        updatedAt: new Date(),
-                    },
-                },
-                userProfile: {
-                    create: {
-                        createdAt: new Date(),
-                    },
-                },
-            },
-        });
-    }
+        const userRecord = await Users.findUserRecordWithoutBalance(
+            publicKey.toBase58()
+        );
 
-    const accessToken = jwt.sign(
-        { publicKey: publicKey.toBase58() },
-        process.env.SECRET
-    );
+        if (userRecord.err) throw userRecord.err;
+        if (!userRecord.result) {
+            logger.info(
+                `User ${publicKey.toBase58()} does not have a record yet. Creating`
+            );
 
-    if (verified) {
-        return resp.status(200).json({ accessToken });
-    } else {
-        return resp.status(400).json({ err: "Could not login" });
+            await Users.createUserReacord(publicKey.toBase58());
+        }
+
+        const accessToken = jwt.sign(
+            { publicKey: publicKey.toBase58() },
+            process.env.SECRET
+        );
+
+        if (verified) {
+            return resp.status(200).json({ accessToken });
+        } else {
+            return resp.status(400).json({ err: "Could not login" });
+        }
+    } catch (e: any) {
+        logger.error(e.message ?? JSON.stringify(e));
+        return resp.status(500).json({ err: e.message ?? JSON.stringify(e) });
     }
 };
 

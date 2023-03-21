@@ -1,8 +1,9 @@
+import Gameplays from "../../database/gameplays";
+
 // Most Balloons Popped
 // -Most SOL Bet
 // -Longest Win Streak
 // -Most Balloons Purchased
-import db from "../db";
 
 const leaderCount = 10; // Total to take for the leader boards
 
@@ -12,14 +13,7 @@ const getMostBalloonsPopped = () => {};
 
 // Returns users with the most balloons purchased
 const mostBalloonsPurchased = async () => {
-    const mostBalloons = await db.gamePlay.groupBy({
-        by: ["userId"],
-        _sum: { balloonsBought: true },
-        orderBy: {
-            _sum: { balloonsBought: "desc" },
-        },
-        take: leaderCount,
-    });
+    const mostBalloons = await Gameplays.getMostBalloonsPurchased(leaderCount);
 
     return mostBalloons;
 };
