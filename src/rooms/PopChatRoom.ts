@@ -67,7 +67,7 @@ export class PopChatRoom extends Room {
 
             // If it Checks out
             const newHandle = setHandleMsg.newHandle;
-            const result = await Users.setNameForUser(userPubKey, newHandle);
+            const result = await Users.updateUserName(userPubKey, newHandle);
 
             this.updateUserHandleinHistory(userPubKey, newHandle);
 

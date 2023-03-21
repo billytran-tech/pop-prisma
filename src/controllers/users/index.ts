@@ -91,8 +91,7 @@ const getProfileByUserName = async (req: any, res: Response) => {
 const createMyProfile = async (req: any, res: Response) => {
     let { name, discord, twitter, affiliateCode } = req.body;
     const wallet = new PublicKey(req.wallet);
-    console.log('Signup', name, discord, twitter, affiliateCode, wallet.toBase58());
-    const user = await Users.getUserProfileByWallet(wallet.toBase58());
+    const user = await Users.getUserByWallet(wallet.toBase58());console.log('user', user)
 
     if (!user) {
         return res.status(404).json("Not found the user profile");
@@ -105,16 +104,12 @@ const createMyProfile = async (req: any, res: Response) => {
         }
     }
 
-    await Users.setNameForUser(wallet.toBase58(), name);
-
-    const profile = await Users.updateUserProfileById(
-        user?.user?.userProfile?.id,
-        {
-            ...user?.user?.userProfile,
-            discord,
-            twitter,
-        }
-    );
+    const profile = await Users.createUserProfile({
+        userId: user?.user?.id,
+        name,
+        discord,
+        twitter,
+    });
 
     if (profile.err) {
         return res.status(500).json(profile.err);
@@ -123,7 +118,7 @@ const createMyProfile = async (req: any, res: Response) => {
     if (affiliateCode) {
         const invitingUserProfile = await Users.getUserProfileByUserName(
             affiliateCode
-        );
+        );console.log('invitingUserProfile',invitingUserProfile)
 
         if (invitingUserProfile.err) {
             return res.status(500).json(invitingUserProfile.err);
@@ -131,7 +126,7 @@ const createMyProfile = async (req: any, res: Response) => {
 
         const link = await Users.createAffiliate(
             user?.user?.id,
-            invitingUserProfile.user.id
+            invitingUserProfile.profile.userId
         );
 
         if (link.err) {
@@ -162,7 +157,7 @@ const createMyProfile = async (req: any, res: Response) => {
 }
 **/
 const updateMyProfile = async (req: any, res: Response) => {
-    const newProfile = req.body;
+    const { name } = req.body;
     const wallet = new PublicKey(req.wallet);
     const user = await Users.getUserProfileByWallet(wallet.toBase58());
 
@@ -173,10 +168,8 @@ const updateMyProfile = async (req: any, res: Response) => {
     const profile = await Users.updateUserProfileById(
         user?.user?.userProfile?.id,
         {
-            ...newProfile,
-            rakePaid: BigInt(newProfile.rakePaid),
-            totalSolWagered: BigInt(newProfile.totalSolWagered),
-            totalSolWon: BigInt(newProfile.totalSolWon),
+            ...user?.user?.userProfile,
+            name,
         }
     );
 

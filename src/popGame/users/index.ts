@@ -1,11 +1,15 @@
 import { UserProfile } from "@prisma/client";
 import db from "../db";
 
-const setNameForUser = async (wallet: string, name: string) => {
+const updateUserName = async (wallet: string, name: string) => {
     try {
         const updatedUser = await db.user.update({
             where: { wallet: wallet },
-            data: { name },
+            data: {
+                userProfile: {
+                    name,
+                },
+            },
         });
 
         return {
@@ -33,11 +37,12 @@ const getUserById = async (userId: string) => {
 };
 
 const getUserProfileByUserName = async (name: string) => {
-    const user = await db.user.findUnique({
+    const profile = await db.userProfile.findUnique({
         where: { name },
-        include: { userProfile: true },
     });
-    return user ? { user } : { err: "Could not find user by id" };
+    return profile
+        ? { profile }
+        : { err: "Could not find user profile by name" };
 };
 
 const getUserProfileByWallet = async (wallet: string) => {
@@ -55,6 +60,15 @@ const getUserProfileById = async (userId: string) => {
     return userProfile
         ? { userProfile }
         : { err: "Could not find user profile by user id" };
+};
+
+const createUserProfile = async (
+    newData: UserProfile
+) => {
+    const profile = await db.userProfile.create({
+        data: newData,
+    });
+    return profile ? { profile } : { err: "Could not create user profile" };
 };
 
 const updateUserProfileById = async (
@@ -121,7 +135,8 @@ export default {
     getUserProfileByUserName,
     getUserProfileById,
     getUserProfileByWallet,
-    setNameForUser,
+    createUserProfile,
+    updateUserName,
     updateUserProfileById,
     removeAffiliate,
 };
