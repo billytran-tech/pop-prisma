@@ -1,5 +1,10 @@
+import { MapSchema } from "@colyseus/schema";
+import { Keypair, LAMPORTS_PER_SOL } from "@solana/web3.js";
 import Matter, { Bodies } from "matter-js";
+import { random } from "lodash";
+import logger from "loglevel";
 import _ from "lodash";
+
 import {
     BalloonState,
     PopGameState,
@@ -9,18 +14,16 @@ import {
 } from "./popGameState";
 import DartManager from "./dartManager";
 import { PopBalloon, PopPlayer, StartingBalloonColors } from "./popPlayer";
-import { MapSchema } from "@colyseus/schema";
 import Credits from "../popGame/credits";
-import { Keypair, LAMPORTS_PER_SOL } from "@solana/web3.js";
 import db from "../popGame/db";
+import Users from "../popGame/users";
 import { PopGameRoom } from "../rooms/PopGameRoom";
-import logger from "loglevel";
-import { random } from "lodash";
 
 // TODO: Put all of these into some gameconfig record/object
 const BALLOON_SPEED = 3;
 const MAX_PLAYER_BALLOON_COUNT = 20;
 const HOUSE_CUT = 0.05;
+const AFFILIATE_RAKE = 0.1;
 const MAX_INACTIVE_ROUNDS_FOR_PLAYER = 2; // The maximum number of rounds a user can sit out, without getting kicked from the game
 
 // TODO: Refactor this mess
@@ -424,6 +427,28 @@ export class PopGame {
                         Number(result.balance)
                     );
                 });
+
+                // Send rake amount of house cnt to affliliate user
+                Users.getAffiliateUserByWallet(winningPlayer).then((result) => {
+                    if (result.err) {
+                    } else {
+                        const affiliatePlayer = result.affiliatedUser.wallet;
+                        const affiliateCut = Math.floor(
+                            houseCut * AFFILIATE_RAKE
+                        );
+                        Credits.credit(
+                            affiliatePlayer,
+                            affiliateCut,
+                            "winnings",
+                            gameRecordId
+                        ).then(() => {
+                            logger.debug(
+                                `Crediting affiliate player of winner: ${affiliateCut}`
+                            );
+                            this.popRoom.updateAffiliateWinner(affiliatePlayer);
+                        });
+                    }
+                });
             });
 
         // Mark that this game has tried to pay the player
@@ -609,8 +634,8 @@ export class PopGame {
                 0,
                 0,
                 userHandle,
-                0,
-                walletPubkey
+                0
+                // walletPubkey
             ) // lots of arguments like is is a code smell.
         );
     }

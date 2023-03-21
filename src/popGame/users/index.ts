@@ -1,14 +1,22 @@
 import { UserProfile } from "@prisma/client";
 import db from "../db";
 
-const setHandleForUser = async (wallet: string, handle: string) => {
+const updateUserName = async (wallet: string, name: string) => {
     try {
         const updatedUser = await db.user.update({
             where: { wallet: wallet },
-            data: { handle },
+            data: {
+                userProfile: {
+                    name,
+                },
+            },
         });
 
-        return { userWallet: wallet, handle: updatedUser.handle };
+        return {
+            userWallet: wallet,
+            handle: updatedUser.name,
+            userId: updatedUser.id,
+        };
     } catch (e: any) {
         return { err: "Could not change handle for user", details: e.message };
     }
@@ -28,12 +36,37 @@ const getUserById = async (userId: string) => {
     return user ? { user } : { err: "Could not find user by id" };
 };
 
+const getUserProfileByUserName = async (name: string) => {
+    const profile = await db.userProfile.findUnique({
+        where: { name },
+    });
+    return profile
+        ? { profile }
+        : { err: "Could not find user profile by name" };
+};
+
 const getUserProfileByWallet = async (wallet: string) => {
     const user = await db.user.findUnique({
         where: { wallet: wallet },
         include: { userProfile: true },
     });
     return user ? { user } : { err: "Could not find user profile by wallet" };
+};
+
+const getUserProfileById = async (userId: string) => {
+    const userProfile = await db.userProfile.findUnique({
+        where: { userId },
+    });
+    return userProfile
+        ? { userProfile }
+        : { err: "Could not find user profile by user id" };
+};
+
+const createUserProfile = async (newData: UserProfile) => {
+    const profile = await db.userProfile.create({
+        data: newData,
+    });
+    return profile ? { profile } : { err: "Could not create user profile" };
 };
 
 const updateUserProfileById = async (
@@ -83,6 +116,24 @@ const getAffiliatesFrom = async (userId: string) => {
     return inviteRecords ?? [];
 };
 
+const getAffiliateUserByWallet = async (wallet: string) => {
+    const user = await db.user.findUnique({
+        where: { wallet: wallet },
+        include: { userProfile: true, Affiliating: true },
+    });
+    if (!user) return { err: "Could not find user profile by wallet" };
+
+    if (!user.Affiliating.length) return { err: "No affiliated user" };
+
+    const affiliatedUser = await db.user.findUnique({
+        where: { id: user.Affiliating[0].invitedUserId },
+    });
+
+    return affiliatedUser
+        ? { affiliatedUser }
+        : { err: "Not found affiliate user from id" };
+};
+
 const getAffiliatesTo = async (userId: string) => {
     const inviteRecords = await db.affiliateLink.findMany({
         where: { invitedUserId: userId },
@@ -95,10 +146,14 @@ export default {
     createAffiliate,
     getAffiliatesFrom,
     getAffiliatesTo,
+    getAffiliateUserByWallet,
     getUserByWallet,
     getUserById,
+    getUserProfileByUserName,
+    getUserProfileById,
     getUserProfileByWallet,
-    setHandleForUser,
+    createUserProfile,
+    updateUserName,
     updateUserProfileById,
     removeAffiliate,
 };

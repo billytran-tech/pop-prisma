@@ -72,7 +72,16 @@ export default Arena({
     initializeExpress: (app) => {
         app.use(cors({ origin: "*" }));
 
+        /// Signin or Create empty user by wallet address to get authToken
         app.post("/api/doLogin", AuthController.doLogin);
+        app.post(
+            "/api/signUp",
+            authenticateToken,
+            UsersController.createMyProfile
+        );
+
+        app.get("/api/discord/login", AuthController.loginDiscord);
+        app.get("/api/discord/callback", AuthController.handleDiscordAuth);
 
         // Other Stuff
         // Returns the owners wallet balance in lamports
@@ -97,6 +106,8 @@ export default Arena({
             authenticateToken,
             UsersController.getMyProfile
         );
+        app.get("/api/profileByWallet", UsersController.getProfileByWallet);
+        app.get("/api/profileByUserName", UsersController.getProfileByUserName);
         app.put(
             "/api/myProfile",
             authenticateToken,

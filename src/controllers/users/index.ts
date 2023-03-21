@@ -2,10 +2,11 @@ import { PublicKey } from "@solana/web3.js";
 import { Response } from "express";
 
 import Users from "../../popGame/users";
+import AuthService from "../../popGame/auth";
 
 const findMe = async (req: any, res: Response) => {
     const wallet = new PublicKey(req.wallet);
-    const user = await Users.getUserByWallet(wallet.toBase58());
+    const user = await Users.getUserProfileByWallet(wallet.toBase58());
 
     // Hopefully fix user bit
     if (!user) {
@@ -19,7 +20,7 @@ const findMe = async (req: any, res: Response) => {
 
     return res.status(200).json({
         user: {
-            chatHandle: user?.user?.handle || wallet.toBase58(),
+            chatHandle: user?.user?.userProfile.name || wallet.toBase58(),
             wallet: user?.user?.wallet,
         },
     });
@@ -41,13 +42,108 @@ const getMyProfile = async (req: any, res: Response) => {
 
     return res.status(200).json({
         user: {
-            chatHandle: user?.user?.handle || wallet.toBase58(),
+            chatHandle: user?.user?.name || wallet.toBase58(),
             wallet: user?.user?.wallet,
             userProfile: user?.user?.userProfile,
         },
     });
 };
 
+/// Get Query: ?wallet=<wallet>
+const getProfileByWallet = async (req: any, res: Response) => {
+    const { wallet } = req.query;
+    const userProfile = await Users.getUserProfileByWallet(wallet);
+
+    if (userProfile.err) {
+        return res.status(404).json({
+            err: userProfile.err,
+        });
+    }
+
+    return res.status(200).json({
+        userProfile,
+    });
+};
+
+/// Get Query: ?name=<username>
+const getProfileByUserName = async (req: any, res: Response) => {
+    const { name } = req.query;
+    const userProfile = await Users.getUserProfileByUserName(name);
+
+    if (userProfile.err) {
+        return res.status(404).json({
+            err: userProfile.err,
+        });
+    }
+
+    return res.status(200).json({
+        userProfile,
+    });
+};
+
+/** Sample body input
+{
+    discord?: string
+    twitter?: string
+    affiliateCode?: string
+}
+**/
+const createMyProfile = async (req: any, res: Response) => {
+    let { name, discord, twitter, affiliateCode } = req.body;
+    const wallet = new PublicKey(req.wallet);
+    const user = await Users.getUserByWallet(wallet.toBase58());
+
+    if (!user) {
+        return res.status(404).json("Not found the user profile");
+    }
+
+    if (discord) {
+        const discordRes = await AuthService.getDiscordInfoByToken(discord);
+        if (!discordRes.err) {
+            discord = discordRes.userName;
+        }
+    }
+
+    const profile = await Users.createUserProfile({
+        userId: user?.user?.id,
+        name,
+        discord,
+        twitter,
+    });
+
+    if (profile.err) {
+        return res.status(500).json(profile.err);
+    }
+
+    if (affiliateCode) {
+        const invitingUserProfile = await Users.getUserProfileByUserName(
+            affiliateCode
+        );
+
+        if (invitingUserProfile.err) {
+            return res.status(500).json(invitingUserProfile.err);
+        }
+
+        const link = await Users.createAffiliate(
+            user?.user?.id,
+            invitingUserProfile.profile.userId
+        );
+
+        if (link.err) {
+            res.status(500).json(link.err);
+            return;
+        }
+    }
+
+    return res.status(200).json({
+        user: {
+            chatHandle: user?.user?.name || wallet.toBase58(),
+            wallet: user?.user?.wallet,
+            userProfile: profile?.profile,
+            affiliateCode,
+        },
+    });
+};
 /// TODO: currently made only one endpoints which can update all fields
 /// may need to divide into separatly
 /** Sample body input
@@ -61,11 +157,10 @@ const getMyProfile = async (req: any, res: Response) => {
 }
 **/
 const updateMyProfile = async (req: any, res: Response) => {
-    const newProfile = req.body;
+    const { name } = req.body;
     const wallet = new PublicKey(req.wallet);
     const user = await Users.getUserProfileByWallet(wallet.toBase58());
 
-    // Hopefully fix user bit
     if (!user) {
         return res.status(404).json("Not found the user profile");
     }
@@ -73,16 +168,14 @@ const updateMyProfile = async (req: any, res: Response) => {
     const profile = await Users.updateUserProfileById(
         user?.user?.userProfile?.id,
         {
-            ...newProfile,
-            rakePaid: BigInt(newProfile.rakePaid),
-            totalSolWagered: BigInt(newProfile.totalSolWagered),
-            totalSolWon: BigInt(newProfile.totalSolWon),
+            ...user?.user?.userProfile,
+            name,
         }
     );
 
     return res.status(200).json({
         user: {
-            chatHandle: user?.user?.handle || wallet.toBase58(),
+            chatHandle: user?.user?.name || wallet.toBase58(),
             wallet: user?.user?.wallet,
             userProfile: profile?.profile,
         },
@@ -117,7 +210,7 @@ const createUserInvitation = async (req: any, res: Response) => {
 
     return res.status(200).json({
         user: {
-            chatHandle: user?.user?.handle || wallet.toBase58(),
+            chatHandle: user?.user?.name || wallet.toBase58(),
             wallet: user?.user?.wallet,
             userProfile: user?.user?.userProfile,
             newAffiliateLink: link.link,
@@ -160,7 +253,7 @@ const removeUserInvitation = async (req: any, res: Response) => {
  * }
  * **/
 const getUserInvitesFrom = async (req: any, res: Response) => {
-    const wallet = new PublicKey(req.body.wallet);
+    const wallet = new PublicKey(req.query.wallet);
     const user = await Users.getUserProfileByWallet(wallet.toBase58());
     if (!user) {
         return res.status(404).json("Not found the user wallet");
@@ -177,7 +270,7 @@ const getUserInvitesFrom = async (req: any, res: Response) => {
  * }
  * **/
 const getUserInvitesTo = async (req: any, res: Response) => {
-    const wallet = new PublicKey(req.body.wallet);
+    const wallet = new PublicKey(req.query.wallet);
     const user = await Users.getUserProfileByWallet(wallet.toBase58());
     if (!user) {
         return res.status(404).json("Not found the user wallet");
@@ -190,8 +283,11 @@ const getUserInvitesTo = async (req: any, res: Response) => {
 
 export default {
     createUserInvitation,
+    createMyProfile,
     findMe,
     getMyProfile,
+    getProfileByWallet,
+    getProfileByUserName,
     getUserInvitesFrom,
     getUserInvitesTo,
     updateMyProfile,
