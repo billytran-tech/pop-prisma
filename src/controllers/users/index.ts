@@ -6,7 +6,7 @@ import AuthService from "../../popGame/auth";
 
 const findMe = async (req: any, res: Response) => {
     const wallet = new PublicKey(req.wallet);
-    const user = await Users.getUserByWallet(wallet.toBase58());
+    const user = await Users.getUserProfileByWallet(wallet.toBase58());
 
     // Hopefully fix user bit
     if (!user) {
@@ -20,7 +20,7 @@ const findMe = async (req: any, res: Response) => {
 
     return res.status(200).json({
         user: {
-            chatHandle: user?.user?.name || wallet.toBase58(),
+            chatHandle: user?.user?.userProfile.name || wallet.toBase58(),
             wallet: user?.user?.wallet,
         },
     });
@@ -91,7 +91,7 @@ const getProfileByUserName = async (req: any, res: Response) => {
 const createMyProfile = async (req: any, res: Response) => {
     let { name, discord, twitter, affiliateCode } = req.body;
     const wallet = new PublicKey(req.wallet);
-    const user = await Users.getUserByWallet(wallet.toBase58());console.log('user', user)
+    const user = await Users.getUserByWallet(wallet.toBase58());
 
     if (!user) {
         return res.status(404).json("Not found the user profile");
@@ -118,7 +118,7 @@ const createMyProfile = async (req: any, res: Response) => {
     if (affiliateCode) {
         const invitingUserProfile = await Users.getUserProfileByUserName(
             affiliateCode
-        );console.log('invitingUserProfile',invitingUserProfile)
+        );
 
         if (invitingUserProfile.err) {
             return res.status(500).json(invitingUserProfile.err);
