@@ -1,9 +1,5 @@
-import { MapSchema } from "@colyseus/schema";
-import { Keypair, LAMPORTS_PER_SOL } from "@solana/web3.js";
-import _, { random } from "lodash";
-import logger from "loglevel";
 import Matter, { Bodies } from "matter-js";
-
+import _ from "lodash";
 import {
     BalloonState,
     PopGameState,
@@ -13,13 +9,13 @@ import {
 } from "./popGameState";
 import DartManager from "./dartManager";
 import { PopBalloon, PopPlayer, StartingBalloonColors } from "./popPlayer";
-import CreditsService from "../popGame/credits";
-
-import Credits from "../database/credits";
-import Debits from "../database/debits";
-import Games from "../database/games";
-
+import { MapSchema } from "@colyseus/schema";
+import Credits from "../popGame/credits";
+import { Keypair, LAMPORTS_PER_SOL } from "@solana/web3.js";
+import db from "../popGame/db";
 import { PopGameRoom } from "../rooms/PopGameRoom";
+import logger from "loglevel";
+import { random } from "lodash";
 
 // TODO: Put all of these into some gameconfig record/object
 const BALLOON_SPEED = 3;
@@ -282,7 +278,7 @@ export class PopGame {
             if (!this.creatingGameRecord && !this.gameRecordId) {
                 this.creatingGameRecord = true;
 
-                Games.createEmptyGame().then((gameRecord) => {
+                db.game.create({ data: {} }).then((gameRecord) => {
                     this.gameRecordId = gameRecord.id;
                     this.creatingGameRecord = false;
                 });
@@ -402,28 +398,33 @@ export class PopGame {
             `Paying winning player ${winningPlayer} for game ${gameRecordId}`
         );
 
-        Debits.getSumAmountByGameId(this.gameRecordId).then((aggregate) => {
-            // TODO: Research the dangers of casting these number
-            const houseCut = Math.floor(
-                Number(aggregate._sum.amount) * HOUSE_CUT
-            );
-
-            const winnerCut = Number(aggregate._sum.amount) - houseCut;
-
-            CreditsService.credit(
-                winningPlayer,
-                winnerCut,
-                "winnings",
-                gameRecordId
-            ).then((result) => {
-                logger.debug(`Crediting user: ${winningPlayer}`);
-
-                this.popRoom.broadCastGameWinner(
-                    winningPlayer,
-                    Number(result.balance)
+        db.debit
+            .aggregate({
+                _sum: { amount: true },
+                where: { gameId: this.gameRecordId },
+            })
+            .then((aggregate) => {
+                // TODO: Research the dangers of casting these number
+                const houseCut = Math.floor(
+                    Number(aggregate._sum.amount) * HOUSE_CUT
                 );
+
+                const winnerCut = Number(aggregate._sum.amount) - houseCut;
+
+                Credits.credit(
+                    winningPlayer,
+                    winnerCut,
+                    "winnings",
+                    gameRecordId
+                ).then((result) => {
+                    logger.debug(`Crediting user: ${winningPlayer}`);
+
+                    this.popRoom.broadCastGameWinner(
+                        winningPlayer,
+                        Number(result.balance)
+                    );
+                });
             });
-        });
 
         // Mark that this game has tried to pay the player
         this.playerAlreadyPaid = true;
@@ -602,7 +603,15 @@ export class PopGame {
         // TODO: Refactor how the popplayer record gets created
         this.state.players.set(
             sessionId,
-            new PopPlayer(sessionId, colorAssignment, 0, 0, userHandle, 0) // lots of arguments like is is a code smell.
+            new PopPlayer(
+                sessionId,
+                colorAssignment,
+                0,
+                0,
+                userHandle,
+                0,
+                walletPubkey
+            ) // lots of arguments like is is a code smell.
         );
     }
 
@@ -673,7 +682,7 @@ export class PopGame {
     // Attempts to buy balloons for the user
     async buyBalloons(userWallet, sessionId, numberOfBalloons, gameId) {
         const player = this.state.players[sessionId];
-        const playerBalance = await Credits.getUserBalance(userWallet);
+        const playerBalance = await Credits.getBalance(userWallet);
 
         if (
             player.startingBalloons + numberOfBalloons >
@@ -692,7 +701,7 @@ export class PopGame {
             };
         }
 
-        const debitResult = await CreditsService.debit(
+        const debitResult = await Credits.debit(
             userWallet,
             balloonCost,
             gameId

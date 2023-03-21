@@ -1,10 +1,9 @@
 import { PublicKey } from "@solana/web3.js";
-import { Request, Response } from "express";
+import { Response } from "express";
 
-import { APIRequest } from "../../types";
-import Users from "../../database/users";
+import Users from "../../popGame/users";
 
-const findMe = async (req: APIRequest, res: Response) => {
+const findMe = async (req: any, res: Response) => {
     const wallet = new PublicKey(req.wallet);
     const user = await Users.getUserByWallet(wallet.toBase58());
 
@@ -26,7 +25,7 @@ const findMe = async (req: APIRequest, res: Response) => {
     });
 };
 
-const getMyProfile = async (req: APIRequest, res: Response) => {
+const getMyProfile = async (req: any, res: Response) => {
     const wallet = new PublicKey(req.wallet);
     const user = await Users.getUserProfileByWallet(wallet.toBase58());
 
@@ -61,7 +60,7 @@ const getMyProfile = async (req: APIRequest, res: Response) => {
     "totalSolWon": "130000000"  //--> the sol values should be bigint
 }
 **/
-const updateMyProfile = async (req: APIRequest, res: Response) => {
+const updateMyProfile = async (req: any, res: Response) => {
     const newProfile = req.body;
     const wallet = new PublicKey(req.wallet);
     const user = await Users.getUserProfileByWallet(wallet.toBase58());
@@ -95,7 +94,7 @@ const updateMyProfile = async (req: APIRequest, res: Response) => {
  *  "inviteTo": <userId>
  * }
  * **/
-const createUserInvitation = async (req: APIRequest, res: Response) => {
+const createUserInvitation = async (req: any, res: Response) => {
     const inviteUserId = req.body.inviteTo;
 
     const wallet = new PublicKey(req.wallet);
@@ -131,7 +130,7 @@ const createUserInvitation = async (req: APIRequest, res: Response) => {
  *  "inviteTo": <userId>
  * }
  * **/
-const removeUserInvitation = async (req: APIRequest, res: Response) => {
+const removeUserInvitation = async (req: any, res: Response) => {
     const inviteUserId = req.body.inviteTo;
 
     const wallet = new PublicKey(req.wallet);
@@ -160,7 +159,7 @@ const removeUserInvitation = async (req: APIRequest, res: Response) => {
  *  "wallet": <wallet address>
  * }
  * **/
-const getUserInvitesFrom = async (req: Request, res: Response) => {
+const getUserInvitesFrom = async (req: any, res: Response) => {
     const wallet = new PublicKey(req.body.wallet);
     const user = await Users.getUserProfileByWallet(wallet.toBase58());
     if (!user) {
@@ -177,7 +176,7 @@ const getUserInvitesFrom = async (req: Request, res: Response) => {
  *  "wallet": <wallet address>
  * }
  * **/
-const getUserInvitesTo = async (req: Request, res: Response) => {
+const getUserInvitesTo = async (req: any, res: Response) => {
     const wallet = new PublicKey(req.body.wallet);
     const user = await Users.getUserProfileByWallet(wallet.toBase58());
     if (!user) {

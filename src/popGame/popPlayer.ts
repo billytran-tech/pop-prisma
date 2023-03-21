@@ -1,5 +1,4 @@
 import { Schema, type, MapSchema } from "@colyseus/schema";
-
 import { BalloonState } from "./popGameState";
 
 export const StartingBalloonColors = [

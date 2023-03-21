@@ -1,12 +1,10 @@
 import { Room, Client } from "colyseus";
-import jwt, { JwtPayload } from "jsonwebtoken";
-import logger from "loglevel";
-
 import { PopGame } from "../popGame/popGame";
-import { PopPlayer } from "../popGame/popPlayer";
 import { PopGameState, PopGameStates } from "../popGame/popGameState";
-
-import Users from "../database/users";
+import jwt, { JwtPayload } from "jsonwebtoken";
+import { PopPlayer } from "../popGame/popPlayer";
+import logger from "loglevel";
+import Users from "../popGame/users";
 
 export class PopGameRoom extends Room<PopGameState> {
     maxClients = 15; // Change this
