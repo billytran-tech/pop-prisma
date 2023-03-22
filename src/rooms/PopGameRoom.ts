@@ -1,9 +1,10 @@
 import { Room, Client } from "colyseus";
+import jwt, { JwtPayload } from "jsonwebtoken";
+import logger from "loglevel";
+
 import { PopGame } from "../popGame/popGame";
 import { PopGameState, PopGameStates } from "../popGame/popGameState";
-import jwt, { JwtPayload } from "jsonwebtoken";
 import { PopPlayer } from "../popGame/popPlayer";
-import logger from "loglevel";
 import Users from "../popGame/users";
 
 export class PopGameRoom extends Room<PopGameState> {

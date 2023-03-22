@@ -1,8 +1,8 @@
 import { PublicKey } from "@solana/web3.js";
 import { Response } from "express";
 
-import Users from "../../popGame/users";
 import AuthService from "../../popGame/auth";
+import Users from "../../popGame/users";
 
 const findMe = async (req: any, res: Response) => {
     const wallet = new PublicKey(req.wallet);

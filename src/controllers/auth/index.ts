@@ -1,10 +1,10 @@
-import { Request, Response } from "express";
-import nacl from "tweetnacl";
 import { PublicKey } from "@solana/web3.js";
 import bs58 from "bs58";
+import { Request, Response } from "express";
 import jwt from "jsonwebtoken";
-import { request } from "undici";
 import logger from "loglevel";
+import nacl from "tweetnacl";
+import { request } from "undici";
 
 import db from "../../popGame/db";
 

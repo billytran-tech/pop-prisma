@@ -1,4 +1,5 @@
 import { UserProfile } from "@prisma/client";
+
 import db from "../db";
 
 const updateUserName = async (wallet: string, name: string) => {

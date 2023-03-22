@@ -1,10 +1,13 @@
 import { MapSchema } from "@colyseus/schema";
 import { Keypair, LAMPORTS_PER_SOL } from "@solana/web3.js";
-import Matter, { Bodies } from "matter-js";
 import { random } from "lodash";
 import logger from "loglevel";
 import _ from "lodash";
+import Matter, { Bodies } from "matter-js";
 
+import Credits from "../popGame/credits";
+import DartManager from "./dartManager";
+import db from "../popGame/db";
 import {
     BalloonState,
     PopGameState,
@@ -12,10 +15,7 @@ import {
     WorldDimensions,
     Dart,
 } from "./popGameState";
-import DartManager from "./dartManager";
 import { PopBalloon, PopPlayer, StartingBalloonColors } from "./popPlayer";
-import Credits from "../popGame/credits";
-import db from "../popGame/db";
 import Users from "../popGame/users";
 import { PopGameRoom } from "../rooms/PopGameRoom";
 

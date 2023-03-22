@@ -1,7 +1,8 @@
 import { Room } from "colyseus";
-import Users from "../popGame/users";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import logger from "loglevel";
+
+import Users from "../popGame/users";
 
 interface ChatMessage {
     publicKey: string;
