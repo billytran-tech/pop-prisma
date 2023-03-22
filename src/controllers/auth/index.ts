@@ -5,6 +5,7 @@ import bs58 from "bs58";
 import jwt from "jsonwebtoken";
 import { request } from "undici";
 import logger from "loglevel";
+
 import db from "../../popGame/db";
 
 // TODO: Add salt at some point
