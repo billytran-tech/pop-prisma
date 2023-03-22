@@ -4,16 +4,32 @@ import { Response } from "express";
 import solana from "../../solana";
 
 const getWalletBalance = async (req: any, res: Response) => {
-    const wallet = new PublicKey(req.wallet);
-    const walletBalance = await solana.getBalance(wallet);
+    if (!req.wallet) {
+        return res.status(400).json({ err: "Invalid auth token" });
+    }
 
-    return res.status(200).json({ solanaBalance: { walletBalance } });
+    try {
+        const wallet = new PublicKey(req.wallet);
+        const walletBalance = await solana.getBalance(wallet);
+
+        return res.status(200).json({ solanaBalance: { walletBalance } });
+    } catch (e) {
+        return res.status(500).json({ err: e });
+    }
 };
 
 const getRecentBlockhash = async (req: any, res: Response) => {
-    const recentBlockash = await solana.getLatestBlockhash();
+    if (!req.wallet) {
+        return res.status(400).json({ err: "Invalid auth token" });
+    }
 
-    return res.status(200).json(recentBlockash);
+    try {
+        const recentBlockash = await solana.getLatestBlockhash();
+
+        return res.status(200).json(recentBlockash);
+    } catch (e) {
+        return res.status(500).json({ err: e });
+    }
 };
 
 export default {
