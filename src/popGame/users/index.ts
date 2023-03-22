@@ -1,23 +1,21 @@
 import { UserProfile } from "@prisma/client";
-
-import db from "..";
+import db from "../db";
 
 const updateUserName = async (wallet: string, name: string) => {
     try {
-        const user = await db.user.findUnique({
+        const updatedUser = await db.user.update({
             where: { wallet: wallet },
-        });
-        const updatedUser = await db.userProfile.update({
-            where: { userId: user.id },
             data: {
-                name,
+                userProfile: {
+                    name,
+                },
             },
         });
 
         return {
             userWallet: wallet,
             handle: updatedUser.name,
-            userId: updatedUser.userId,
+            userId: updatedUser.id,
         };
     } catch (e: any) {
         return { err: "Could not change handle for user", details: e.message };
@@ -64,19 +62,9 @@ const getUserProfileById = async (userId: string) => {
         : { err: "Could not find user profile by user id" };
 };
 
-const createUserProfile = async (newData: {
-    userId: string;
-    name: string;
-    discord?: string;
-    twitter?: string;
-}) => {
+const createUserProfile = async (newData: UserProfile) => {
     const profile = await db.userProfile.create({
-        data: {
-            userId: newData.userId,
-            name: newData.name,
-            discord: newData.discord,
-            twitter: newData.twitter,
-        },
+        data: newData,
     });
     return profile ? { profile } : { err: "Could not create user profile" };
 };

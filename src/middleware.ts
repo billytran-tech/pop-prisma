@@ -1,11 +1,4 @@
 import jwt from "jsonwebtoken";
-import { Request } from "express";
-
-/// Extended Request interfact which applied auth middleware
-/// has wallet field from authToken
-export interface APIRequest extends Request {
-    wallet?: string;
-}
 
 // Express middleware
 export function authenticateToken(req, res, next) {

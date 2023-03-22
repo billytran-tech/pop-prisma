@@ -2,7 +2,7 @@ import { Schema, type } from "@colyseus/schema";
 import { Client, LobbyRoom } from "colyseus";
 
 class LobbyState extends Schema {
-    @type("string") custom: string;
+    @type("string") custom: string ;
 }
 
 export class CustomLobbyRoom extends LobbyRoom {

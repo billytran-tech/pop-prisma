@@ -1,11 +1,10 @@
 import { Room, Client } from "colyseus";
-import jwt, { JwtPayload } from "jsonwebtoken";
-import logger from "loglevel";
-
 import { PopGame } from "../popGame/popGame";
 import { PopGameState, PopGameStates } from "../popGame/popGameState";
+import jwt, { JwtPayload } from "jsonwebtoken";
 import { PopPlayer } from "../popGame/popPlayer";
-import Users from "../database/users";
+import logger from "loglevel";
+import Users from "../popGame/users";
 
 export class PopGameRoom extends Room<PopGameState> {
     maxClients = 15; // Change this
@@ -71,6 +70,8 @@ export class PopGameRoom extends Room<PopGameState> {
                         this.popGame.gameRecordId
                     );
 
+                    buyBalloonsResult.err;
+
                     if (buyBalloonsResult.err) {
                         client.send("error", buyBalloonsResult);
                     } else {
@@ -120,8 +121,8 @@ export class PopGameRoom extends Room<PopGameState> {
         );
 
         const pubKey = options.decodedJwt.publicKey;
-        const userRecord = await Users.getUserProfileByWallet(pubKey);
-        const userHandle = userRecord?.user.userProfile?.name || pubKey;
+        const userRecord = await Users.getUserByWallet(pubKey);
+        const userHandle = userRecord?.user?.name || pubKey;
 
         this.popGame.addPlayer(client.sessionId, userHandle, pubKey);
     }

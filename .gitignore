@@ -9,4 +9,3 @@ development.env
 *.env
 .env
 development.env
-dist/

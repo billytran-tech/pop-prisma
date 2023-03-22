@@ -1,13 +1,14 @@
 import { Room, Client } from "colyseus";
 
 export class ReconnectionRoom extends Room {
-    onCreate(options: any) {}
+    onCreate (options: any) {
+    }
 
-    onJoin(client: Client, options: any, auth: any) {
+    onJoin (client: Client, options: any, auth: any) {
         client.send("status", "Welcome!");
     }
 
-    async onLeave(client: Client, consented?: boolean) {
+    async onLeave (client: Client, consented?: boolean) {
         console.log(client.sessionId, "left", { consented });
 
         try {
@@ -23,10 +24,14 @@ export class ReconnectionRoom extends Room {
             console.log("Reconnected!");
 
             client.send("status", "Welcome back!");
+
         } catch (e) {
             console.log(e);
+
         }
     }
 
-    onDispose() {}
+    onDispose () {
+    }
+
 }

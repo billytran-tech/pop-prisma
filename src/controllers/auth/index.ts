@@ -1,77 +1,65 @@
+import { Request, Response } from "express";
+import nacl from "tweetnacl";
 import { PublicKey } from "@solana/web3.js";
 import bs58 from "bs58";
-import { Request, Response } from "express";
 import jwt from "jsonwebtoken";
-import logger from "loglevel";
-import nacl from "tweetnacl";
 import { request } from "undici";
-import {
-    CLIENT_ID,
-    CLIENT_SECRET,
-    CONNECTION_URL,
-    message,
-    redirect,
-    REDIRECT_URL,
-} from "../../config";
+import logger from "loglevel";
+import db from "../../popGame/db";
 
-import db from "../../database";
+// TODO: Add salt at some point
+const message = "pop!012345678901234567890123456789";
 
 const doLogin = async (req: Request, resp: Response) => {
-    const { publicKey, signature } = req.body;
-    if (!publicKey || !signature) {
-        return resp
-            .status(400)
-            .json({ err: "wallet or signature not provided" });
-    }
+    const publicKey = new PublicKey(req.body.publicKey);
+    const signature = req.body.signature;
 
-    try {
-        const verified = nacl.sign.detached.verify(
-            new TextEncoder().encode(message),
-            bs58.decode(signature),
-            new PublicKey(publicKey).toBytes()
+    const verified = nacl.sign.detached.verify(
+        new TextEncoder().encode(message),
+        bs58.decode(signature),
+        publicKey.toBytes()
+    );
+
+    let userRecord = await db.user.findFirst({
+        where: { wallet: publicKey.toBase58() },
+    });
+
+    if (!userRecord) {
+        logger.info(
+            `User ${publicKey.toBase58()} does not have a record yet. Creating`
         );
-        if (!verified) {
-            return resp.status(400).json({ err: "Could not login" });
-        }
-    } catch (e) {
-        return resp.status(400).json({ err: e });
-    }
 
-    try {
-        let userRecord = await db.user.findFirst({
-            where: { wallet: publicKey.toBase58() },
-        });
-
-        if (!userRecord) {
-            logger.info(
-                `User ${publicKey.toBase58()} does not have a record yet. Creating`
-            );
-
-            userRecord = await db.user.create({
-                data: {
-                    wallet: publicKey.toBase58(),
-                    balance: {
-                        create: {
-                            amount: 0,
-                            type: "solana",
-                            updatedAt: new Date(),
-                        },
+        userRecord = await db.user.create({
+            data: {
+                wallet: publicKey.toBase58(),
+                balance: {
+                    create: {
+                        amount: 0,
+                        type: "solana",
+                        updatedAt: new Date(),
                     },
                 },
-            });
-        }
+            },
+        });
+    }
 
-        const accessToken = jwt.sign(
-            { publicKey: publicKey.toBase58() },
-            process.env.SECRET
-        );
+    const accessToken = jwt.sign(
+        { publicKey: publicKey.toBase58() },
+        process.env.SECRET
+    );
 
+    if (verified) {
         return resp.status(200).json({ accessToken });
-    } catch (e) {
-        return resp.status(500).json({ err: e });
+    } else {
+        return resp.status(400).json({ err: "Could not login" });
     }
 };
 
+const CLIENT_ID = process.env.DISCORD_CLIENT_ID;
+const CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET;
+const REDIRECT_URL = process.env.DISCORD_REDIRECT_URL;
+const CONNECTION_URL = process.env.DISCORD_SIGNUP_URL;
+const redirect = encodeURIComponent(REDIRECT_URL);
 const loginDiscord = async (req: Request, resp: Response) => {
     resp.redirect(
         `https://discordapp.com/api/oauth2/authorize?client_id=${CLIENT_ID}&scope=identify&response_type=code&redirect_uri=${redirect}`

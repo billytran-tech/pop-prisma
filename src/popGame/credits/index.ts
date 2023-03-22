@@ -1,3 +1,5 @@
+import db from "../db";
+import solana from "../../solana";
 import {
     PublicKey,
     SystemProgram,
@@ -5,11 +7,8 @@ import {
     Keypair,
     LAMPORTS_PER_SOL,
 } from "@solana/web3.js";
-import { orderBy, compact } from "lodash";
 import logger from "loglevel";
-
-import db from "..";
-import solana from "../../solana";
+import { orderBy, compact } from "lodash";
 
 const insufficientAmountError =
     "Could not debit account because of insuffient funds";
