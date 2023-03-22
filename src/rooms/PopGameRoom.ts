@@ -71,8 +71,6 @@ export class PopGameRoom extends Room<PopGameState> {
                         this.popGame.gameRecordId
                     );
 
-                    buyBalloonsResult.err;
-
                     if (buyBalloonsResult.err) {
                         client.send("error", buyBalloonsResult);
                     } else {
