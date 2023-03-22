@@ -2,7 +2,7 @@ import { Room } from "colyseus";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import logger from "loglevel";
 
-import Users from "../popGame/users";
+import Users from "../database/users";
 
 interface ChatMessage {
     publicKey: string;
@@ -31,12 +31,15 @@ export class PopChatRoom extends Room {
                 process.env.SECRET
             ) as JwtPayload;
 
-            const result = await Users.getUserByWallet(decodedJwt.publicKey);
+            const result = await Users.getUserProfileByWallet(
+                decodedJwt.publicKey
+            );
 
             let chatHandle;
             if (result.user) {
                 chatHandle =
-                    result.user.name || decodedJwt.publicKey.slice(0, 5); // Maybe should use db record
+                    result.user.userProfile.name ||
+                    decodedJwt.publicKey.slice(0, 5); // Maybe should use db record
             } else {
                 chatHandle = decodedJwt.publicKey.slice(0, 5);
             }

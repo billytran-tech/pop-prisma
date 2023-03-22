@@ -7,7 +7,7 @@ import Matter, { Bodies } from "matter-js";
 
 import Credits from "../popGame/credits";
 import DartManager from "./dartManager";
-import db from "../popGame/db";
+import db from "../database";
 import {
     BalloonState,
     PopGameState,
@@ -16,7 +16,7 @@ import {
     Dart,
 } from "./popGameState";
 import { PopBalloon, PopPlayer, StartingBalloonColors } from "./popPlayer";
-import Users from "../popGame/users";
+import Users from "../database/users";
 import { PopGameRoom } from "../rooms/PopGameRoom";
 
 // TODO: Put all of these into some gameconfig record/object

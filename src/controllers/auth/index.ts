@@ -6,7 +6,7 @@ import logger from "loglevel";
 import nacl from "tweetnacl";
 import { request } from "undici";
 
-import db from "../../popGame/db";
+import db from "../../database";
 
 // TODO: Add salt at some point
 const message = "pop!012345678901234567890123456789";

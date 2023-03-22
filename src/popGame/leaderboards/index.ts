@@ -2,7 +2,7 @@
 // -Most SOL Bet
 // -Longest Win Streak
 // -Most Balloons Purchased
-import db from "../db";
+import db from "../../database";
 
 const leaderCount = 10; // Total to take for the leader boards
 
