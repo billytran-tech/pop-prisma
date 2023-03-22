@@ -25,7 +25,7 @@ const findMe = async (req: any, res: Response) => {
 
         return res.status(200).json({
             user: {
-                chatHandle: user?.user?.userProfile.name || wallet.toBase58(),
+                chatHandle: user?.user?.userProfile?.name || wallet.toBase58(),
                 wallet: user?.user?.wallet,
             },
         });
