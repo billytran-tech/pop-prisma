@@ -19,13 +19,13 @@ import {
 } from "./popGameState";
 import { PopBalloon, PopPlayer, StartingBalloonColors } from "./popPlayer";
 import { PopGameRoom } from "../rooms/PopGameRoom";
-
-// TODO: Put all of these into some gameconfig record/object
-const BALLOON_SPEED = 3;
-const MAX_PLAYER_BALLOON_COUNT = 20;
-const HOUSE_CUT = 0.05;
-const AFFILIATE_RAKE = 0.1;
-const MAX_INACTIVE_ROUNDS_FOR_PLAYER = 2; // The maximum number of rounds a user can sit out, without getting kicked from the game
+import {
+    AFFILIATE_RAKE,
+    BALLOON_SPEED,
+    HOUSE_CUT,
+    MAX_INACTIVE_ROUNDS_FOR_PLAYER,
+    MAX_PLAYER_BALLOON_COUNT,
+} from "../config";
 
 // TODO: Refactor this mess
 // The pop game
