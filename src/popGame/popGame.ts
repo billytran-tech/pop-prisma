@@ -1,10 +1,15 @@
 import { MapSchema } from "@colyseus/schema";
 import { Keypair, LAMPORTS_PER_SOL } from "@solana/web3.js";
-import Matter, { Bodies } from "matter-js";
 import { random } from "lodash";
 import logger from "loglevel";
 import _ from "lodash";
+import Matter, { Bodies } from "matter-js";
 
+import Credits from "../database/credits";
+import Debits from "../database/debits";
+import Games from "../database/games";
+import Users from "../database/users";
+import DartManager from "./dartManager";
 import {
     BalloonState,
     PopGameState,
@@ -12,19 +17,15 @@ import {
     WorldDimensions,
     Dart,
 } from "./popGameState";
-import DartManager from "./dartManager";
 import { PopBalloon, PopPlayer, StartingBalloonColors } from "./popPlayer";
-import Credits from "../popGame/credits";
-import db from "../popGame/db";
-import Users from "../popGame/users";
 import { PopGameRoom } from "../rooms/PopGameRoom";
-
-// TODO: Put all of these into some gameconfig record/object
-const BALLOON_SPEED = 3;
-const MAX_PLAYER_BALLOON_COUNT = 20;
-const HOUSE_CUT = 0.05;
-const AFFILIATE_RAKE = 0.1;
-const MAX_INACTIVE_ROUNDS_FOR_PLAYER = 2; // The maximum number of rounds a user can sit out, without getting kicked from the game
+import {
+    AFFILIATE_RAKE,
+    BALLOON_SPEED,
+    HOUSE_CUT,
+    MAX_INACTIVE_ROUNDS_FOR_PLAYER,
+    MAX_PLAYER_BALLOON_COUNT,
+} from "../config";
 
 // TODO: Refactor this mess
 // The pop game
@@ -281,7 +282,7 @@ export class PopGame {
             if (!this.creatingGameRecord && !this.gameRecordId) {
                 this.creatingGameRecord = true;
 
-                db.game.create({ data: {} }).then((gameRecord) => {
+                Games.createEmptyGame().then((gameRecord) => {
                     this.gameRecordId = gameRecord.id;
                     this.creatingGameRecord = false;
                 });
@@ -401,55 +402,48 @@ export class PopGame {
             `Paying winning player ${winningPlayer} for game ${gameRecordId}`
         );
 
-        db.debit
-            .aggregate({
-                _sum: { amount: true },
-                where: { gameId: this.gameRecordId },
-            })
-            .then((aggregate) => {
-                // TODO: Research the dangers of casting these number
-                const houseCut = Math.floor(
-                    Number(aggregate._sum.amount) * HOUSE_CUT
-                );
+        Debits.getSumAmountByGameId(this.gameRecordId).then((aggregate) => {
+            // TODO: Research the dangers of casting these number
+            const houseCut = Math.floor(
+                Number(aggregate._sum.amount) * HOUSE_CUT
+            );
 
-                const winnerCut = Number(aggregate._sum.amount) - houseCut;
+            const winnerCut = Number(aggregate._sum.amount) - houseCut;
 
-                Credits.credit(
+            Credits.credit(
+                winningPlayer,
+                winnerCut,
+                "winnings",
+                gameRecordId
+            ).then((result) => {
+                logger.debug(`Crediting user: ${winningPlayer}`);
+
+                this.popRoom.broadCastGameWinner(
                     winningPlayer,
-                    winnerCut,
-                    "winnings",
-                    gameRecordId
-                ).then((result) => {
-                    logger.debug(`Crediting user: ${winningPlayer}`);
-
-                    this.popRoom.broadCastGameWinner(
-                        winningPlayer,
-                        Number(result.balance)
-                    );
-                });
-
-                // Send rake amount of house cnt to affliliate user
-                Users.getAffiliateUserByWallet(winningPlayer).then((result) => {
-                    if (result.err) {
-                    } else {
-                        const affiliatePlayer = result.affiliatedUser.wallet;
-                        const affiliateCut = Math.floor(
-                            houseCut * AFFILIATE_RAKE
-                        );
-                        Credits.credit(
-                            affiliatePlayer,
-                            affiliateCut,
-                            "winnings",
-                            gameRecordId
-                        ).then(() => {
-                            logger.debug(
-                                `Crediting affiliate player of winner: ${affiliateCut}`
-                            );
-                            this.popRoom.updateAffiliateWinner(affiliatePlayer);
-                        });
-                    }
-                });
+                    Number(result.balance)
+                );
             });
+
+            // Send rake amount of house cnt to affliliate user
+            Users.getAffiliateUserByWallet(winningPlayer).then((result) => {
+                if (result.err) {
+                } else {
+                    const affiliatePlayer = result.affiliatedUser.wallet;
+                    const affiliateCut = Math.floor(houseCut * AFFILIATE_RAKE);
+                    Credits.credit(
+                        affiliatePlayer,
+                        affiliateCut,
+                        "winnings",
+                        gameRecordId
+                    ).then(() => {
+                        logger.debug(
+                            `Crediting affiliate player of winner: ${affiliateCut}`
+                        );
+                        this.popRoom.updateAffiliateWinner(affiliatePlayer);
+                    });
+                }
+            });
+        });
 
         // Mark that this game has tried to pay the player
         this.playerAlreadyPaid = true;

@@ -7,8 +7,8 @@ import path from "path";
 import serveIndex from "serve-index";
 
 // Import demo room handlers
-import { PopGameRoom } from "./rooms/PopGameRoom";
 import { PopChatRoom } from "./rooms/PopChatRoom";
+import { PopGameRoom } from "./rooms/PopGameRoom";
 
 import {
     AuthController,
