@@ -1,25 +1,50 @@
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
-import { Request, Response } from "express";
+import { Response } from "express";
 import logger from "loglevel";
 
 import Credits from "../../database/credits";
+import { APIRequest } from "../../middleware";
 
 // Returns the current credits for the user
-const get = async (req: any, resp: Response) => {
-    const credits = await Credits.getBalance(req.wallet);
+const get = async (req: APIRequest, resp: Response) => {
+    if (!req.wallet) {
+        return resp.status(400).json({ err: "Invalid auth token" });
+    }
 
-    return resp.status(200).json(credits);
+    try {
+        const credits = await Credits.getBalance(req.wallet);
+
+        return resp.status(200).json(credits);
+    } catch (e) {
+        return resp.status(500).json({ err: e });
+    }
 };
 
-const getHistory = async (req: any, resp: Response) => {
-    const history = await Credits.getHistory(req.wallet);
+const getHistory = async (req: APIRequest, resp: Response) => {
+    if (!req.wallet) {
+        return resp.status(400).json({ err: "Invalid auth token" });
+    }
 
-    resp.status(200).json({ history: history.history });
+    try {
+        const history = await Credits.getHistory(req.wallet);
+
+        return resp.status(200).json({ history: history.history });
+    } catch (e) {
+        return resp.status(500).json({ err: e });
+    }
 };
 
-const deposit = async (req: any, resp: Response) => {
-    const depositAmount =
-        Number(req.body.creditDepositAmount) * LAMPORTS_PER_SOL;
+const deposit = async (req: APIRequest, resp: Response) => {
+    if (!req.wallet) {
+        return resp.status(400).json({ err: "Invalid auth token" });
+    }
+
+    const { creditDepositAmount, tx } = req.body;
+    if (!creditDepositAmount || !tx) {
+        return resp.status(400).json({ err: "Invalid amount or tx" });
+    }
+
+    const depositAmount = Number(creditDepositAmount) * LAMPORTS_PER_SOL;
 
     try {
         const result = await Credits.deposit(
@@ -36,7 +61,11 @@ const deposit = async (req: any, resp: Response) => {
     }
 };
 
-const withdraw = async (req: any, resp: Response) => {
+const withdraw = async (req: APIRequest, resp: Response) => {
+    if (!req.wallet) {
+        return resp.status(400).json({ err: "Invalid auth token" });
+    }
+
     const userWallet = req.wallet;
     const withdrawAmount = Number(req.body.withdrawAmount);
 
