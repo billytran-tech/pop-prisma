@@ -5,9 +5,11 @@ import logger from "loglevel";
 import _ from "lodash";
 import Matter, { Bodies } from "matter-js";
 
-import Credits from "../popGame/credits";
+import Credits from "../database/credits";
+import Debits from "../database/debits";
+import Games from "../database/games";
+import Users from "../database/users";
 import DartManager from "./dartManager";
-import db from "../database";
 import {
     BalloonState,
     PopGameState,
@@ -16,7 +18,6 @@ import {
     Dart,
 } from "./popGameState";
 import { PopBalloon, PopPlayer, StartingBalloonColors } from "./popPlayer";
-import Users from "../database/users";
 import { PopGameRoom } from "../rooms/PopGameRoom";
 
 // TODO: Put all of these into some gameconfig record/object
@@ -281,7 +282,7 @@ export class PopGame {
             if (!this.creatingGameRecord && !this.gameRecordId) {
                 this.creatingGameRecord = true;
 
-                db.game.create({ data: {} }).then((gameRecord) => {
+                Games.createEmptyGame().then((gameRecord) => {
                     this.gameRecordId = gameRecord.id;
                     this.creatingGameRecord = false;
                 });
@@ -401,55 +402,48 @@ export class PopGame {
             `Paying winning player ${winningPlayer} for game ${gameRecordId}`
         );
 
-        db.debit
-            .aggregate({
-                _sum: { amount: true },
-                where: { gameId: this.gameRecordId },
-            })
-            .then((aggregate) => {
-                // TODO: Research the dangers of casting these number
-                const houseCut = Math.floor(
-                    Number(aggregate._sum.amount) * HOUSE_CUT
-                );
+        Debits.getSumAmountByGameId(this.gameRecordId).then((aggregate) => {
+            // TODO: Research the dangers of casting these number
+            const houseCut = Math.floor(
+                Number(aggregate._sum.amount) * HOUSE_CUT
+            );
 
-                const winnerCut = Number(aggregate._sum.amount) - houseCut;
+            const winnerCut = Number(aggregate._sum.amount) - houseCut;
 
-                Credits.credit(
+            Credits.credit(
+                winningPlayer,
+                winnerCut,
+                "winnings",
+                gameRecordId
+            ).then((result) => {
+                logger.debug(`Crediting user: ${winningPlayer}`);
+
+                this.popRoom.broadCastGameWinner(
                     winningPlayer,
-                    winnerCut,
-                    "winnings",
-                    gameRecordId
-                ).then((result) => {
-                    logger.debug(`Crediting user: ${winningPlayer}`);
-
-                    this.popRoom.broadCastGameWinner(
-                        winningPlayer,
-                        Number(result.balance)
-                    );
-                });
-
-                // Send rake amount of house cnt to affliliate user
-                Users.getAffiliateUserByWallet(winningPlayer).then((result) => {
-                    if (result.err) {
-                    } else {
-                        const affiliatePlayer = result.affiliatedUser.wallet;
-                        const affiliateCut = Math.floor(
-                            houseCut * AFFILIATE_RAKE
-                        );
-                        Credits.credit(
-                            affiliatePlayer,
-                            affiliateCut,
-                            "winnings",
-                            gameRecordId
-                        ).then(() => {
-                            logger.debug(
-                                `Crediting affiliate player of winner: ${affiliateCut}`
-                            );
-                            this.popRoom.updateAffiliateWinner(affiliatePlayer);
-                        });
-                    }
-                });
+                    Number(result.balance)
+                );
             });
+
+            // Send rake amount of house cnt to affliliate user
+            Users.getAffiliateUserByWallet(winningPlayer).then((result) => {
+                if (result.err) {
+                } else {
+                    const affiliatePlayer = result.affiliatedUser.wallet;
+                    const affiliateCut = Math.floor(houseCut * AFFILIATE_RAKE);
+                    Credits.credit(
+                        affiliatePlayer,
+                        affiliateCut,
+                        "winnings",
+                        gameRecordId
+                    ).then(() => {
+                        logger.debug(
+                            `Crediting affiliate player of winner: ${affiliateCut}`
+                        );
+                        this.popRoom.updateAffiliateWinner(affiliatePlayer);
+                    });
+                }
+            });
+        });
 
         // Mark that this game has tried to pay the player
         this.playerAlreadyPaid = true;

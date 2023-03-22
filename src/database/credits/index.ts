@@ -8,7 +8,7 @@ import {
 import { orderBy, compact } from "lodash";
 import logger from "loglevel";
 
-import db from "../../database";
+import db from "..";
 import solana from "../../solana";
 
 const insufficientAmountError =

@@ -2,7 +2,7 @@ import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { Request, Response } from "express";
 import logger from "loglevel";
 
-import Credits from "../../popGame/credits";
+import Credits from "../../database/credits";
 
 // Returns the current credits for the user
 const get = async (req: any, resp: Response) => {

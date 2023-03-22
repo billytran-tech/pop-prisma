@@ -1,3 +1,4 @@
+// TODO: should take out this helper func out of popGame
 import jwt from "jsonwebtoken";
 import { request } from "undici";
 
