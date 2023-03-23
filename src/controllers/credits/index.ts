@@ -16,6 +16,7 @@ const get = async (req: APIRequest, resp: Response) => {
 
         return resp.status(200).json(credits);
     } catch (e) {
+        logger.error(` - @ getCredits: ${e}`);
         return resp.status(500).json({ err: e });
     }
 };
@@ -30,6 +31,7 @@ const getHistory = async (req: APIRequest, resp: Response) => {
 
         return resp.status(200).json({ history: history.history });
     } catch (e) {
+        logger.error(` - @ getHistory: ${e}`);
         return resp.status(500).json({ err: e });
     }
 };

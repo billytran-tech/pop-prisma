@@ -34,6 +34,7 @@ const doLogin = async (req: Request, resp: Response) => {
             return resp.status(400).json({ err: "Could not login" });
         }
     } catch (e) {
+        logger.error(e);
         return resp.status(400).json({ err: e });
     }
 
@@ -68,6 +69,7 @@ const doLogin = async (req: Request, resp: Response) => {
 
         return resp.status(200).json({ accessToken });
     } catch (e) {
+        logger.error(e);
         return resp.status(500).json({ err: e });
     }
 };
@@ -82,7 +84,7 @@ const handleDiscordAuth = async (req: Request, resp: Response) => {
     const { code } = req.query;
 
     if (!code) {
-        console.error("NoCodeProvided");
+        logger.error("NoCodeProvided");
         resp.status(500).json({ err: "NoCodeProvided" });
         return;
     }
@@ -106,7 +108,7 @@ const handleDiscordAuth = async (req: Request, resp: Response) => {
         );
 
         const oauthData = await tokenResponseData.body.json();
-        // console.log(oauthData);
+        // logger.log(oauthData);
         //         const userResult = await request('https://discord.com/api/users/@me', {
         //             headers: {
         //                 authorization: `${oauthData.token_type} ${oauthData.access_token}`,
@@ -114,7 +116,7 @@ const handleDiscordAuth = async (req: Request, resp: Response) => {
         //         });
 
         //         const resData =await userResult.body.json();
-        //         console.log(resData)
+        //         logger.log(resData)
 
         resp.redirect(
             `${CONNECTION_URL}?discord_token=${oauthData.access_token}`
@@ -122,7 +124,7 @@ const handleDiscordAuth = async (req: Request, resp: Response) => {
     } catch (error) {
         // NOTE: An unauthorized token will not throw an error
         // tokenResponseData.statusCode will be 401
-        console.error(error);
+        logger.error(error);
         resp.status(500).json({ err: error });
     }
 };
