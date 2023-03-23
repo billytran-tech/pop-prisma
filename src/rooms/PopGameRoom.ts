@@ -123,12 +123,26 @@ export class PopGameRoom extends Room<PopGameState> {
         const userRecord = await Users.getUserProfileByWallet(pubKey);
         const userHandle = userRecord?.user.userProfile?.name || pubKey;
 
-        this.popGame.addPlayer(client.sessionId, userHandle, pubKey);
+        if (
+            this.popGame.state.currentGameState === PopGameStates.betting &&
+            !this.popGame.state.bettingEndsAt
+        ) {
+            this.popGame.addPlayer(client.sessionId, userHandle, pubKey, true);
+        } else {
+            this.popGame.addPlayer(client.sessionId, userHandle, pubKey, false);
+        }
     }
 
     // We don't want to remove the player entirely
     // Results in the player's balloons being removed
     async onLeave(client: Client) {
+        if (
+            this.popGame.state.currentGameState !== PopGameStates.betting ||
+            this.popGame.state.bettingEndsAt
+        ) {
+            return;
+        }
+
         logger.info(
             `Client`,
             client.sessionId,
@@ -146,10 +160,8 @@ export class PopGameRoom extends Room<PopGameState> {
 
         // Remove client from this game server
         // so that ignore all event from this room
-        if (this.popGame.state.currentGameState === PopGameStates.betting && !this.popGame.state.bettingEndsAt) {
-            this.popGame.removePlayer(client.sessionId);
-            client.leave();
-        }
+        this.popGame.removePlayer(client.sessionId);
+        client.leave();
     }
 
     onDispose() {

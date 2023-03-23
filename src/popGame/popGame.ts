@@ -351,9 +351,12 @@ export class PopGame {
                 this.darts = {};
                 this.state.darts = new MapSchema<Dart>();
 
+                const keys = Array.from(this.state.players.keys());
+
                 // Reset Player Balloon Count
-                Array.from(this.state.players.keys()).map((key) => {
-                    const player = this.state.players[key];
+                for (let i = keys.length - 1; i >= 0; --i) {
+                    const player = this.state.players.get(keys[i]);
+                    if (!player) continue;
 
                     console.log(
                         "Players inactive rounds ",
@@ -367,18 +370,29 @@ export class PopGame {
                         this.removePlayer(player.sessionId);
                     } else {
                         console.log("Here", player);
+
+                        for (let j = i - 1; j >= 0; --j) {
+                            const member = this.state.players.get(keys[j]);
+                            if (!member) continue;
+                            if (member.wallet === player.wallet) {
+                                this.availableBalloonColors.push(member.balloonColor);
+                                this.state.players.delete(keys[j]);
+                            }
+                        }
+
                         // Probably did not need a new player object.
                         // Probably could have just reassigned everything
-                        this.state.players[key] = new PopPlayer(
+                        this.state.players[keys[i]] = new PopPlayer(
                             player.sessionId,
                             player.balloonColor,
                             0,
                             0,
                             player.chatHandle,
-                            player.inactiveRounds
+                            player.inactiveRounds,
+                            player.wallet
                         );
                     }
-                });
+                }
 
                 this.gameStartTime = new Date().getTime();
                 this.state.bettingEndsAt = null;
@@ -566,7 +580,10 @@ export class PopGame {
                             pair.bodyA.label
                         );
 
-                        balloon.balloonState = BalloonState.popped;
+                        balloon.balloonState = BalloonState.popping;
+                        setTimeout(() => {
+                            balloon.balloonState = BalloonState.popped;
+                        }, 1000);
                         balloon.owner.remainingBalloons =
                             balloon.owner.remainingBalloons - 1;
                     } else {
@@ -576,7 +593,10 @@ export class PopGame {
                         const balloon = this.state.balloons.get(
                             pair.bodyB.label
                         );
-                        balloon.balloonState = BalloonState.popped;
+                        balloon.balloonState = BalloonState.popping;
+                        setTimeout(() => {
+                            balloon.balloonState = BalloonState.popped;
+                        }, 1000);
                         balloon.owner.remainingBalloons =
                             balloon.owner.remainingBalloons - 1;
                     }
@@ -612,7 +632,22 @@ export class PopGame {
     }
 
     // I guess we're kind of saving seats
-    addPlayer(sessionId: string, userHandle: string, walletPubkey: string) {
+    addPlayer(
+        sessionId: string,
+        userHandle: string,
+        walletPubkey: string,
+        replaceOld: boolean
+    ) {
+        // Remove previous player when betting
+        if (replaceOld) {
+            this.state.players.forEach((player, key) => {
+                if (player.wallet === walletPubkey) {
+                    this.availableBalloonColors.push(player.balloonColor);
+                    this.state.players.delete(key);
+                }
+            });
+        }
+
         // Check if player already has balloons in the game
         // Update the session id of the game player to match
         // New just create a new player
@@ -628,8 +663,8 @@ export class PopGame {
                 0,
                 0,
                 userHandle,
-                0
-                // walletPubkey
+                0,
+                walletPubkey
             ) // lots of arguments like is is a code smell.
         );
     }
