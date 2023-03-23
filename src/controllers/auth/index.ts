@@ -17,7 +17,7 @@ import {
 import db from "../../database";
 
 const doLogin = async (req: Request, resp: Response) => {
-    const { publicKey, signature } = req.body;
+    let { publicKey, signature } = req.body;
     if (!publicKey || !signature) {
         return resp
             .status(400)
@@ -25,10 +25,11 @@ const doLogin = async (req: Request, resp: Response) => {
     }
 
     try {
+        publicKey = new PublicKey(publicKey);
         const verified = nacl.sign.detached.verify(
             new TextEncoder().encode(message),
             bs58.decode(signature),
-            new PublicKey(publicKey).toBytes()
+            publicKey.toBytes()
         );
         if (!verified) {
             return resp.status(400).json({ err: "Could not login" });
