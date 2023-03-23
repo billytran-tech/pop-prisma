@@ -649,6 +649,37 @@ export class PopGame {
         console.log("players", Array.from(this.state.players.keys()));
     }
 
+    async refundPurchasedBalloons(sessionId) {
+        const refundingPlayer = this.state.players.get(sessionId);
+        // return if no player with the sessionId
+        if (!refundingPlayer) return;
+
+        // refund only waiting alone case
+        if (
+            this.playersReady ||
+            this.state.currentGameState !== PopGameStates.betting
+        )
+            return;
+
+        // return because no balloons purchased
+        if (refundingPlayer.startingBalloons === 0) return;
+
+        const refundBalance =
+            this.balloonPrice *
+            refundingPlayer.startingBalloons *
+            LAMPORTS_PER_SOL;
+
+        const refundResult = await Debits.cancelPlayerAllGameDebitsByGameId(
+            refundingPlayer.wallet,
+            refundBalance,
+            this.gameRecordId
+        );
+
+        // return refunded wallet if canceled any debits
+        if (refundResult.count > 0) return refundingPlayer.wallet;
+        return;
+    }
+
     // Adds a balloon Body and updates the state schema
     addBalloon(playerSessionId) {
         const player = this.state.players.get(playerSessionId);
@@ -720,11 +751,7 @@ export class PopGame {
             };
         }
 
-        const debitResult = await Credits.debit(
-            userWallet,
-            balloonCost,
-            gameId
-        );
+        const debitResult = await Debits.debit(userWallet, balloonCost, gameId);
 
         player.startingBalloons = numberOfBalloons + player.startingBalloons;
         player.remainingBalloons = numberOfBalloons + player.remainingBalloons;
