@@ -1,84 +1,122 @@
 import { PublicKey } from "@solana/web3.js";
 import { Response } from "express";
+import logger from "loglevel";
 
-import Users from "../../popGame/users";
 import AuthService from "../../popGame/auth";
+import Users from "../../database/users";
 
 const findMe = async (req: any, res: Response) => {
-    const wallet = new PublicKey(req.wallet);
-    const user = await Users.getUserProfileByWallet(wallet.toBase58());
-
-    // Hopefully fix user bit
-    if (!user) {
-        return res.status(200).json({
-            user: {
-                chatHandle: wallet?.toBase58(),
-                wallet: wallet,
-            },
-        });
+    if (!req.wallet) {
+        return res.status(400).json({ err: "Invalid auth token" });
     }
 
-    return res.status(200).json({
-        user: {
-            chatHandle: user?.user?.userProfile.name || wallet.toBase58(),
-            wallet: user?.user?.wallet,
-        },
-    });
+    try {
+        const wallet = new PublicKey(req.wallet);
+        const user = await Users.getUserProfileByWallet(wallet.toBase58());
+
+        // Hopefully fix user bit
+        if (!user) {
+            return res.status(200).json({
+                user: {
+                    chatHandle: wallet?.toBase58(),
+                    wallet: wallet,
+                },
+            });
+        }
+
+        return res.status(200).json({
+            user: {
+                chatHandle: user?.user?.userProfile?.name || wallet.toBase58(),
+                wallet: user?.user?.wallet,
+            },
+        });
+    } catch (e) {
+        logger.error(`- @ findMe: ${e}`);
+        return res.status(500).json({ err: e });
+    }
 };
 
 const getMyProfile = async (req: any, res: Response) => {
-    const wallet = new PublicKey(req.wallet);
-    const user = await Users.getUserProfileByWallet(wallet.toBase58());
-
-    if (!user) {
-        return res.status(200).json({
-            user: {
-                chatHandle: wallet?.toBase58(),
-                wallet: wallet,
-                userProfile: {},
-            },
-        });
+    if (!req.wallet) {
+        return res.status(400).json({ err: "Invalid auth token" });
     }
 
-    return res.status(200).json({
-        user: {
-            chatHandle: user?.user?.name || wallet.toBase58(),
-            wallet: user?.user?.wallet,
-            userProfile: user?.user?.userProfile,
-        },
-    });
+    try {
+        const wallet = new PublicKey(req.wallet);
+        const user = await Users.getUserProfileByWallet(wallet.toBase58());
+
+        if (!user) {
+            return res.status(200).json({
+                user: {
+                    chatHandle: wallet?.toBase58(),
+                    wallet: wallet,
+                    userProfile: {},
+                },
+            });
+        }
+
+        return res.status(200).json({
+            user: {
+                chatHandle: user?.user.userProfile?.name || wallet.toBase58(),
+                wallet: user?.user?.wallet,
+                userProfile: user?.user?.userProfile,
+            },
+        });
+    } catch (e) {
+        logger.error(`- @ getMyProfile: ${e}`);
+        return res.status(500).json({ err: e });
+    }
 };
 
 /// Get Query: ?wallet=<wallet>
 const getProfileByWallet = async (req: any, res: Response) => {
     const { wallet } = req.query;
-    const userProfile = await Users.getUserProfileByWallet(wallet);
-
-    if (userProfile.err) {
-        return res.status(404).json({
-            err: userProfile.err,
-        });
+    if (!wallet) {
+        logger.error(`- @ getProfileByWallet: wallet query not provided`);
+        return res.status(400).json({ err: "wallet query not provided" });
     }
 
-    return res.status(200).json({
-        userProfile,
-    });
+    try {
+        const userProfile = await Users.getUserProfileByWallet(wallet);
+
+        if (userProfile.err) {
+            logger.error(`- @ getProfileByWallet: ${userProfile}`);
+            return res.status(404).json(userProfile);
+        }
+
+        return res.status(200).json({
+            userProfile,
+        });
+    } catch (e) {
+        logger.error(`- @ getProfileByWallet: ${e}`);
+        return res.status(500).json({ err: e });
+    }
 };
 
 /// Get Query: ?name=<username>
 const getProfileByUserName = async (req: any, res: Response) => {
     const { name } = req.query;
-    const userProfile = await Users.getUserProfileByUserName(name);
-
-    if (userProfile.err) {
-        return res.status(404).json({
-            err: userProfile.err,
-        });
+    if (!name) {
+        logger.error(`- @ getProfileByUserName: name query not provided`);
+        return res.status(400).json({ err: "name query not provided" });
     }
 
-    return res.status(200).json({
-        userProfile,
-    });
+    try {
+        const userProfile = await Users.getUserProfileByUserName(name);
+
+        if (userProfile.err) {
+            return res.status(404).json({
+                err: userProfile.err,
+            });
+        }
+
+        return res.status(200).json({
+            userProfile,
+        });
+    } catch (e) {
+        logger.error(`- @ getProfileByUserName: ${e}`);
+        return res.status(500).json({ err: e });
+    }
 };
 
 /** Sample body input
@@ -89,97 +127,122 @@ const getProfileByUserName = async (req: any, res: Response) => {
 }
 **/
 const createMyProfile = async (req: any, res: Response) => {
+    if (!req.wallet) {
+        logger.error(`- @ createMyProfile: Invalid auth token`);
+        return res.status(400).json({ err: "Invalid auth token" });
+    }
+
     let { name, discord, twitter, affiliateCode } = req.body;
-    const wallet = new PublicKey(req.wallet);
-    const user = await Users.getUserByWallet(wallet.toBase58());
-
-    if (!user) {
-        return res.status(404).json("Not found the user profile");
+    if (!name) {
+        logger.error(`- @ createMyProfile: name value not provided`);
+        return res.status(400).json({ err: "name value not provided" });
     }
 
-    if (discord) {
-        const discordRes = await AuthService.getDiscordInfoByToken(discord);
-        if (!discordRes.err) {
-            discord = discordRes.userName;
-        }
-    }
+    try {
+        const wallet = new PublicKey(req.wallet);
+        const user = await Users.getUserByWallet(wallet.toBase58());
 
-    const profile = await Users.createUserProfile({
-        userId: user?.user?.id,
-        name,
-        discord,
-        twitter,
-    });
-
-    if (profile.err) {
-        return res.status(500).json(profile.err);
-    }
-
-    if (affiliateCode) {
-        const invitingUserProfile = await Users.getUserProfileByUserName(
-            affiliateCode
-        );
-
-        if (invitingUserProfile.err) {
-            return res.status(500).json(invitingUserProfile.err);
+        if (!user) {
+            logger.error(`- @ createMyProfile: Not found the user profile`);
+            return res.status(404).json({ err: "Not found the user profile" });
         }
 
-        const link = await Users.createAffiliate(
-            user?.user?.id,
-            invitingUserProfile.profile.userId
-        );
-
-        if (link.err) {
-            res.status(500).json(link.err);
-            return;
+        if (discord) {
+            const discordRes = await AuthService.getDiscordInfoByToken(discord);
+            if (!discordRes.err) {
+                discord = discordRes.userName;
+            }
         }
-    }
 
-    return res.status(200).json({
-        user: {
-            chatHandle: user?.user?.name || wallet.toBase58(),
-            wallet: user?.user?.wallet,
-            userProfile: profile?.profile,
-            affiliateCode,
-        },
-    });
-};
-/// TODO: currently made only one endpoints which can update all fields
-/// may need to divide into separatly
-/** Sample body input
-{
-    "experience": 100,
-    "balloonsBought": 2,
-    "rakePaid": "200000000",  //--> the sol values should be bigint
-    "totalSolWagered": "200000000",  //--> the sol values should be bigint
-    "gamesWon": 1,
-    "totalSolWon": "130000000"  //--> the sol values should be bigint
-}
-**/
-const updateMyProfile = async (req: any, res: Response) => {
-    const { name } = req.body;
-    const wallet = new PublicKey(req.wallet);
-    const user = await Users.getUserProfileByWallet(wallet.toBase58());
-
-    if (!user) {
-        return res.status(404).json("Not found the user profile");
-    }
-
-    const profile = await Users.updateUserProfileById(
-        user?.user?.userProfile?.id,
-        {
-            ...user?.user?.userProfile,
+        const profile = await Users.createUserProfile({
+            userId: user?.user?.id,
             name,
-        }
-    );
+            discord,
+            twitter,
+        });
 
-    return res.status(200).json({
-        user: {
-            chatHandle: user?.user?.name || wallet.toBase58(),
-            wallet: user?.user?.wallet,
-            userProfile: profile?.profile,
-        },
-    });
+        if (profile.err) {
+            logger.error(`- @ createMyProfile: ${profile}`);
+            return res.status(500).json(profile);
+        }
+
+        if (affiliateCode) {
+            const invitingUserProfile = await Users.getUserProfileByUserName(
+                affiliateCode
+            );
+
+            if (invitingUserProfile.err) {
+                logger.error(`- @ createMyProfile: ${invitingUserProfile}`);
+                return res.status(500).json(invitingUserProfile);
+            }
+
+            const link = await Users.createAffiliate(
+                user?.user?.id,
+                invitingUserProfile.profile.userId
+            );
+
+            if (link.err) {
+                logger.error(`- @ createMyProfile: ${link}`);
+                res.status(500).json(link);
+                return;
+            }
+        }
+
+        return res.status(200).json({
+            user: {
+                chatHandle: profile?.profile.name || wallet.toBase58(),
+                wallet: user?.user?.wallet,
+                userProfile: profile?.profile,
+                affiliateCode,
+            },
+        });
+    } catch (e) {
+        logger.error(`- @ createMyProfile: ${e}`);
+        return res.status(500).json({ err: e });
+    }
+};
+/// TODO: currently made only one name updates
+/// may need to add other fields too
+const updateMyProfile = async (req: any, res: Response) => {
+    if (!req.wallet) {
+        logger.error(`- @ updateMyProfile: Invalid auth token`);
+        return res.status(400).json({ err: "Invalid auth token" });
+    }
+
+    const { name } = req.body;
+    if (!name) {
+        logger.error(`- @ updateMyProfile: name value not provided`);
+        return res.status(400).json({ err: "name value not provided" });
+    }
+
+    try {
+        const wallet = new PublicKey(req.wallet);
+        const user = await Users.getUserProfileByWallet(wallet.toBase58());
+
+        if (user.err) {
+            logger.error(`- @ updateMyProfile: ${user}`);
+            return res.status(404).json(user);
+        }
+
+        const profile = await Users.updateUserProfileById(
+            user?.user?.userProfile?.id,
+            {
+                ...user?.user?.userProfile,
+                name,
+            }
+        );
+
+        return res.status(200).json({
+            user: {
+                chatHandle: user?.user?.userProfile.name || wallet.toBase58(),
+                wallet: user?.user?.wallet,
+                userProfile: profile?.profile,
+            },
+        });
+    } catch (e) {
+        logger.error(`- @ updateMyProfile: ${e}`);
+        return res.status(500).json({ err: e });
+    }
 };
 
 /** Sample body input
@@ -188,34 +251,52 @@ const updateMyProfile = async (req: any, res: Response) => {
  * }
  * **/
 const createUserInvitation = async (req: any, res: Response) => {
+    if (!req.wallet) {
+        logger.error(`- @ createUserInvitation: Invalid auth token`);
+        return res.status(400).json({ err: "Invalid auth token" });
+    }
+
     const inviteUserId = req.body.inviteTo;
 
-    const wallet = new PublicKey(req.wallet);
-    const user = await Users.getUserProfileByWallet(wallet.toBase58());
-    if (!user) {
-        return res.status(404).json("Not found the user wallet");
+    if (!inviteUserId) {
+        logger.error(`- @ createUserInvitation: inviteTo value not provided`);
+        return res.status(400).json({ err: "inviteTo value not provided" });
     }
 
-    const inviteUser = await Users.getUserById(inviteUserId);
-    if (!inviteUser) {
-        return res.status(404).json("Not found the inviting user id");
+    try {
+        const wallet = new PublicKey(req.wallet);
+        const user = await Users.getUserProfileByWallet(wallet.toBase58());
+        if (user.err) {
+            logger.error(`- @ createUserInvitation: ${user}`);
+            return res.status(404).json(user);
+        }
+
+        const inviteUser = await Users.getUserById(inviteUserId);
+        if (inviteUser.err) {
+            logger.error(`- @ createUserInvitation: ${inviteUser}`);
+            return res.status(404).json(inviteUser);
+        }
+
+        const link = await Users.createAffiliate(user?.user?.id, inviteUserId);
+
+        if (link.err) {
+            logger.error(`- @ createUserInvitation: ${link}`);
+            res.status(500).json(link);
+            return;
+        }
+
+        return res.status(200).json({
+            user: {
+                chatHandle: user?.user?.userProfile.name || wallet.toBase58(),
+                wallet: user?.user?.wallet,
+                userProfile: user?.user?.userProfile,
+                newAffiliateLink: link.link,
+            },
+        });
+    } catch (e) {
+        logger.error(`- @ createUserInvitation: ${e}`);
+        return res.status(500).json({ err: e });
     }
-
-    const link = await Users.createAffiliate(user?.user?.id, inviteUserId);
-
-    if (!link?.link) {
-        res.status(500).json(link.err);
-        return;
-    }
-
-    return res.status(200).json({
-        user: {
-            chatHandle: user?.user?.name || wallet.toBase58(),
-            wallet: user?.user?.wallet,
-            userProfile: user?.user?.userProfile,
-            newAffiliateLink: link.link,
-        },
-    });
 };
 
 /** Sample body input
@@ -224,27 +305,48 @@ const createUserInvitation = async (req: any, res: Response) => {
  * }
  * **/
 const removeUserInvitation = async (req: any, res: Response) => {
+    if (!req.wallet) {
+        logger.error(`- @ removeUserInvitation: Invalid auth token`);
+        return res.status(400).json({ err: "Invalid auth token" });
+    }
+
     const inviteUserId = req.body.inviteTo;
 
-    const wallet = new PublicKey(req.wallet);
-    const user = await Users.getUserProfileByWallet(wallet.toBase58());
-    if (!user) {
-        return res.status(404).json("Not found the user wallet");
+    if (!inviteUserId) {
+        logger.error(`- @ removeUserInvitation: inviteTo value not provided`);
+        return res.status(400).json({ err: "inviteTo value not provided" });
     }
 
-    const inviteUser = await Users.getUserById(inviteUserId);
-    if (!inviteUser) {
-        return res.status(404).json("Not found the inviting user id");
+    try {
+        const wallet = new PublicKey(req.wallet);
+        const user = await Users.getUserProfileByWallet(wallet.toBase58());
+        if (user.err) {
+            logger.error(`- @ removeUserInvitation: ${user}`);
+            return res.status(404).json(user);
+        }
+
+        const inviteUser = await Users.getUserById(inviteUserId);
+        if (inviteUser.err) {
+            logger.error(`- @ removeUserInvitation: ${inviteUser}`);
+            return res.status(404).json(inviteUser);
+        }
+
+        const status = await Users.removeAffiliate(
+            user?.user?.id,
+            inviteUserId
+        );
+
+        if (status.err) {
+            logger.error(`- @ removeUserInvitation: ${status}`);
+            res.status(500).json(status);
+            return;
+        }
+
+        return res.status(200).json(status);
+    } catch (e) {
+        logger.error(`- @ removeUserInvitation: ${e}`);
+        return res.status(500).json({ err: e });
     }
-
-    const status = await Users.removeAffiliate(user?.user?.id, inviteUserId);
-
-    if (!status?.status) {
-        res.status(500).json(status.err);
-        return;
-    }
-
-    return res.status(200).json(status);
 };
 
 /** Sample body input
@@ -253,15 +355,27 @@ const removeUserInvitation = async (req: any, res: Response) => {
  * }
  * **/
 const getUserInvitesFrom = async (req: any, res: Response) => {
-    const wallet = new PublicKey(req.query.wallet);
-    const user = await Users.getUserProfileByWallet(wallet.toBase58());
-    if (!user) {
-        return res.status(404).json("Not found the user wallet");
+    const { wallet } = req.query;
+    if (!wallet) {
+        logger.error(`- @ getUserInvitesFrom: wallet query not provided`);
+        return res.status(400).json({ err: "wallet query not provided" });
     }
 
-    const invites = await Users.getAffiliatesFrom(user?.user?.id);
+    try {
+        const wallet = new PublicKey(req.query.wallet);
+        const user = await Users.getUserProfileByWallet(wallet.toBase58());
+        if (user.err) {
+            logger.error(`- @ getUserInvitationFrom: ${user}`);
+            return res.status(404).json(user);
+        }
 
-    return res.status(200).json(invites);
+        const invites = await Users.getAffiliatesFrom(user?.user?.id);
+
+        return res.status(200).json(invites);
+    } catch (e) {
+        logger.error(`- @ getUserInvitationFrom: ${e}`);
+        return res.status(500).json({ err: e });
+    }
 };
 
 /** Sample body input
@@ -270,15 +384,27 @@ const getUserInvitesFrom = async (req: any, res: Response) => {
  * }
  * **/
 const getUserInvitesTo = async (req: any, res: Response) => {
-    const wallet = new PublicKey(req.query.wallet);
-    const user = await Users.getUserProfileByWallet(wallet.toBase58());
-    if (!user) {
-        return res.status(404).json("Not found the user wallet");
+    const { wallet } = req.query;
+    if (!wallet) {
+        logger.error(`- @ getUsernInvitesTo: wallet query not provided`);
+        return res.status(400).json({ err: "wallet query not provided" });
     }
 
-    const invites = await Users.getAffiliatesTo(user?.user?.id);
+    try {
+        const wallet = new PublicKey(req.query.wallet);
+        const user = await Users.getUserProfileByWallet(wallet.toBase58());
+        if (user.err) {
+            logger.error(`- @ getUsernInvitesTo: ${user}`);
+            return res.status(404).json(user);
+        }
 
-    return res.status(200).json(invites);
+        const invites = await Users.getAffiliatesTo(user?.user?.id);
+
+        return res.status(200).json(invites);
+    } catch (e) {
+        logger.error(`- @ getUsernInvitesTo: ${e}`);
+        return res.status(500).json({ err: e });
+    }
 };
 
 export default {
