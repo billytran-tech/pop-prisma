@@ -139,8 +139,9 @@ export class PopGameRoom extends Room<PopGameState> {
 
         // // Player
         // if()
-
-        this.popGame.removePlayer(client.sessionId);
+        if (this.popGame.state.currentGameState === PopGameStates.betting && !this.popGame.state.bettingEndsAt) {
+            this.popGame.removePlayer(client.sessionId);
+        }
     }
 
     onDispose() {
