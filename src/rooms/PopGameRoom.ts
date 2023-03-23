@@ -128,7 +128,7 @@ export class PopGameRoom extends Room<PopGameState> {
 
     // We don't want to remove the player entirely
     // Results in the player's balloons being removed
-    onLeave(client) {
+    async onLeave(client: Client) {
         logger.info(
             `Client`,
             client.sessionId,
@@ -137,10 +137,18 @@ export class PopGameRoom extends Room<PopGameState> {
 
         // const player = this.popGame.state.players[client.sessionId];
 
-        // // Player
-        // if()
+        // check if should refund before remove player
+        const wallet = await this.popGame.refundPurchasedBalloons(
+            client.sessionId
+        );
+        // emit balance updated event if refunded
+        if (wallet) client.send("update-balance", { wallet });
+
+        // Remove client from this game server
+        // so that ignore all event from this room
         if (this.popGame.state.currentGameState === PopGameStates.betting && !this.popGame.state.bettingEndsAt) {
             this.popGame.removePlayer(client.sessionId);
+            client.leave();
         }
     }
 
@@ -155,7 +163,9 @@ export class PopGameRoom extends Room<PopGameState> {
         this.broadcast("game-winner", { winnerWallet, newBalance });
     }
 
+    // Broadcast a message to downstream clients
+    // Allows affiliate user of the winner to update their rake cut balance
     updateAffiliateWinner(wallet: string) {
-        this.broadcast("winner-affiliate", { wallet });
+        this.broadcast("update-balance", { wallet });
     }
 }

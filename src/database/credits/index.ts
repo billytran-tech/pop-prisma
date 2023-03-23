@@ -9,6 +9,7 @@ import { orderBy, compact } from "lodash";
 import logger from "loglevel";
 
 import db from "..";
+import Debits from "../debits";
 import solana from "../../solana";
 
 const insufficientAmountError =
@@ -190,59 +191,6 @@ const credit = async (
     return { balance: updatedBalance.updatedBalance.amount };
 };
 
-// Attempts to debit the user balance
-const debit = async (
-    userWallet: string,
-    debitAmount: number,
-    gameId?: number
-) => {
-    const remainingAmount = await db.$transaction(async (tx) => {
-        const user = await db.user.findFirst({
-            where: { wallet: userWallet },
-            include: { balance: true },
-        });
-
-        // Do some checks
-        if (!user) return { err: "Could not find user" };
-        if (!user.balance)
-            return {
-                err: insufficientAmountError,
-            };
-        if (user.balance.amount < debitAmount)
-            return { err: insufficientAmountError };
-
-        // Update the balance amount and create a debit record
-        const remainingBalance = Number(user.balance.amount) - debitAmount;
-        const debitRecord = await db.debit.create({
-            data: {
-                amount: BigInt(Math.floor(debitAmount)),
-                user: {
-                    connect: { id: user.id },
-                },
-                balance: {
-                    connect: { id: user.balance.id },
-                },
-                ...((gameId == 0 || gameId) && {
-                    game: {
-                        connect: { id: gameId },
-                    },
-                }),
-            },
-        });
-        const updatedBalance = await db.balance.update({
-            where: { id: user.balance.id },
-            data: {
-                amount: BigInt(Math.floor(remainingBalance)),
-                updatedAt: new Date(),
-            },
-        });
-
-        return { err: null, balance: updatedBalance.amount };
-    });
-
-    return { balance: remainingAmount.balance };
-};
-
 // Withdraw a certain number of credits for a user
 // TODO: Async job hook up stuff for this
 // TODO: Set a minimum to withdraw
@@ -393,29 +341,11 @@ const getDepositsForUser = async (userWallet: string, take: number = 5) => {
     return { deposits };
 };
 
-// Convenience method to return the most recent deposits for a user
-const getWithdrawsForUser = async (userWallet: string, take: number = 5) => {
-    const userRecord = await db.user.findFirst({
-        where: { wallet: userWallet },
-    });
-
-    if (!userRecord) {
-        return { withdraws: [] };
-    }
-
-    const withdraws = await db.debit.findMany({
-        where: { userId: userRecord.id },
-        orderBy: { createdAt: "desc" },
-        take: take,
-    });
-    return { withdraws };
-};
-
 // TODO: Implement this
 const getHistory = async (userWallet) => {
     const [deposits, withdraws] = await Promise.all([
         getDepositsForUser(userWallet),
-        getWithdrawsForUser(userWallet),
+        Debits.getWithdrawsForUser(userWallet),
     ]);
 
     // Format this history a little...
@@ -439,25 +369,6 @@ const getHistory = async (userWallet) => {
     const orderedHistory = compact(orderBy(history, "createdAt", "desc"));
 
     return { err: null, history: orderedHistory };
-};
-
-// Retuns the debits for a specific user
-const getDebitsForUser = async (userWallet: string) => {
-    const userRecord = await db.user.findFirst({
-        where: { wallet: userWallet },
-    });
-
-    if (!userRecord) {
-        return { err: "Could not find User", debits: null };
-    }
-
-    const debits = await db.debit.findMany({
-        where: { user: userRecord },
-        orderBy: { createdAt: "desc" },
-        take: 10,
-    });
-
-    return { err: null, debits };
 };
 
 // Returns Individual records for tall of the credits
@@ -485,11 +396,9 @@ const getAll = () => {};
 export default {
     credit,
     deposit,
-    debit,
     withdraw,
     getAll,
     getBalance,
     getHistory,
     getCreditsForUser,
-    getDebitsForUser,
 };
