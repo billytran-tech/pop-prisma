@@ -375,7 +375,9 @@ export class PopGame {
                             const member = this.state.players.get(keys[j]);
                             if (!member) continue;
                             if (member.wallet === player.wallet) {
-                                this.availableBalloonColors.push(member.balloonColor);
+                                this.availableBalloonColors.push(
+                                    member.balloonColor
+                                );
                                 this.state.players.delete(keys[j]);
                             }
                         }
@@ -632,21 +634,16 @@ export class PopGame {
     }
 
     // I guess we're kind of saving seats
-    addPlayer(
-        sessionId: string,
-        userHandle: string,
-        walletPubkey: string,
-        replaceOld: boolean
-    ) {
+    addPlayer(sessionId: string, userHandle: string, walletPubkey: string) {
+        let oldPlayerInfo: PopPlayer | undefined = undefined;
         // Remove previous player when betting
-        if (replaceOld) {
-            this.state.players.forEach((player, key) => {
-                if (player.wallet === walletPubkey) {
-                    this.availableBalloonColors.push(player.balloonColor);
-                    this.state.players.delete(key);
-                }
-            });
-        }
+        this.state.players.forEach((player, key) => {
+            if (player.wallet === walletPubkey) {
+                this.availableBalloonColors.push(player.balloonColor);
+                oldPlayerInfo = this.state.players.get(key);
+                this.state.players.delete(key);
+            }
+        });
 
         // Check if player already has balloons in the game
         // Update the session id of the game player to match
@@ -660,8 +657,8 @@ export class PopGame {
             new PopPlayer(
                 sessionId,
                 colorAssignment,
-                0,
-                0,
+                oldPlayerInfo?.startingBalloons ?? 0,
+                oldPlayerInfo?.remainingBalloons ?? 0,
                 userHandle,
                 0,
                 walletPubkey
