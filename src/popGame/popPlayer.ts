@@ -46,7 +46,8 @@ export class PopPlayer extends Schema {
         startingBalloons: number,
         remainingBallons: number,
         chatHandle: string,
-        inactiveRounds: number
+        inactiveRounds: number,
+        wallet: string
     ) {
         super();
 
@@ -56,6 +57,7 @@ export class PopPlayer extends Schema {
         this.remainingBalloons = remainingBallons;
         this.chatHandle = chatHandle;
         this.inactiveRounds = inactiveRounds;
+        this.wallet = wallet;
     }
 }
 
