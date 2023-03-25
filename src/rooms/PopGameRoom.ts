@@ -123,14 +123,7 @@ export class PopGameRoom extends Room<PopGameState> {
         const userRecord = await Users.getUserProfileByWallet(pubKey);
         const userHandle = userRecord?.user.userProfile?.name || pubKey;
 
-        if (
-            this.popGame.state.currentGameState === PopGameStates.betting &&
-            !this.popGame.state.bettingEndsAt
-        ) {
-            this.popGame.addPlayer(client.sessionId, userHandle, pubKey, true);
-        } else {
-            this.popGame.addPlayer(client.sessionId, userHandle, pubKey, false);
-        }
+        this.popGame.addPlayer(client.sessionId, userHandle, pubKey);
     }
 
     // We don't want to remove the player entirely
