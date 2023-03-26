@@ -64,6 +64,14 @@ const getUserProfileById = async (userId: string) => {
         : { err: "Could not find user profile by user id" };
 };
 
+const getAllUsers = async () => {
+    const users = await db.user.findMany({
+        include: { balance: true, userProfile: true },
+    });
+
+    return users;
+};
+
 const createUserProfile = async (newData: {
     userId: string;
     name: string;
@@ -164,6 +172,7 @@ export default {
     getUserProfileByUserName,
     getUserProfileById,
     getUserProfileByWallet,
+    getAllUsers,
     createUserProfile,
     updateUserName,
     updateUserProfileById,

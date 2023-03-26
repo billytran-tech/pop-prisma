@@ -97,6 +97,11 @@ export default Arena({
         );
 
         app.get("/api/me", authenticateToken, UsersController.findMe);
+        app.get(
+            "/api/allUsers",
+            authenticateToken,
+            UsersController.getUserListForLeaderboard
+        );
 
         /// Profile Endpoints
         // TODO: may need to change this endpoint to socket event

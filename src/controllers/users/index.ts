@@ -119,6 +119,32 @@ const getProfileByUserName = async (req: any, res: Response) => {
     }
 };
 
+const getUserListForLeaderboard = async (req: any, res: Response) => {
+    try {
+        const users = await Users.getAllUsers();
+
+        let userlist = users.map((user) => {
+            return {
+                name: user.userProfile.name,
+                amount: user.balance.amount,
+                wallet: user.wallet,
+                solWon: user.userProfile.totalSolWon,
+                balloonPurchased: user.userProfile.balloonsBought,
+                gameWon: user.userProfile.gamesWon,
+            };
+        });
+
+        userlist.sort((a, b) => {
+            return Number(b.solWon) - Number(a.solWon);
+        });
+
+        return res.status(200).json(userlist);
+    } catch (e) {
+        logger.error(`- @ getAllUsers: ${e}`);
+        return res.status(500).json({ err: e });
+    }
+};
+
 /** Sample body input
 {
     discord?: string
@@ -414,6 +440,7 @@ export default {
     getMyProfile,
     getProfileByWallet,
     getProfileByUserName,
+    getUserListForLeaderboard,
     getUserInvitesFrom,
     getUserInvitesTo,
     updateMyProfile,
