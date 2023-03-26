@@ -8,6 +8,11 @@ export const StartingBalloonColors = [
     "purple",
     "blue",
     "pink",
+    "green",
+    "orange",
+    "robot",
+    "gradient",
+    "solana",
 ];
 
 const PLAYER_HEIGHT = 100;
