@@ -282,10 +282,14 @@ export class PopGame {
             if (!this.creatingGameRecord && !this.gameRecordId) {
                 this.creatingGameRecord = true;
 
-                Games.createEmptyGame().then((gameRecord) => {
-                    this.gameRecordId = gameRecord.id;
-                    this.creatingGameRecord = false;
-                });
+                Games.createEmptyGame()
+                    .then((gameRecord) => {
+                        this.gameRecordId = gameRecord.id;
+                        this.creatingGameRecord = false;
+                    })
+                    .catch((e) => {
+                        logger.warn("Error while create empty game:", e);
+                    });
             }
 
             this.hasBeenCleared = false; // For when the game is over
@@ -411,14 +415,17 @@ export class PopGame {
         }
     }
 
-    payPlayer(gameRecordId: number, winningPlayer: string) {
+    async payPlayer(gameRecordId: number, winningPlayer: string) {
         if (this.playerAlreadyPaid) return;
 
         logger.info(
             `Paying winning player ${winningPlayer} for game ${gameRecordId}`
         );
 
-        Debits.getSumAmountByGameId(this.gameRecordId).then((aggregate) => {
+        try {
+            const aggregate = await Debits.getSumAmountByGameId(
+                this.gameRecordId
+            );
             // TODO: Research the dangers of casting these number
             const houseCut = Math.floor(
                 Number(aggregate._sum.amount) * HOUSE_CUT
@@ -426,43 +433,44 @@ export class PopGame {
 
             const winnerCut = Number(aggregate._sum.amount) - houseCut;
 
-            Credits.credit(
+            const affiliateResult = await Users.getAffiliateUserByWallet(
+                winningPlayer
+            );
+            if (affiliateResult.err) return;
+
+            const creditResult = await Credits.credit(
                 winningPlayer,
                 winnerCut,
                 "winnings",
                 gameRecordId
-            ).then((result) => {
-                logger.debug(`Crediting user: ${winningPlayer}`);
+            );
 
-                this.popRoom.broadCastGameWinner(
-                    winningPlayer,
-                    Number(result.balance)
-                );
-            });
+            logger.debug(`Crediting user: ${winningPlayer}`);
+
+            this.popRoom.broadCastGameWinner(
+                winningPlayer,
+                Number(creditResult.balance)
+            );
 
             // Send rake amount of house cnt to affliliate user
-            Users.getAffiliateUserByWallet(winningPlayer).then((result) => {
-                if (result.err) {
-                } else {
-                    const affiliatePlayer = result.affiliatedUser.wallet;
-                    const affiliateCut = Math.floor(houseCut * AFFILIATE_RAKE);
-                    Credits.credit(
-                        affiliatePlayer,
-                        affiliateCut,
-                        "winnings",
-                        gameRecordId
-                    ).then(() => {
-                        logger.debug(
-                            `Crediting affiliate player of winner: ${affiliateCut}`
-                        );
-                        this.popRoom.updateAffiliateWinner(affiliatePlayer);
-                    });
-                }
-            });
-        });
+            const affiliatePlayer = affiliateResult.affiliatedUser.wallet;
+            const affiliateCut = Math.floor(houseCut * AFFILIATE_RAKE);
+            await Credits.credit(
+                affiliatePlayer,
+                affiliateCut,
+                "winnings",
+                gameRecordId
+            );
+            logger.debug(
+                `Crediting affiliate player of winner: ${affiliateCut}`
+            );
+            this.popRoom.updateAffiliateWinner(affiliatePlayer);
 
-        // Mark that this game has tried to pay the player
-        this.playerAlreadyPaid = true;
+            // Mark that this game has tried to pay the player
+            this.playerAlreadyPaid = true;
+        } catch (e) {
+            logger.error(" -> Error:", e);
+        }
     }
 
     getVelocityMagnitude(velocity: { x: number; y: number }) {
@@ -581,13 +589,17 @@ export class PopGame {
                         const balloon = this.state.balloons.get(
                             pair.bodyA.label
                         );
-
-                        balloon.balloonState = BalloonState.popping;
-                        setTimeout(() => {
-                            balloon.balloonState = BalloonState.popped;
-                        }, 1000);
-                        balloon.owner.remainingBalloons =
-                            balloon.owner.remainingBalloons - 1;
+                        if (
+                            balloon &&
+                            balloon.balloonState === BalloonState.unpopped
+                        ) {
+                            balloon.balloonState = BalloonState.popping;
+                            setTimeout(() => {
+                                balloon.balloonState = BalloonState.popped;
+                            }, 1000);
+                            balloon.owner.remainingBalloons =
+                                balloon.owner.remainingBalloons - 1;
+                        }
                     } else {
                         // this.removePlayer(pair.bodyA.label);
                         Matter.Composite.remove(this.world, pair.bodyB);
@@ -595,12 +607,17 @@ export class PopGame {
                         const balloon = this.state.balloons.get(
                             pair.bodyB.label
                         );
-                        balloon.balloonState = BalloonState.popping;
-                        setTimeout(() => {
-                            balloon.balloonState = BalloonState.popped;
-                        }, 1000);
-                        balloon.owner.remainingBalloons =
-                            balloon.owner.remainingBalloons - 1;
+                        if (
+                            balloon &&
+                            balloon.balloonState === BalloonState.unpopped
+                        ) {
+                            balloon.balloonState = BalloonState.popping;
+                            setTimeout(() => {
+                                balloon.balloonState = BalloonState.popped;
+                            }, 1000);
+                            balloon.owner.remainingBalloons =
+                                balloon.owner.remainingBalloons - 1;
+                        }
                     }
 
                     // Check for winner
@@ -626,7 +643,7 @@ export class PopGame {
                         const winner = playersStillInTheGame[0];
                         const player = this.state.players.get(winner[0]);
 
-                        this.state.winningPlayer = player.wallet;
+                        this.state.winningPlayer = player?.wallet ?? "Unknown";
                     }
                 }
             });
@@ -634,40 +651,51 @@ export class PopGame {
     }
 
     // I guess we're kind of saving seats
-    addPlayer(sessionId: string, userHandle: string, walletPubkey: string) {
-        let oldPlayerInfo: PopPlayer | undefined = undefined;
-        // Remove previous player when betting
-        this.state.players.forEach((player, key) => {
-            if (player.wallet === walletPubkey) {
-                this.availableBalloonColors.push(player.balloonColor);
-                oldPlayerInfo = this.state.players.get(key);
-                this.state.players.delete(key);
-            }
-        });
+    async addPlayer(sessionId: string, walletPubkey: string) {
+        try {
+            const userRecord = await Users.getUserProfileByWallet(walletPubkey);
+            const userHandle =
+                userRecord?.user.userProfile?.name || walletPubkey;
 
-        // Check if player already has balloons in the game
-        // Update the session id of the game player to match
-        // New just create a new player
+            let oldPlayerInfo: PopPlayer | undefined = undefined;
+            // Remove previous player when betting
+            this.state.players.forEach((player, key) => {
+                if (player.wallet === walletPubkey) {
+                    this.availableBalloonColors.push(player.balloonColor);
+                    oldPlayerInfo = this.state.players.get(key);
+                    this.state.players.delete(key);
+                }
+            });
 
-        const colorAssignment = this.availableBalloonColors.shift() || "purple";
+            // Check if player already has balloons in the game
+            // Update the session id of the game player to match
+            // New just create a new player
 
-        // TODO: Refactor how the popplayer record gets created
-        this.state.players.set(
-            sessionId,
-            new PopPlayer(
+            const colorAssignment =
+                this.availableBalloonColors.shift() || "purple";
+
+            // TODO: Refactor how the popplayer record gets created
+            this.state.players.set(
                 sessionId,
-                colorAssignment,
-                oldPlayerInfo?.startingBalloons ?? 0,
-                oldPlayerInfo?.remainingBalloons ?? 0,
-                userHandle,
-                0,
-                walletPubkey
-            ) // lots of arguments like is is a code smell.
-        );
+                new PopPlayer(
+                    sessionId,
+                    colorAssignment,
+                    oldPlayerInfo?.startingBalloons ?? 0,
+                    oldPlayerInfo?.remainingBalloons ?? 0,
+                    userHandle,
+                    0,
+                    walletPubkey
+                ) // lots of arguments like is is a code smell.
+            );
+        } catch (e) {
+            console.error("Error while adding player:", e);
+        }
     }
 
     removePlayer(sessionId) {
         const removingPlayer = this.state.players.get(sessionId);
+        if (!removingPlayer)
+            return { err: "Could not find player from client Id" };
 
         // If no current game remove player
 
@@ -701,20 +729,26 @@ export class PopGame {
             refundingPlayer.startingBalloons *
             LAMPORTS_PER_SOL;
 
-        const refundResult = await Debits.cancelPlayerAllGameDebitsByGameId(
-            refundingPlayer.wallet,
-            refundBalance,
-            this.gameRecordId
-        );
+        try {
+            const refundResult = await Debits.cancelPlayerAllGameDebitsByGameId(
+                refundingPlayer.wallet,
+                refundBalance,
+                this.gameRecordId
+            );
 
-        // return refunded wallet if canceled any debits
-        if (refundResult.count > 0) return refundingPlayer.wallet;
-        return;
+            // return refunded wallet if canceled any debits
+            if (refundResult.count > 0) return refundingPlayer.wallet;
+        } catch (e) {
+            console.log("Error while refund balloon purchaing");
+            console.error(e);
+        }
     }
 
     // Adds a balloon Body and updates the state schema
     addBalloon(playerSessionId) {
         const player = this.state.players.get(playerSessionId);
+        if (!player) return { err: "Could not get player from session Id" };
+
         const currentBalloonLength = Array.from(
             this.state.balloons.keys()
         ).length;
@@ -764,34 +798,48 @@ export class PopGame {
     // Attempts to buy balloons for the user
     async buyBalloons(userWallet, sessionId, numberOfBalloons, gameId) {
         const player = this.state.players[sessionId];
-        const playerBalance = await Credits.getBalance(userWallet);
+        if (!player) return { err: "Could not get player from session Id" };
 
-        if (
-            player.startingBalloons + numberOfBalloons >
-            MAX_PLAYER_BALLOON_COUNT
-        ) {
+        try {
+            const playerBalance = await Credits.getBalance(userWallet);
+
+            if (
+                player.startingBalloons + numberOfBalloons >
+                MAX_PLAYER_BALLOON_COUNT
+            ) {
+                return {
+                    err: "Too Many balloons for Player",
+                };
+            }
+
+            const balloonCost =
+                this.balloonPrice * numberOfBalloons * LAMPORTS_PER_SOL;
+            if (balloonCost > playerBalance.balance) {
+                return {
+                    err: "Not Enough Credits",
+                };
+            }
+
+            const debitResult = await Debits.debit(
+                userWallet,
+                balloonCost,
+                gameId
+            );
+
+            player.startingBalloons =
+                numberOfBalloons + player.startingBalloons;
+            player.remainingBalloons =
+                numberOfBalloons + player.remainingBalloons;
+
             return {
-                err: "Too Many balloons for Player",
+                err: null,
+                msg: `Bought ${numberOfBalloons}`,
+                balance: debitResult.balance,
+            };
+        } catch (e) {
+            return {
+                err: e,
             };
         }
-
-        const balloonCost =
-            this.balloonPrice * numberOfBalloons * LAMPORTS_PER_SOL;
-        if (balloonCost > playerBalance.balance) {
-            return {
-                err: "Not Enough Credits",
-            };
-        }
-
-        const debitResult = await Debits.debit(userWallet, balloonCost, gameId);
-
-        player.startingBalloons = numberOfBalloons + player.startingBalloons;
-        player.remainingBalloons = numberOfBalloons + player.remainingBalloons;
-
-        return {
-            err: null,
-            msg: `Bought ${numberOfBalloons}`,
-            balance: debitResult.balance,
-        };
     }
 }

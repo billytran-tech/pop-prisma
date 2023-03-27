@@ -31,16 +31,20 @@ export class PopChatRoom extends Room {
                 process.env.SECRET
             ) as JwtPayload;
 
-            const result = await Users.getUserProfileByWallet(
-                decodedJwt.publicKey
-            );
-
             let chatHandle;
-            if (result.user) {
-                chatHandle =
-                    result.user.userProfile.name ||
-                    decodedJwt.publicKey.slice(0, 5); // Maybe should use db record
-            } else {
+            try {
+                const result = await Users.getUserProfileByWallet(
+                    decodedJwt.publicKey
+                );
+
+                if (result.user) {
+                    chatHandle =
+                        result.user.userProfile.name ||
+                        decodedJwt.publicKey.slice(0, 5); // Maybe should use db record
+                } else {
+                    chatHandle = decodedJwt.publicKey.slice(0, 5);
+                }
+            } catch (e) {
                 chatHandle = decodedJwt.publicKey.slice(0, 5);
             }
 
@@ -71,13 +75,20 @@ export class PopChatRoom extends Room {
 
             // If it Checks out
             const newHandle = setHandleMsg.newHandle;
-            const result = await Users.updateUserName(userPubKey, newHandle);
+            try {
+                const result = await Users.updateUserName(
+                    userPubKey,
+                    newHandle
+                );
 
-            this.updateUserHandleinHistory(userPubKey, newHandle);
+                this.updateUserHandleinHistory(userPubKey, newHandle);
 
-            result.err
-                ? client.send("error", result)
-                : client.send("set-handle-success", result);
+                result.err
+                    ? client.send("error", result)
+                    : client.send("set-handle-success", result);
+            } catch (e) {
+                client.send("error", { err: e });
+            }
         });
 
         // Client is asking for the chat History

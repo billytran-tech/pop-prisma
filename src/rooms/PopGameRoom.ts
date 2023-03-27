@@ -5,7 +5,6 @@ import logger from "loglevel";
 import { PopGame } from "../popGame/popGame";
 import { PopGameState, PopGameStates } from "../popGame/popGameState";
 import { PopPlayer } from "../popGame/popPlayer";
-import Users from "../database/users";
 
 export class PopGameRoom extends Room<PopGameState> {
     maxClients = 15; // Change this
@@ -53,9 +52,18 @@ export class PopGameRoom extends Room<PopGameState> {
                     logger.warn(`Buy balloon request with no verified jwt`);
                     client.send("error", { err: "Could not buy Balloons!" });
                 } else {
-                    const player: PopPlayer = this.popGame.state.players.get(
-                        client.sessionId
-                    );
+                    const player: PopPlayer | undefined =
+                        this.popGame.state.players.get(client.sessionId);
+
+                    if (!player) {
+                        logger.error(
+                            ` -> Error: could not get player from session id`
+                        );
+                        client.send("error", {
+                            err: "could not get player from session id",
+                        });
+                        return;
+                    }
 
                     // TODO: Make sure things match up here
                     player.wallet = decodedAuthToken.publicKey;
@@ -119,11 +127,13 @@ export class PopGameRoom extends Room<PopGameState> {
             `is joining the ${this.popGame.balloonPrice} game`
         );
 
-        const pubKey = options.decodedJwt.publicKey;
-        const userRecord = await Users.getUserProfileByWallet(pubKey);
-        const userHandle = userRecord?.user.userProfile?.name || pubKey;
+        try {
+            const pubKey = options.decodedJwt.publicKey;
 
-        this.popGame.addPlayer(client.sessionId, userHandle, pubKey);
+            this.popGame.addPlayer(client.sessionId, pubKey);
+        } catch (e) {
+            logger.error(` -> Error:`, e);
+        }
     }
 
     // We don't want to remove the player entirely
@@ -142,19 +152,23 @@ export class PopGameRoom extends Room<PopGameState> {
             `is leaving the ${this.popGame.balloonPrice} game`
         );
 
-        // const player = this.popGame.state.players[client.sessionId];
+        try {
+            // const player = this.popGame.state.players[client.sessionId];
 
-        // check if should refund before remove player
-        const wallet = await this.popGame.refundPurchasedBalloons(
-            client.sessionId
-        );
-        // emit balance updated event if refunded
-        if (wallet) client.send("update-balance", { wallet });
+            // check if should refund before remove player
+            const wallet = await this.popGame.refundPurchasedBalloons(
+                client.sessionId
+            );
+            // emit balance updated event if refunded
+            if (wallet) client.send("update-balance", { wallet });
 
-        // Remove client from this game server
-        // so that ignore all event from this room
-        this.popGame.removePlayer(client.sessionId);
-        client.leave();
+            // Remove client from this game server
+            // so that ignore all event from this room
+            this.popGame.removePlayer(client.sessionId);
+            client.leave();
+        } catch (e) {
+            logger.error(` -> Error:`, e);
+        }
     }
 
     onDispose() {
