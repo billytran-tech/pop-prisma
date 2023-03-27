@@ -18,15 +18,20 @@ export class AuthRoom extends Room {
     }
 
     async onAuth(client: Client, options: any) {
-        const response = await request
-            .get(`https://graph.facebook.com/debug_token`)
-            .query({
-                input_token: options.accessToken,
-                access_token: FACEBOOK_APP_TOKEN,
-            })
-            .set("Accept", "application/json");
+        try {
+            const response = await request
+                .get(`https://graph.facebook.com/debug_token`)
+                .query({
+                    input_token: options.accessToken,
+                    access_token: FACEBOOK_APP_TOKEN,
+                })
+                .set("Accept", "application/json");
 
-        return response.body.data;
+            return response.body.data;
+        } catch (e) {
+            console.log("Auth Error:", e);
+            return {};
+        }
     }
 
     onJoin(client: Client, options: any, auth: any) {
