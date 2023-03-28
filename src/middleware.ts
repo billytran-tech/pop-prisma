@@ -14,16 +14,21 @@ export function authenticateToken(req, res, next) {
 
     if (!token || token == "null") return res.sendStatus(401);
 
-    jwt.verify(
-        token,
-        process.env.SECRET as string,
-        (err: any, payload: any) => {
-            if (!payload) return res.sendStatus(403);
-            req.wallet = payload.publicKey;
+    try {
+        jwt.verify(
+            token,
+            process.env.SECRET as string,
+            (err: any, payload: any) => {
+                if (!payload) return res.sendStatus(403);
+                req.wallet = payload.publicKey;
 
-            if (err) return res.sendStatus(403);
+                if (err) return res.sendStatus(403);
 
-            next();
-        }
-    );
+                next();
+            }
+        );
+    } catch (e) {
+        console.error("jwt verify failed");
+        res.sendStatus(403);
+    }
 }

@@ -41,11 +41,14 @@ export class PopGameRoom extends Room<PopGameState> {
                     };
                 }
 
-                // Check if the JWT is valid
-                const decodedAuthToken: any = jwt.verify(
-                    message.authToken,
-                    process.env.SECRET
-                );
+                let decodedAuthToken;
+                try {
+                    // Check if the JWT is valid
+                    decodedAuthToken = jwt.verify(
+                        message.authToken,
+                        process.env.SECRET
+                    );
+                } catch (e) {}
 
                 if (!decodedAuthToken) {
                     // Notify client
