@@ -433,11 +433,6 @@ export class PopGame {
 
             const winnerCut = Number(aggregate._sum.amount) - houseCut;
 
-            const affiliateResult = await Users.getAffiliateUserByWallet(
-                winningPlayer
-            );
-            if (affiliateResult.err) return;
-
             const creditResult = await Credits.credit(
                 winningPlayer,
                 winnerCut,
@@ -452,6 +447,14 @@ export class PopGame {
                 Number(creditResult.balance)
             );
 
+            // Mark that this game has tried to pay the player
+            this.playerAlreadyPaid = true;
+
+            const affiliateResult = await Users.getAffiliateUserByWallet(
+                winningPlayer
+            );
+            if (affiliateResult.err) return;
+
             // Send rake amount of house cnt to affliliate user
             const affiliatePlayer = affiliateResult.affiliatedUser.wallet;
             const affiliateCut = Math.floor(houseCut * AFFILIATE_RAKE);
@@ -465,9 +468,6 @@ export class PopGame {
                 `Crediting affiliate player of winner: ${affiliateCut}`
             );
             this.popRoom.updateAffiliateWinner(affiliatePlayer);
-
-            // Mark that this game has tried to pay the player
-            this.playerAlreadyPaid = true;
         } catch (e) {
             logger.error(" -> Error:", e);
         }
