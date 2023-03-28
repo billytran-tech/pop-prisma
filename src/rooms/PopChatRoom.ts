@@ -26,10 +26,16 @@ export class PopChatRoom extends Room {
             );
             const messageJwt = message.jwt;
 
-            const decodedJwt = jwt.verify(
-                messageJwt,
-                process.env.SECRET
-            ) as JwtPayload;
+            let decodedJwt;
+            try {
+                decodedJwt = jwt.verify(
+                    messageJwt,
+                    process.env.SECRET
+                ) as JwtPayload;
+            } catch (e) {
+                logger.error("jwt verify failed while create room", e);
+                return;
+            }
 
             let chatHandle;
             try {
@@ -66,10 +72,17 @@ export class PopChatRoom extends Room {
         this.onMessage("set-handle", async (client, setHandleMsg) => {
             const messageJwt = setHandleMsg.jwt;
 
-            const decodedJwt = jwt.verify(
-                messageJwt,
-                process.env.SECRET
-            ) as JwtPayload;
+            let decodedJwt;
+            try {
+                decodedJwt = jwt.verify(
+                    messageJwt,
+                    process.env.SECRET
+                ) as JwtPayload;
+            } catch (e) {
+                logger.error("jwt verify failed", e);
+                client.send("error", { err: `jwt verify failed: ${e}` });
+                return;
+            }
 
             const userPubKey = decodedJwt.publicKey;
 
