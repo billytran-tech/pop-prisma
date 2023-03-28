@@ -422,6 +422,8 @@ export class PopGame {
             `Paying winning player ${winningPlayer} for game ${gameRecordId}`
         );
 
+        // Mark that this game has tried to pay the player
+        this.playerAlreadyPaid = true;
         try {
             const aggregate = await Debits.getSumAmountByGameId(
                 this.gameRecordId
@@ -446,9 +448,6 @@ export class PopGame {
                 winningPlayer,
                 Number(creditResult.balance)
             );
-
-            // Mark that this game has tried to pay the player
-            this.playerAlreadyPaid = true;
 
             const affiliateResult = await Users.getAffiliateUserByWallet(
                 winningPlayer
