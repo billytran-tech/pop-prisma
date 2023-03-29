@@ -122,6 +122,7 @@ const deposit = async (
 
         return { err: null, updatedBalance };
     });
+    if (updatedBalance.err) return { err: updatedBalance.err };
 
     return { balance: updatedBalance.updatedBalance.amount };
 };
@@ -198,7 +199,7 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
     if (typeof withdrawAmount !== "number") {
         return { err: "Withdraw amount is not a number!" };
     }
-    const withdrawCreditAmount = Math.floor(withdrawAmount * LAMPORTS_PER_SOL);
+    let withdrawCreditAmount = Math.floor(withdrawAmount * LAMPORTS_PER_SOL);
     const userRecord = await db.user.findFirst({
         where: { wallet: userWallet },
         include: { balance: true },
@@ -216,7 +217,7 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
                 userBalance,
                 withdrawCreditAmount
             );
-            return { err: insufficientAmountError, withdrawCreditAmount: null };
+            return { err: insufficientAmountError };
         }
 
         // Update the balance amount and create a debit record
@@ -235,10 +236,15 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
             return { err: "User does not have enough credits to withdraw" };
         }
 
+        // Check Play Wallet Balance
+        const vaultBalance = await solana.getBalance(popKeypair.publicKey);
+        if (vaultBalance < withdrawCreditAmount)
+            return { err: "Insufficient play wallet balance" };
+
         // Create the withdraw Record
         const withdrawRecord = await db.withdraw.create({
             data: {
-                amount: BigInt(Math.floor(withdrawCreditAmount)),
+                amount: BigInt(withdrawCreditAmount),
                 // amount: { set: withdrawCreditAmount },
                 user: { connect: { id: userRecord.id } },
                 balance: { connect: { id: userRecord.balance.id } },
@@ -261,41 +267,53 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
         };
     });
 
-    // Actually Send Sol
-    const withdrawTx = new Transaction();
-    const userPubkey = new PublicKey(userWallet);
-    const transferIx = SystemProgram.transfer({
-        fromPubkey: popKeypair.publicKey,
-        toPubkey: userPubkey,
-        lamports: withdrawCreditAmount,
-    });
-    withdrawTx.add(transferIx);
+    // Do not transfer SOL if there is error while debit
+    if (amount.err) return { err: amount.err };
 
-    const txSignature = await solana.sendTransaction(withdrawTx, [popKeypair]);
-    await db.withdraw.update({
-        where: { id: amount.record.id },
-        data: { txSignature: txSignature, updatedAt: new Date() },
-    });
+    try {
+        // Actually Send Sol
+        const withdrawTx = new Transaction();
+        const userPubkey = new PublicKey(userWallet);
+        const transferIx = SystemProgram.transfer({
+            fromPubkey: popKeypair.publicKey,
+            toPubkey: userPubkey,
+            lamports: withdrawCreditAmount,
+        });
+        withdrawTx.add(transferIx);
 
-    // Might want to add retries or soemthing on this one
-    const result = await solana.confirmTransaction(txSignature, "processed");
-    if (!result.value.err) {
+        const txSignature = await solana.sendTransaction(withdrawTx, [
+            popKeypair,
+        ]);
         await db.withdraw.update({
             where: { id: amount.record.id },
-            data: {
-                txSignature: txSignature,
-                updatedAt: new Date(),
-                confirmed: true,
-            },
+            data: { txSignature: txSignature, updatedAt: new Date() },
         });
-    }
 
-    return {
-        txSignature,
-        withdrawCreditAmount,
-        solAmount: withdrawCreditAmount,
-        remainingBalance: amount.remainingBalance,
-    };
+        // Might want to add retries or soemthing on this one
+        const result = await solana.confirmTransaction(
+            txSignature,
+            "processed"
+        );
+        if (!result.value.err) {
+            await db.withdraw.update({
+                where: { id: amount.record.id },
+                data: {
+                    txSignature: txSignature,
+                    updatedAt: new Date(),
+                    confirmed: true,
+                },
+            });
+        }
+
+        return {
+            txSignature,
+            withdrawCreditAmount,
+            solAmount: withdrawCreditAmount,
+            remainingBalance: amount.remainingBalance,
+        };
+    } catch (e) {
+        return { err: e };
+    }
 };
 
 // Get the credit balance for a user
