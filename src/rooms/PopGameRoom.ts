@@ -85,8 +85,23 @@ export class PopGameRoom extends Room<PopGameState> {
                     if (buyBalloonsResult.err) {
                         client.send("error", buyBalloonsResult);
                     } else {
-                        this.popGame.state.bettingEndsAt =
-                            this.popGame.state.bettingEndsAt + 3000; // Add 3 Seconds everytime somebody bets
+                        // Get betting players
+                        let playersWithStartingBalloons = 0;
+                        Array.from(this.state.players.keys()).map(
+                            (sessionId) => {
+                                const player =
+                                    this.state.players.get(sessionId);
+                                if (player.startingBalloons > 0)
+                                    playersWithStartingBalloons =
+                                        playersWithStartingBalloons + 1;
+                            }
+                        );
+
+                        // Set bet ends time only there are more than two betting players
+                        if (playersWithStartingBalloons > 1) {
+                            this.popGame.state.bettingEndsAt =
+                                this.popGame.state.bettingEndsAt + 3000; // Add 3 Seconds everytime somebody bets
+                        }
                         client.send("buy-balloon-success", {
                             ...buyBalloonsResult,
                             balance: Number(buyBalloonsResult.balance),
