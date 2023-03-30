@@ -7,7 +7,7 @@ import { PopGameState, PopGameStates } from "../popGame/popGameState";
 import { PopPlayer } from "../popGame/popPlayer";
 
 export class PopGameRoom extends Room<PopGameState> {
-    maxClients = 15; // Change this
+    maxClients = 10; // Change this
 
     popGame: PopGame;
 
@@ -132,6 +132,8 @@ export class PopGameRoom extends Room<PopGameState> {
 
         try {
             const pubKey = options.decodedJwt.publicKey;
+
+            if (options.role && options.role === "spectator") return;
 
             this.popGame.addPlayer(client.sessionId, pubKey);
         } catch (e) {
