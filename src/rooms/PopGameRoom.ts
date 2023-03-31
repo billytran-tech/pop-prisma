@@ -1,6 +1,6 @@
 import { Room, Client } from "colyseus";
 import jwt, { JwtPayload } from "jsonwebtoken";
-import logger from "loglevel";
+import { logger } from "../logger";
 
 import { PopGame } from "../popGame/popGame";
 import { PopGameState, PopGameStates } from "../popGame/popGameState";
@@ -30,7 +30,10 @@ export class PopGameRoom extends Room<PopGameState> {
                 client,
                 message: { balloonCount: number; authToken: string }
             ) => {
-                logger.debug(`Received Message to buy balloons`);
+                logger.debug(
+                    "$$ buy-balloons:",
+                    `Received Message to buy balloons`
+                );
                 // Check if the game is betting right now
                 if (
                     this.popGame.state.currentGameState !==
@@ -52,7 +55,10 @@ export class PopGameRoom extends Room<PopGameState> {
 
                 if (!decodedAuthToken) {
                     // Notify client
-                    logger.warn(`Buy balloon request with no verified jwt`);
+                    logger.warn(
+                        "$$ buy-balloons:",
+                        `Buy balloon request with no verified jwt`
+                    );
                     client.send("error", { err: "Could not buy Balloons!" });
                 } else {
                     const player: PopPlayer | undefined =
@@ -60,7 +66,8 @@ export class PopGameRoom extends Room<PopGameState> {
 
                     if (!player) {
                         logger.error(
-                            ` -> Error: could not get player from session id`
+                            "$$ buy-balloons:",
+                            `could not get player from session id`
                         );
                         client.send("error", {
                             err: "could not get player from session id",
@@ -71,6 +78,7 @@ export class PopGameRoom extends Room<PopGameState> {
                     // TODO: Make sure things match up here
                     player.wallet = decodedAuthToken.publicKey;
                     logger.info(
+                        "$$ buy-balloons:",
                         `${player.wallet} is buying ${message.balloonCount} balloons`
                     );
 
@@ -128,6 +136,7 @@ export class PopGameRoom extends Room<PopGameState> {
             options.decodedJwt = decodedJwt;
         } catch (e) {
             logger.warn(
+                "$$ onAuth:",
                 `Could not decod jwt for incoming join. User is not logged propbably.`
             );
 
@@ -140,6 +149,7 @@ export class PopGameRoom extends Room<PopGameState> {
     // When an individual joins the room
     async onJoin(client: Client, options: any) {
         logger.info(
+            "$$ onJoin:",
             `Client`,
             client.sessionId,
             `is joining the ${this.popGame.balloonPrice} game`
@@ -152,7 +162,7 @@ export class PopGameRoom extends Room<PopGameState> {
 
             this.popGame.addPlayer(client.sessionId, pubKey);
         } catch (e) {
-            logger.error(` -> Error:`, e);
+            logger.error("$$ onJoin:", e);
         }
     }
 
@@ -167,6 +177,7 @@ export class PopGameRoom extends Room<PopGameState> {
         }
 
         logger.info(
+            "$$ onLeave:",
             `Client`,
             client.sessionId,
             `is leaving the ${this.popGame.balloonPrice} game`
@@ -187,12 +198,16 @@ export class PopGameRoom extends Room<PopGameState> {
             this.popGame.removePlayer(client.sessionId);
             client.leave();
         } catch (e) {
-            logger.error(` -> Error:`, e);
+            logger.error("$$ onLeave:", e);
         }
     }
 
     onDispose() {
-        logger.info("Dispose StateHandlerRoom", this.popGame.balloonPrice);
+        logger.info(
+            "$$ onDispose:",
+            "Dispose StateHandlerRoom",
+            this.popGame.balloonPrice
+        );
     }
 
     // Broadcast a message to downstream clients

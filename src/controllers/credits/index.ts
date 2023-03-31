@@ -1,6 +1,6 @@
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { Response } from "express";
-import logger from "loglevel";
+import { logger } from "../../logger";
 
 import Credits from "../../database/credits";
 import { APIRequest } from "../../middleware";

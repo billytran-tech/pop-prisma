@@ -2,7 +2,7 @@ import { PublicKey } from "@solana/web3.js";
 import bs58 from "bs58";
 import { Request, Response } from "express";
 import jwt from "jsonwebtoken";
-import logger from "loglevel";
+import { logger } from "../../logger";
 import nacl from "tweetnacl";
 import { request } from "undici";
 import {

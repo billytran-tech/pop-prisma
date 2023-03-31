@@ -1,5 +1,6 @@
 import { range } from "lodash";
 import Matter, { Engine } from "matter-js";
+import { logger } from "../logger";
 
 import { PopGame } from "./popGame";
 import { Dart } from "./popGameState";
@@ -266,7 +267,7 @@ class DartManager {
     }
 
     reset() {
-        console.log("Resetting dart manager");
+        // logger.info("Resetting dart manager");
 
         this.singlesRound = 6;
         this.doublesRound = 4;

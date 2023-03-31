@@ -1,6 +1,6 @@
 import { PublicKey } from "@solana/web3.js";
 import { Response } from "express";
-import logger from "loglevel";
+import { logger } from "../../logger";
 
 import solana from "../../solana";
 

@@ -1,7 +1,7 @@
 import { MapSchema } from "@colyseus/schema";
-import { Keypair, LAMPORTS_PER_SOL } from "@solana/web3.js";
+import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { random } from "lodash";
-import logger from "loglevel";
+import { logger } from "../logger";
 import _ from "lodash";
 import Matter, { Bodies } from "matter-js";
 
@@ -315,7 +315,7 @@ export class PopGame {
                             this.addBalloon(sessionId);
                         });
                     } else {
-                        logger.info(`Player did not bet marking as inactive`);
+                        logger.debug(`Player did not bet marking as inactive`);
                         player.inactiveRounds = player.inactiveRounds + 1;
                     }
                 });
@@ -362,7 +362,7 @@ export class PopGame {
                     const player = this.state.players.get(keys[i]);
                     if (!player) continue;
 
-                    console.log(
+                    logger.debug(
                         "Players inactive rounds ",
                         player.sessionId,
                         player.inactiveRounds
@@ -370,10 +370,10 @@ export class PopGame {
                     if (
                         player.inactiveRounds >= MAX_INACTIVE_ROUNDS_FOR_PLAYER
                     ) {
-                        logger.info(`Removing player ${player.sessionId}`);
+                        logger.debug(`Removing player ${player.sessionId}`);
                         this.removePlayer(player.sessionId);
                     } else {
-                        console.log("Here", player);
+                        logger.debug("Here", player);
 
                         for (let j = i - 1; j >= 0; --j) {
                             const member = this.state.players.get(keys[j]);
@@ -687,7 +687,7 @@ export class PopGame {
                 ) // lots of arguments like is is a code smell.
             );
         } catch (e) {
-            console.error("Error while adding player:", e);
+            logger.error("Error while adding player:", e);
         }
     }
 
@@ -705,7 +705,7 @@ export class PopGame {
         this.availableBalloonColors.push(removingPlayer.balloonColor);
 
         this.state.players.delete(sessionId);
-        console.log("players", Array.from(this.state.players.keys()));
+        logger.debug("players", Array.from(this.state.players.keys()));
     }
 
     async refundPurchasedBalloons(sessionId) {
@@ -738,8 +738,7 @@ export class PopGame {
             // return refunded wallet if canceled any debits
             if (refundResult.count > 0) return refundingPlayer.wallet;
         } catch (e) {
-            console.log("Error while refund balloon purchaing");
-            console.error(e);
+            logger.error("Error while refund balloon purchaing", e);
         }
     }
 

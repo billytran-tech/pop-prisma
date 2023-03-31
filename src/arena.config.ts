@@ -2,7 +2,7 @@ import Arena from "@colyseus/arena";
 import { monitor } from "@colyseus/monitor";
 import cors from "cors";
 import express from "express";
-import * as logger from "loglevel";
+import { logger } from "./logger";
 import path from "path";
 import serveIndex from "serve-index";
 
@@ -17,8 +17,6 @@ import {
     UsersController,
 } from "./controllers";
 import { authenticateToken } from "./middleware";
-
-logger.setLevel(logger.levels.INFO);
 
 (BigInt.prototype as any).toJSON = function () {
     return this.toString();
@@ -65,7 +63,7 @@ export default Arena({
             .enableRealtimeListing();
 
         gameServer.onShutdown(function () {
-            logger.warn(`Game Server is Going down.`);
+            logger.warn(`🧨 Game Server is Going down.`);
         });
     },
 

@@ -1,6 +1,6 @@
 import { Room } from "colyseus";
 import jwt, { JwtPayload } from "jsonwebtoken";
-import logger from "loglevel";
+import { logger } from "../logger";
 
 import Users from "../database/users";
 
@@ -18,7 +18,8 @@ export class PopChatRoom extends Room {
     onCreate(options) {
         this.autoDispose = false;
         this.onMessage("message", async (client, message) => {
-            console.log(
+            logger.info(
+                "$$ message:",
                 "ChatRoom received message from",
                 client.sessionId,
                 ":",
@@ -33,7 +34,11 @@ export class PopChatRoom extends Room {
                     process.env.SECRET
                 ) as JwtPayload;
             } catch (e) {
-                logger.error("jwt verify failed while create room", e);
+                logger.error(
+                    "$$ message:",
+                    "jwt verify failed while create room",
+                    e
+                );
                 return;
             }
 
@@ -79,7 +84,7 @@ export class PopChatRoom extends Room {
                     process.env.SECRET
                 ) as JwtPayload;
             } catch (e) {
-                logger.error("jwt verify failed", e);
+                logger.error("$$ set-handle:", "jwt verify failed", e);
                 client.send("error", { err: `jwt verify failed: ${e}` });
                 return;
             }
@@ -111,16 +116,17 @@ export class PopChatRoom extends Room {
     }
 
     onJoin(client) {
-        console.log("User Joined");
+        logger.info("$$ onJoin:", "User Joined ChatRoom", client.sessionId);
         this.broadcast("messages", `${client.sessionId} joined.`);
     }
 
     onLeave(client) {
+        logger.info("$$ onLeave:", "User Left ChatRoom", client.sessionId);
         this.broadcast("messages", `${client.sessionId} left.`);
     }
 
     onDispose() {
-        logger.info(`Disposing of chat room`);
+        logger.info("$$ onDispose:", `Disposing of chat room`);
     }
 
     // Pushes a single message into the history
