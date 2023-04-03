@@ -10,3 +10,4 @@ development.env
 .env
 development.env
 dist/
+*.log

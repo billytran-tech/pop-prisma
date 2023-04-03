@@ -6,7 +6,7 @@ import {
     LAMPORTS_PER_SOL,
 } from "@solana/web3.js";
 import { orderBy, compact } from "lodash";
-import logger from "loglevel";
+import { logger } from "../../logger";
 
 import db from "..";
 import Debits from "../debits";
@@ -53,7 +53,7 @@ const deposit = async (
                 "processed"
             );
 
-            console.log("HERERELRKIJLJKD", result);
+            // console.log("HERERELRKIJLJKD", result);
 
             if (result.value.err) {
                 return { err: "Could not confirm transaction " };
@@ -68,7 +68,7 @@ const deposit = async (
             logger.error("Attempts", attempts);
 
             if (attempts == 0) {
-                console.log("Could not confirm");
+                // console.log("Could not confirm");
                 return { err: "Could not confirm transaction " };
             }
         }
@@ -212,11 +212,11 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
         // Check Balance
         const userBalance = await getBalance(userWallet);
         if (userBalance.balance < withdrawCreditAmount) {
-            console.log(
-                insufficientAmountError,
-                userBalance,
-                withdrawCreditAmount
-            );
+            // logger.debug(
+            //     insufficientAmountError,
+            //     userBalance,
+            //     withdrawCreditAmount
+            // );
             return { err: insufficientAmountError };
         }
 

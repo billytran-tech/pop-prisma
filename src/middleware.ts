@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import { Request } from "express";
+import { logger } from "./logger";
 
 /// Extended Request interfact which applied auth middleware
 /// has wallet field from authToken
@@ -28,7 +29,7 @@ export function authenticateToken(req, res, next) {
             }
         );
     } catch (e) {
-        console.error("jwt verify failed");
+        logger.error("@authenticateToken:", "jwt verify failed");
         res.sendStatus(403);
     }
 }
