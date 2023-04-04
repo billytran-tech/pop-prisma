@@ -535,6 +535,23 @@ export class PopGame {
             const stateDart = this.state.darts[label];
             const matterDart = this.darts[label];
 
+            // Check if the dart is out of bounds to remove
+            const xLimit =
+                this.wallWidth + this.worldDimensions.height + this.wallWidth;
+            const yLimit =
+                this.wallWidth + this.worldDimensions.height + this.wallWidth;
+            if (matterDart.position.x >= xLimit) {
+                this.dartManager.removeDart(label);
+            } else if (matterDart.position.x < 0) {
+                this.dartManager.removeDart(label);
+            }
+
+            if (matterDart.position.y >= yLimit) {
+                this.dartManager.removeDart(label);
+            } else if (matterDart.position.y < 0) {
+                this.dartManager.removeDart(label);
+            }
+
             let velocityAngle;
             if (matterDart.velocity.x > 0) {
                 velocityAngle = Math.atan(
