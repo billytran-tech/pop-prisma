@@ -266,6 +266,16 @@ class DartManager {
         }
     }
 
+    removeDart(label: string) {
+        const dartBody = this.popGame.darts[label]; // These are the Matter JS bodies.
+        if (!dartBody) return;
+
+        Matter.Composite.remove(this.popGame.world, dartBody);
+
+        delete this.popGame.darts[label];
+        this.popGame.state.darts.delete(label);
+    }
+
     reset() {
         // logger.info("Resetting dart manager");
 
