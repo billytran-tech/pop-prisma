@@ -7,7 +7,7 @@ export const redirect = encodeURIComponent(REDIRECT_URL);
 
 /// Gameconfig record/object
 export const BALLOON_SPEED = 3;
-export const MAX_PLAYER_BALLOON_COUNT = 20;
+export const MAX_PLAYER_BALLOON_COUNT = 10;
 export const HOUSE_CUT = 0.05;
 export const AFFILIATE_RAKE = 0.1;
 export const MAX_INACTIVE_ROUNDS_FOR_PLAYER = 2; // The maximum number of rounds a user can sit out, without getting kicked from the game
