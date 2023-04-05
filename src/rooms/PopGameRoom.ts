@@ -5,6 +5,7 @@ import { logger } from "../logger";
 import { PopGame } from "../popGame/popGame";
 import { PopGameState, PopGameStates } from "../popGame/popGameState";
 import { PopPlayer } from "../popGame/popPlayer";
+import { ROOM_FULL_FILLED_ERROR } from "./errors";
 
 export class PopGameRoom extends Room<PopGameState> {
     maxClients = 10; // Change this
@@ -127,6 +128,14 @@ export class PopGameRoom extends Room<PopGameState> {
     }
 
     onAuth(client, options, req) {
+        if (this.locked) {
+            logger.warn(
+                "$$ onAuth:",
+                `Could not connect new client because max clients reached`
+            );
+            client.leave(ROOM_FULL_FILLED_ERROR);
+            return false;
+        }
         try {
             const decodedJwt = jwt.verify(
                 options.accessToken,
@@ -137,7 +146,7 @@ export class PopGameRoom extends Room<PopGameState> {
         } catch (e) {
             logger.warn(
                 "$$ onAuth:",
-                `Could not decod jwt for incoming join. User is not logged propbably.`
+                `Could not decode jwt for incoming join. User is not logged propbably.`
             );
 
             return false;
