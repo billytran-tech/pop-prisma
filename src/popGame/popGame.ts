@@ -378,6 +378,7 @@ export class PopGame {
                     ) {
                         logger.debug(`Removing player ${player.sessionId}`);
                         this.removePlayer(player.sessionId);
+                        this.tryJoinSpectatorAsPlayer();
                     } else {
                         logger.debug("Here", player);
 
@@ -675,10 +676,6 @@ export class PopGame {
     // I guess we're kind of saving seats
     async addPlayer(sessionId: string, walletPubkey: string) {
         try {
-            const userRecord = await Users.getUserProfileByWallet(walletPubkey);
-            const userHandle =
-                userRecord?.user.userProfile?.name || walletPubkey;
-
             let oldPlayerInfo: PopPlayer | undefined = undefined;
             // Remove previous player when betting
             this.state.players.forEach((player, key) => {
@@ -689,9 +686,22 @@ export class PopGame {
                 }
             });
 
+            // join as spectator if room locked
+            if (this.state.players.size >= maxPlayerClients) {
+                this.addSpectator(sessionId, walletPubkey);
+                logger.warn(
+                    `$$ onJoin: [${this.popRoom.roomName}]`,
+                    `Sit down a player as spectator because max player clients reached`
+                );
+                return;
+            }
+
             // Check if player already has balloons in the game
             // Update the session id of the game player to match
             // New just create a new player
+            const userRecord = await Users.getUserProfileByWallet(walletPubkey);
+            const userHandle =
+                userRecord?.user.userProfile?.name || walletPubkey;
 
             const colorAssignment =
                 this.availableBalloonColors.shift() || "purple";
@@ -709,13 +719,17 @@ export class PopGame {
                     walletPubkey
                 ) // lots of arguments like is is a code smell.
             );
-            if (this.state.players.size >= maxPlayerClients) {
-                logger.info(
-                    `$$ addPlayer: [${this.popRoom.roomName}]`,
-                    "Room locked"
-                );
-                this.state.locked = true;
-            }
+            logger.info(
+                `$$ onJoin: [${this.popRoom.roomName}]`,
+                `New player added. Current players count ${this.popRoom.popGame.state.players.size}`
+            );
+            // if (this.state.players.size >= maxPlayerClients) {
+            //     logger.info(
+            //         `$$ addPlayer: [${this.popRoom.roomName}]`,
+            //         "Room locked"
+            //     );
+            //     this.state.locked = true;
+            // }
         } catch (e) {
             logger.error("Error while adding player:", e);
         }
@@ -736,13 +750,13 @@ export class PopGame {
 
         this.state.players.delete(sessionId);
 
-        if (this.state.players.size < maxPlayerClients) {
-            this.state.locked = false;
-            logger.info(
-                `$$ removePlayer: [${this.popRoom.roomName}]`,
-                "Room unlocked"
-            );
-        }
+        // if (this.state.players.size < maxPlayerClients) {
+        //     this.state.locked = false;
+        //     logger.info(
+        //         `$$ removePlayer: [${this.popRoom.roomName}]`,
+        //         "Room unlocked"
+        //     );
+        // }
     }
 
     // I guess we're kind of saving seats
@@ -787,61 +801,57 @@ export class PopGame {
     }
 
     async tryJoinSpectatorAsPlayer() {
-        if (!this.state.inactivePlayers.length) return;
+        for (let i = 0; i < this.state.inactivePlayers.length; ) {
+            if (this.state.players.size >= maxPlayerClients) return;
 
-        const firstSpectator = this.state.inactivePlayers.at(0);
+            const firstSpectator = this.state.inactivePlayers.at(i);
 
-        try {
-            const userRecord = await Users.getUserProfileByWallet(
-                firstSpectator.wallet
-            );
-            const userHandle =
-                userRecord?.user.userProfile?.name || firstSpectator.wallet;
-
-            let oldPlayerInfo: PopPlayer | undefined = undefined;
-            // Remove previous player when betting
-            this.state.players.forEach((player, key) => {
-                if (player.wallet === firstSpectator.wallet) {
-                    this.availableBalloonColors.push(player.balloonColor);
-                    oldPlayerInfo = this.state.players.get(key);
-                    this.state.players.delete(key);
-                }
-            });
-
-            // Check if player already has balloons in the game
-            // Update the session id of the game player to match
-            // New just create a new player
-
-            const colorAssignment =
-                this.availableBalloonColors.shift() || "purple";
-
-            // TODO: Refactor how the popplayer record gets created
-            this.state.players.set(
-                firstSpectator.sessionId,
-                new PopPlayer(
-                    firstSpectator.sessionId,
-                    colorAssignment,
-                    oldPlayerInfo?.startingBalloons ?? 0,
-                    oldPlayerInfo?.remainingBalloons ?? 0,
-                    userHandle,
-                    0,
+            try {
+                const userRecord = await Users.getUserProfileByWallet(
                     firstSpectator.wallet
-                ) // lots of arguments like is is a code smell.
-            );
-            if (this.state.players.size >= maxPlayerClients) {
-                logger.info(
-                    `$$ addSpectatorAsPlayer: [${this.popRoom.roomName}]`,
-                    "Room locked"
                 );
-                this.state.locked = true;
-            }
+                const userHandle =
+                    userRecord?.user.userProfile?.name || firstSpectator.wallet;
 
-            this.state.inactivePlayers.deleteAt(0);
-            logger.info(
-                `addSpectatorAsPlayer: remaining inactive players ${this.state.inactivePlayers.length}`
-            );
-        } catch (e) {
-            logger.error("Error while adding spectator as player:", e);
+                let oldPlayerInfo: PopPlayer | undefined = undefined;
+                // Remove previous player when betting
+                this.state.players.forEach((player, key) => {
+                    if (player.wallet === firstSpectator.wallet) {
+                        this.availableBalloonColors.push(player.balloonColor);
+                        oldPlayerInfo = this.state.players.get(key);
+                        this.state.players.delete(key);
+                    }
+                });
+
+                // Check if player already has balloons in the game
+                // Update the session id of the game player to match
+                // New just create a new player
+
+                const colorAssignment =
+                    this.availableBalloonColors.shift() || "purple";
+
+                // TODO: Refactor how the popplayer record gets created
+                this.state.players.set(
+                    firstSpectator.sessionId,
+                    new PopPlayer(
+                        firstSpectator.sessionId,
+                        colorAssignment,
+                        oldPlayerInfo?.startingBalloons ?? 0,
+                        oldPlayerInfo?.remainingBalloons ?? 0,
+                        userHandle,
+                        0,
+                        firstSpectator.wallet
+                    ) // lots of arguments like is is a code smell.
+                );
+
+                this.state.inactivePlayers.deleteAt(i);
+                logger.info(
+                    `addSpectatorAsPlayer: remaining inactive players ${this.state.inactivePlayers.length}`
+                );
+            } catch (e) {
+                logger.error("Error while adding spectator as player:", e);
+                i++;
+            }
         }
     }
 
