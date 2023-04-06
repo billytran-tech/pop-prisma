@@ -5,8 +5,7 @@ import { logger } from "../logger";
 import { PopGame } from "../popGame/popGame";
 import { PopGameState, PopGameStates } from "../popGame/popGameState";
 import { PopPlayer } from "../popGame/popPlayer";
-import { ROOM_FULL_FILLED_ERROR } from "./errors";
-import { maxPlayerClients } from "../config";
+import { MAX_INACTIVE_ROUNDS_FOR_PLAYER } from "../config";
 
 export class PopGameRoom extends Room<PopGameState> {
     // maxClients = 2; // Change this
@@ -162,19 +161,7 @@ export class PopGameRoom extends Room<PopGameState> {
 
             if (options.role && options.role === "spectator") return;
 
-            if (this.state.locked) {
-                logger.warn(
-                    `$$ onJoin: [${this.roomName}]`,
-                    `Sit down a player as spectator because max player clients reached`
-                );
-                return;
-            }
-
             await this.popGame.addPlayer(client.sessionId, pubKey);
-            logger.info(
-                `$$ onJoin: [${this.roomName}]`,
-                `New player added. Current players count ${this.popGame.state.players.size}`
-            );
         } catch (e) {
             logger.error(`$$ onJoin: [${this.roomName}]`, e);
         }
@@ -183,10 +170,19 @@ export class PopGameRoom extends Room<PopGameState> {
     // We don't want to remove the player entirely
     // Results in the player's balloons being removed
     async onLeave(client: Client) {
+        // Try remove spectator
+        this.popGame.removeSpectator(client.sessionId);
+
+        const player = this.popGame.state.players.get(client.sessionId);
         if (
-            this.popGame.state.currentGameState !== PopGameStates.betting ||
-            this.popGame.state.bettingEndsAt
+            (this.popGame.state.currentGameState !== PopGameStates.betting ||
+                this.popGame.state.bettingEndsAt) &&
+            player?.startingBalloons
         ) {
+            // Mark leaving player while playing as max inactive rounds
+            // To make leave after game ended
+
+            player.inactiveRounds = MAX_INACTIVE_ROUNDS_FOR_PLAYER;
             return;
         }
 
@@ -198,8 +194,6 @@ export class PopGameRoom extends Room<PopGameState> {
         );
 
         try {
-            // const player = this.popGame.state.players[client.sessionId];
-
             // check if should refund before remove player
             const wallet = await this.popGame.refundPurchasedBalloons(
                 client.sessionId
@@ -215,6 +209,8 @@ export class PopGameRoom extends Room<PopGameState> {
                 `$$ onLeave: [${this.roomName}]`,
                 `A player removed. Current players count ${this.popGame.state.players.size}`
             );
+
+            await this.popGame.tryJoinSpectatorAsPlayer();
 
             client.leave();
         } catch (e) {
