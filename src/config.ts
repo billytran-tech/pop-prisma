@@ -16,3 +16,4 @@ export const MAX_INACTIVE_ROUNDS_FOR_PLAYER = 2; // The maximum number of rounds
 
 // TODO: Add salt at some point
 export const message = "pop!012345678901234567890123456789";
+export const maxPlayerClients = 10; // Change this

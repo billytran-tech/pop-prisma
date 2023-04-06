@@ -25,6 +25,7 @@ import {
     HOUSE_CUT,
     MAX_INACTIVE_ROUNDS_FOR_PLAYER,
     MAX_PLAYER_BALLOON_COUNT,
+    maxPlayerClients,
 } from "../config";
 
 // TODO: Refactor this mess
@@ -703,6 +704,13 @@ export class PopGame {
                     walletPubkey
                 ) // lots of arguments like is is a code smell.
             );
+            if (this.state.players.size >= maxPlayerClients) {
+                logger.info(
+                    `$$ addPlayer: [${this.popRoom.roomName}]`,
+                    "Room locked"
+                );
+                this.state.locked = true;
+            }
         } catch (e) {
             logger.error("Error while adding player:", e);
         }
@@ -722,7 +730,14 @@ export class PopGame {
         this.availableBalloonColors.push(removingPlayer.balloonColor);
 
         this.state.players.delete(sessionId);
-        logger.debug("players", Array.from(this.state.players.keys()));
+
+        if (this.state.players.size < maxPlayerClients) {
+            this.state.locked = false;
+            logger.info(
+                `$$ removePlayer: [${this.popRoom.roomName}]`,
+                "Room unlocked"
+            );
+        }
     }
 
     async refundPurchasedBalloons(sessionId) {

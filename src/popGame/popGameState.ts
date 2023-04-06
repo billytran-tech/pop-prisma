@@ -110,4 +110,7 @@ export class PopGameState extends Schema {
 
     @type("number")
     balloonPrice: number;
+
+    @type("boolean")
+    locked: boolean = false;
 }
