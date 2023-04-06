@@ -66,6 +66,21 @@ export class PopPlayer extends Schema {
     }
 }
 
+export class PopInactivePlayer extends Schema {
+    @type("string")
+    sessionId: string;
+
+    @type("string")
+    wallet: string;
+
+    constructor(sessionId: string, wallet: string) {
+        super();
+
+        this.sessionId = sessionId;
+        this.wallet = wallet;
+    }
+}
+
 export class PopBalloon extends Schema {
     @type("number")
     x;
