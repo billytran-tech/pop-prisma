@@ -6,9 +6,10 @@ import { PopGame } from "../popGame/popGame";
 import { PopGameState, PopGameStates } from "../popGame/popGameState";
 import { PopPlayer } from "../popGame/popPlayer";
 import { ROOM_FULL_FILLED_ERROR } from "./errors";
+import { maxPlayerClients } from "../config";
 
 export class PopGameRoom extends Room<PopGameState> {
-    maxClients = 10; // Change this
+    // maxClients = 2; // Change this
 
     popGame: PopGame;
 
@@ -128,14 +129,6 @@ export class PopGameRoom extends Room<PopGameState> {
     }
 
     onAuth(client, options, req) {
-        if (this.locked) {
-            logger.warn(
-                "$$ onAuth:",
-                `Could not connect new client because max clients reached`
-            );
-            client.leave(ROOM_FULL_FILLED_ERROR);
-            return false;
-        }
         try {
             const decodedJwt = jwt.verify(
                 options.accessToken,
@@ -158,7 +151,7 @@ export class PopGameRoom extends Room<PopGameState> {
     // When an individual joins the room
     async onJoin(client: Client, options: any) {
         logger.info(
-            "$$ onJoin:",
+            `$$ onJoin: [${this.roomName}]`,
             `Client`,
             client.sessionId,
             `is joining the ${this.popGame.balloonPrice} game`
@@ -169,9 +162,21 @@ export class PopGameRoom extends Room<PopGameState> {
 
             if (options.role && options.role === "spectator") return;
 
-            this.popGame.addPlayer(client.sessionId, pubKey);
+            if (this.state.locked) {
+                logger.warn(
+                    `$$ onJoin: [${this.roomName}]`,
+                    `Sit down a player as spectator because max player clients reached`
+                );
+                return;
+            }
+
+            await this.popGame.addPlayer(client.sessionId, pubKey);
+            logger.info(
+                `$$ onJoin: [${this.roomName}]`,
+                `New player added. Current players count ${this.popGame.state.players.size}`
+            );
         } catch (e) {
-            logger.error("$$ onJoin:", e);
+            logger.error(`$$ onJoin: [${this.roomName}]`, e);
         }
     }
 
@@ -204,10 +209,16 @@ export class PopGameRoom extends Room<PopGameState> {
 
             // Remove client from this game server
             // so that ignore all event from this room
-            this.popGame.removePlayer(client.sessionId);
+            await this.popGame.removePlayer(client.sessionId);
+
+            logger.info(
+                `$$ onLeave: [${this.roomName}]`,
+                `A player removed. Current players count ${this.popGame.state.players.size}`
+            );
+
             client.leave();
         } catch (e) {
-            logger.error("$$ onLeave:", e);
+            logger.error(`$$ onLeave: [${this.roomName}]`, e);
         }
     }
 
