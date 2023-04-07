@@ -5,7 +5,7 @@ import { logger } from "../logger";
 import { PopGame } from "../popGame/popGame";
 import { PopGameState, PopGameStates } from "../popGame/popGameState";
 import { PopPlayer } from "../popGame/popPlayer";
-import { MAX_INACTIVE_ROUNDS_FOR_PLAYER } from "../config";
+import { INCREASING_TIME, MAX_INACTIVE_ROUNDS_FOR_PLAYER } from "../config";
 
 export class PopGameRoom extends Room<PopGameState> {
     // maxClients = 2; // Change this
@@ -109,7 +109,8 @@ export class PopGameRoom extends Room<PopGameState> {
                         // Set bet ends time only there are more than two betting players
                         if (playersWithStartingBalloons > 1) {
                             this.popGame.state.bettingEndsAt =
-                                this.popGame.state.bettingEndsAt + 3000; // Add 3 Seconds everytime somebody bets
+                                this.popGame.state.bettingEndsAt +
+                                INCREASING_TIME; // Add more seconds everytime somebody bets
                         }
                         client.send("buy-balloon-success", {
                             ...buyBalloonsResult,
