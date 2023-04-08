@@ -312,19 +312,6 @@ export class PopGame {
             if (!this.balloonsCreated) {
                 // If the balloons havent been created yet
                 this.balloonsCreated = true;
-
-                Array.from(this.state.players.keys()).map((sessionId) => {
-                    const player = this.state.players.get(sessionId);
-
-                    if (player.startingBalloons > 0) {
-                        _.range(player.startingBalloons).map((idx) => {
-                            this.addBalloon(sessionId);
-                        });
-                    } else {
-                        logger.debug(`Player did not bet marking as inactive`);
-                        player.inactiveRounds = player.inactiveRounds + 1;
-                    }
-                });
             }
 
             this.dartManager.run(); // Fire darts if its time to. Probably should have this down a level

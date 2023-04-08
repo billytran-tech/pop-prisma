@@ -1,5 +1,6 @@
 import { Room, Client } from "colyseus";
 import jwt, { JwtPayload } from "jsonwebtoken";
+import _ from "lodash";
 import { logger } from "../logger";
 
 import { PopGame } from "../popGame/popGame";
@@ -112,6 +113,17 @@ export class PopGameRoom extends Room<PopGameState> {
                                 this.popGame.state.bettingEndsAt +
                                 INCREASING_TIME; // Add more seconds everytime somebody bets
                         }
+
+                        if (player.startingBalloons > 0) {
+                            logger.debug(`Player ${client.sessionId} added balloons`);
+                            _.range(player.startingBalloons).map((idx) => {
+                                this.popGame.addBalloon(client.sessionId);
+                            });
+                        } else {
+                            logger.debug(`Player did not bet marking as inactive`);
+                            player.inactiveRounds = player.inactiveRounds + 1;
+                        }
+
                         client.send("buy-balloon-success", {
                             ...buyBalloonsResult,
                             balance: Number(buyBalloonsResult.balance),
