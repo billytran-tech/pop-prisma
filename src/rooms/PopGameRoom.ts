@@ -133,6 +133,7 @@ export class PopGameRoom extends Room<PopGameState> {
             }
         );
 
+        this.setPatchRate(16);
         this.setSimulationInterval((deltaTime) => this.update(deltaTime));
     }
 
