@@ -30,6 +30,8 @@ import {
     HOUSE_CUT,
     MAX_INACTIVE_ROUNDS_FOR_PLAYER,
     MAX_PLAYER_BALLOON_COUNT,
+    START_INCREASING_TIME,
+    WINNER_SCREEN_PAUSE_TIME,
     maxPlayerClients,
 } from "../config";
 
@@ -274,7 +276,7 @@ export class PopGame {
         if (playersWithStartingBalloons > 1 && !this.playersReady) {
             // If we haven't set when the betting ends set it
             if (!this.state.winningPlayer) {
-                this.state.bettingEndsAt = now + 15000;
+                this.state.bettingEndsAt = now + START_INCREASING_TIME;
                 this.playersReady = true;
             }
         }
@@ -312,6 +314,15 @@ export class PopGame {
             if (!this.balloonsCreated) {
                 // If the balloons havent been created yet
                 this.balloonsCreated = true;
+
+                // Get inactive round players
+                Array.from(this.state.players.keys()).map((sessionId) => {
+                    const player = this.state.players.get(sessionId);
+                    if (player.startingBalloons === 0) {
+                        logger.debug(`Player did not bet marking as inactive`);
+                        player.inactiveRounds = player.inactiveRounds + 1;
+                    }
+                });
             }
 
             this.dartManager.run(); // Fire darts if its time to. Probably should have this down a level
@@ -321,7 +332,7 @@ export class PopGame {
             if (!this.gameOverAt) this.gameOverAt = new Date().getTime();
 
             const timeSinceGameOver = new Date().getTime() - this.gameOverAt;
-            if (timeSinceGameOver < 7000) {
+            if (timeSinceGameOver < WINNER_SCREEN_PAUSE_TIME) {
                 // Pause here for the game to show who won
                 // NOOP
                 this.payPlayer(this.gameRecordId, this.state.winningPlayer);
