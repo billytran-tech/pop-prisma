@@ -114,16 +114,6 @@ export class PopGameRoom extends Room<PopGameState> {
                                 INCREASING_TIME; // Add more seconds everytime somebody bets
                         }
 
-                        if (player.startingBalloons > 0) {
-                            logger.debug(`Player ${client.sessionId} added balloons`);
-                            _.range(player.startingBalloons).map((idx) => {
-                                this.popGame.addBalloon(client.sessionId);
-                            });
-                        } else {
-                            logger.debug(`Player did not bet marking as inactive`);
-                            player.inactiveRounds = player.inactiveRounds + 1;
-                        }
-
                         client.send("buy-balloon-success", {
                             ...buyBalloonsResult,
                             balance: Number(buyBalloonsResult.balance),
