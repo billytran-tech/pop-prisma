@@ -948,14 +948,16 @@ export class PopGame {
         if (!player) return { err: "Could not get player from session Id" };
 
         try {
-            const playerBalance = await Credits.getBalance(userWallet);
-
-            if (numberOfBalloons > MAX_PLAYER_BALLOON_COUNT) {
+            if (
+                player.startingBalloons + numberOfBalloons >
+                MAX_PLAYER_BALLOON_COUNT
+            ) {
                 return {
                     err: "Too Many balloons for Player",
                 };
             }
 
+            const playerBalance = await Credits.getBalance(userWallet);
             const balloonCost =
                 this.balloonPrice * numberOfBalloons * LAMPORTS_PER_SOL;
             if (balloonCost > playerBalance.balance) {
@@ -970,8 +972,8 @@ export class PopGame {
                 gameId
             );
 
-            player.startingBalloons = numberOfBalloons;
-            player.remainingBalloons = numberOfBalloons;
+            player.startingBalloons += numberOfBalloons;
+            player.remainingBalloons += numberOfBalloons;
 
             return {
                 err: null,
