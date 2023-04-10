@@ -12,7 +12,7 @@ export const HOUSE_CUT = 0.05;
 export const AFFILIATE_RAKE = 0.1;
 export const MAX_INACTIVE_ROUNDS_FOR_PLAYER = 2; // The maximum number of rounds a user can sit out, without getting kicked from the game
 export const INCREASING_TIME = 1000; // Add more Seconds everytime somebody bets
-export const START_INCREASING_TIME = 15000; // Add 15 Seconds when the 2nd player place bet
+export const START_INCREASING_TIME = 20000; // Add 20 Seconds when the 2nd player place bet
 export const WINNER_SCREEN_PAUSE_TIME = 7000; // Winner result pause time
 
 /// Auth
