@@ -3,6 +3,11 @@ import jwt, { JwtPayload } from "jsonwebtoken";
 import { logger } from "../logger";
 
 import Users from "../database/users";
+import {
+    CHAT_HANDLE_SLICE_COUNT,
+    JWT_SECRET,
+    MAX_CHAT_HISTORY_LEN,
+} from "../config";
 
 interface ChatMessage {
     publicKey: string;
@@ -11,7 +16,7 @@ interface ChatMessage {
 }
 
 export class PopChatRoom extends Room {
-    static chatHistoryMaxLength = 20; // Maybe less? Maybe more
+    static chatHistoryMaxLength = MAX_CHAT_HISTORY_LEN; // Maybe less? Maybe more
 
     chatHistory: ChatMessage[] = [];
 
@@ -29,10 +34,7 @@ export class PopChatRoom extends Room {
 
             let decodedJwt;
             try {
-                decodedJwt = jwt.verify(
-                    messageJwt,
-                    process.env.SECRET
-                ) as JwtPayload;
+                decodedJwt = jwt.verify(messageJwt, JWT_SECRET) as JwtPayload;
             } catch (e) {
                 logger.error(
                     "$$ message:",
@@ -51,12 +53,18 @@ export class PopChatRoom extends Room {
                 if (result.user) {
                     chatHandle =
                         result.user.userProfile.name ||
-                        decodedJwt.publicKey.slice(0, 5); // Maybe should use db record
+                        decodedJwt.publicKey.slice(0, CHAT_HANDLE_SLICE_COUNT); // Maybe should use db record
                 } else {
-                    chatHandle = decodedJwt.publicKey.slice(0, 5);
+                    chatHandle = decodedJwt.publicKey.slice(
+                        0,
+                        CHAT_HANDLE_SLICE_COUNT
+                    );
                 }
             } catch (e) {
-                chatHandle = decodedJwt.publicKey.slice(0, 5);
+                chatHandle = decodedJwt.publicKey.slice(
+                    0,
+                    CHAT_HANDLE_SLICE_COUNT
+                );
             }
 
             // const renderedMessage = `[${chatHandle}] ${message.message}`;
@@ -79,10 +87,7 @@ export class PopChatRoom extends Room {
 
             let decodedJwt;
             try {
-                decodedJwt = jwt.verify(
-                    messageJwt,
-                    process.env.SECRET
-                ) as JwtPayload;
+                decodedJwt = jwt.verify(messageJwt, JWT_SECRET) as JwtPayload;
             } catch (e) {
                 logger.error("$$ set-handle:", "jwt verify failed", e);
                 client.send("error", { err: `jwt verify failed: ${e}` });

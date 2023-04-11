@@ -26,7 +26,10 @@ import {
 import { PopGameRoom } from "../rooms/PopGameRoom";
 import {
     AFFILIATE_RAKE,
+    BALLOON_COLLISION_RADIUS,
+    BALLOON_POSITION_DELTA,
     BALLOON_SPEED,
+    GAME_WORLD_WIDTH,
     HOUSE_CUT,
     MAX_INACTIVE_ROUNDS_FOR_PLAYER,
     MAX_PLAYER_BALLOON_COUNT,
@@ -658,7 +661,7 @@ export class PopGame {
                     const playersStillInTheGame = Object.entries(
                         winnerLookup
                     ).filter((keyValue) => {
-                        const playerBalloonCount = keyValue[1];
+                        const playerBalloonCount = keyValue[1] as number;
 
                         return playerBalloonCount > 0;
                     });
@@ -904,26 +907,43 @@ export class PopGame {
         const balloonLabel =
             "balloon" + playerSessionId + `_${currentBalloonLength + 1}`;
 
-        const startX = parseInt((Math.random() * 720).toFixed()) + 50;
-        const startY = parseInt((Math.random() * 720).toFixed()) + 50;
+        const startX =
+            parseInt(
+                (
+                    Math.random() *
+                    (GAME_WORLD_WIDTH - BALLOON_POSITION_DELTA)
+                ).toFixed()
+            ) + BALLOON_POSITION_DELTA;
+        const startY =
+            parseInt(
+                (
+                    Math.random() *
+                    (GAME_WORLD_WIDTH - BALLOON_POSITION_DELTA)
+                ).toFixed()
+            ) + BALLOON_POSITION_DELTA;
 
         const startingDirectionX = random(-0.005, 0.005, true);
         const startyingDirectionY = random(-0.005, 0.005, true);
 
-        const newBalloon = Matter.Bodies.circle(startX, startY, 17, {
-            isStatic: false,
-            restitution: 0.95,
-            force: { x: startingDirectionX, y: startyingDirectionY },
-            // velocity: { x: -1, y: -1 },
-            friction: 0,
-            frictionAir: 0,
-            frictionStatic: 0,
-            label: balloonLabel,
-            collisionFilter: {
-                category: 0b1,
-                group: 0,
-            },
-        });
+        const newBalloon = Matter.Bodies.circle(
+            startX,
+            startY,
+            BALLOON_COLLISION_RADIUS,
+            {
+                isStatic: false,
+                restitution: 0.95,
+                force: { x: startingDirectionX, y: startyingDirectionY },
+                // velocity: { x: -1, y: -1 },
+                friction: 0,
+                frictionAir: 0,
+                frictionStatic: 0,
+                label: balloonLabel,
+                collisionFilter: {
+                    category: 0b1,
+                    group: 0,
+                },
+            }
+        );
 
         // Add to world
         Matter.Composite.add(this.world, newBalloon);

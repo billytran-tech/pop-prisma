@@ -1,6 +1,6 @@
 import { Connection } from "@solana/web3.js";
+import { SOLANA_PRC_URL } from "../config";
 
-const rpcUrl = process.env.RPC_URL;
-const connection = new Connection(rpcUrl);
+const connection = new Connection(SOLANA_PRC_URL);
 
 export default connection;
