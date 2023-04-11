@@ -10,6 +10,7 @@ import { listen } from "@colyseus/arena";
 
 // Import arena config
 import arenaConfig from "./arena.config";
+import { PORT } from "./config";
 
 // Create and listen on 2567 (or PORT environment variable.)
-listen(arenaConfig, Number(process.env.PORT));
+listen(arenaConfig, Number(PORT));

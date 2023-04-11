@@ -2,7 +2,6 @@ import {
     PublicKey,
     SystemProgram,
     Transaction,
-    Keypair,
     LAMPORTS_PER_SOL,
 } from "@solana/web3.js";
 import { orderBy, compact } from "lodash";
@@ -11,13 +10,10 @@ import { logger } from "../../logger";
 import db from "..";
 import Debits from "../debits";
 import solana from "../../solana";
+import { popKeypair } from "../../config";
 
 const insufficientAmountError =
     "Could not debit account because of insuffient funds";
-
-const popKeypair = Keypair.fromSecretKey(
-    new Uint8Array(JSON.parse(process.env.TEST_WALLET!))
-);
 
 // Processes some deposit transaction
 const deposit = async (

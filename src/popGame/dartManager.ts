@@ -4,8 +4,9 @@ import { logger } from "../logger";
 
 import { PopGame } from "./popGame";
 import { Dart } from "./popGameState";
+import { DART_FIRE_TIME } from "../config";
 
-const timeBetweenFires = 3000; // Time between when darts are fired
+const timeBetweenFires = DART_FIRE_TIME; // Time between when darts are fired
 
 // Probably should go in their own file
 // const rightWallOneDart = [180];

@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import { Request } from "express";
 import { logger } from "./logger";
+import { JWT_SECRET } from "./config";
 
 /// Extended Request interfact which applied auth middleware
 /// has wallet field from authToken
@@ -16,18 +17,14 @@ export function authenticateToken(req, res, next) {
     if (!token || token == "null") return res.sendStatus(401);
 
     try {
-        jwt.verify(
-            token,
-            process.env.SECRET as string,
-            (err: any, payload: any) => {
-                if (!payload) return res.sendStatus(403);
-                req.wallet = payload.publicKey;
+        jwt.verify(token, JWT_SECRET as string, (err: any, payload: any) => {
+            if (!payload) return res.sendStatus(403);
+            req.wallet = payload.publicKey;
 
-                if (err) return res.sendStatus(403);
+            if (err) return res.sendStatus(403);
 
-                next();
-            }
-        );
+            next();
+        });
     } catch (e) {
         logger.error("@authenticateToken:", "jwt verify failed");
         res.sendStatus(403);

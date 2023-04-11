@@ -6,7 +6,15 @@ import { logger } from "../logger";
 import { PopGame } from "../popGame/popGame";
 import { PopGameState, PopGameStates } from "../popGame/popGameState";
 import { PopPlayer } from "../popGame/popPlayer";
-import { INCREASING_TIME, MAX_INACTIVE_ROUNDS_FOR_PLAYER } from "../config";
+import {
+    GAME_PATCH_RATE,
+    GAME_WALL_WIDTH,
+    GAME_WORLD_HEIGHT,
+    GAME_WORLD_WIDTH,
+    INCREASING_TIME,
+    JWT_SECRET,
+    MAX_INACTIVE_ROUNDS_FOR_PLAYER,
+} from "../config";
 
 export class PopGameRoom extends Room<PopGameState> {
     // maxClients = 2; // Change this
@@ -18,9 +26,9 @@ export class PopGameRoom extends Room<PopGameState> {
         this.setState(new PopGameState());
         this.popGame = new PopGame(
             this.state,
-            832,
-            832,
-            55,
+            GAME_WORLD_WIDTH,
+            GAME_WORLD_HEIGHT,
+            GAME_WALL_WIDTH,
             options.balloonPrice,
             this
         );
@@ -51,7 +59,7 @@ export class PopGameRoom extends Room<PopGameState> {
                     // Check if the JWT is valid
                     decodedAuthToken = jwt.verify(
                         message.authToken,
-                        process.env.SECRET
+                        JWT_SECRET
                     );
                 } catch (e) {}
 
@@ -123,7 +131,7 @@ export class PopGameRoom extends Room<PopGameState> {
             }
         );
 
-        this.setPatchRate(16);
+        this.setPatchRate(GAME_PATCH_RATE);
         this.setSimulationInterval((deltaTime) => this.update(deltaTime));
     }
 
@@ -135,7 +143,7 @@ export class PopGameRoom extends Room<PopGameState> {
         try {
             const decodedJwt = jwt.verify(
                 options.accessToken,
-                process.env.SECRET
+                JWT_SECRET
             ) as JwtPayload;
 
             options.decodedJwt = decodedJwt;

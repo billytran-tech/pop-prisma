@@ -2,12 +2,6 @@
 import jwt from "jsonwebtoken";
 import { request } from "undici";
 
-// Get user wallet address for a message with a jwt
-// Throws an error if invalid jwt
-const getUserForMessage = (jwt: any) => {
-    return "7JGfmef4qqjyyDDNT3nFQ1rjveRQpmH3r7puK39AbcPo";
-};
-
 const getDiscordInfoByToken = async (token: string) => {
     try {
         const userResult = await request("https://discord.com/api/users/@me", {
@@ -32,5 +26,4 @@ const login = () => {};
 
 export default {
     getDiscordInfoByToken,
-    getUserForMessage,
 };

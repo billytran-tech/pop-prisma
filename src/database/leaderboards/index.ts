@@ -3,8 +3,7 @@
 // -Longest Win Streak
 // -Most Balloons Purchased
 import db from "..";
-
-const leaderCount = 10; // Total to take for the leader boards
+import { leaderCount } from "../../config";
 
 const getMostBalloonsPopped = () => {};
 

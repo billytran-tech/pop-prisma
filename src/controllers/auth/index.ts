@@ -9,6 +9,7 @@ import {
     CLIENT_ID,
     CLIENT_SECRET,
     CONNECTION_URL,
+    JWT_SECRET,
     message,
     redirect,
     REDIRECT_URL,
@@ -65,7 +66,7 @@ const doLogin = async (req: Request, resp: Response) => {
 
         const accessToken = jwt.sign(
             { publicKey: publicKey.toBase58() },
-            process.env.SECRET
+            JWT_SECRET
         );
 
         return resp.status(200).json({ accessToken });
