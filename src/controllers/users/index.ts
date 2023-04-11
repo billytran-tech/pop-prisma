@@ -4,6 +4,7 @@ import { logger } from "../../logger";
 
 import AuthService from "../../popGame/auth";
 import Users from "../../database/users";
+import { DEFAULT_USER_COUNT_PER_PAGE } from "../../config";
 
 const findMe = async (req: any, res: Response) => {
     if (!req.wallet) {
@@ -121,7 +122,18 @@ const getProfileByUserName = async (req: any, res: Response) => {
 
 const getUserListForLeaderboard = async (req: any, res: Response) => {
     try {
-        const users = await Users.getAllUsers();
+        let { usersPerPage, pageIndex } = req.query;
+
+        usersPerPage = usersPerPage
+            ? Number(usersPerPage)
+            : DEFAULT_USER_COUNT_PER_PAGE;
+        pageIndex = pageIndex ? Number(pageIndex) : 0;
+
+        logger.info(
+            ` - @ getAllUsers requested: usersPerPage=${usersPerPage}, pageIndex=${pageIndex}`
+        );
+
+        const users = await Users.getAllUsers(usersPerPage, pageIndex);
 
         let userlist = users.map((user) => {
             return {

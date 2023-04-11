@@ -177,9 +177,28 @@ const getUserProfileById = async (userId: string) => {
         : { err: "Could not find user profile by user id" };
 };
 
-const getAllUsers = async () => {
+const getAllUsers = async (usersPerPage: number, pageIndex: number) => {
     const users = await db.user.findMany({
         include: { balance: true, userProfile: true },
+        take: usersPerPage,
+        skip: pageIndex * usersPerPage,
+        orderBy: [
+            {
+                userProfile: {
+                    totalSolWon: "desc",
+                },
+            },
+            {
+                userProfile: {
+                    gamesWon: "desc",
+                },
+            },
+            {
+                userProfile: {
+                    balloonsBought: "desc",
+                },
+            },
+        ],
     });
 
     return users;

@@ -5,6 +5,8 @@ export const PORT = process.env.PORT;
 /// Auth
 export const JWT_SECRET = process.env.SECRET;
 
+export const DEFAULT_USER_COUNT_PER_PAGE = 25;
+
 /// Signup
 export const CLIENT_ID = process.env.DISCORD_CLIENT_ID;
 export const CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET;
