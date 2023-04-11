@@ -125,12 +125,12 @@ const getUserListForLeaderboard = async (req: any, res: Response) => {
 
         let userlist = users.map((user) => {
             return {
-                name: user.userProfile.name,
-                amount: user.balance.amount,
+                name: user.userProfile?.name,
+                amount: user.balance?.amount,
                 wallet: user.wallet,
-                solWon: user.userProfile.totalSolWon,
-                balloonPurchased: user.userProfile.balloonsBought,
-                gameWon: user.userProfile.gamesWon,
+                solWon: user.userProfile?.totalSolWon,
+                balloonPurchased: user.userProfile?.balloonsBought,
+                gameWon: user.userProfile?.gamesWon,
             };
         });
 
