@@ -120,7 +120,7 @@ const getWithdrawsForUser = async (userWallet: string, take: number = 5) => {
         return { withdraws: [] };
     }
 
-    const withdraws = await db.debit.findMany({
+    const withdraws = await db.withdraw.findMany({
         where: { userId: userRecord.id },
         orderBy: { createdAt: "desc" },
         take: take,
