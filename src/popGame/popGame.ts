@@ -317,10 +317,15 @@ export class PopGame {
             if (!this.balloonsCreated) {
                 // If the balloons havent been created yet
                 this.balloonsCreated = true;
-
+                let self = this;
                 // Get inactive round players
                 Array.from(this.state.players.keys()).map((sessionId) => {
                     const player = this.state.players.get(sessionId);
+                    self.updateUserPaidStatus(
+                        player.wallet,
+                        player.startingBalloons,
+                        Math.floor(this.balloonPrice * LAMPORTS_PER_SOL)
+                    );
                     if (player.startingBalloons > 0) {
                         _.range(player.startingBalloons).map((idx) => {
                             this.addBalloon(sessionId);
@@ -454,11 +459,18 @@ export class PopGame {
                 gameRecordId
             );
 
-            logger.debug(`Crediting user: ${winningPlayer}`);
-
             this.popRoom.broadCastGameWinner(
                 winningPlayer,
                 Number(creditResult.balance)
+            );
+
+            const updatedWinnerStatus = await Users.updateWinnerStatus(
+                winningPlayer,
+                winnerCut
+            );
+
+            logger.debug(
+                `Crediting user: ${winningPlayer}, totalSolWon: ${updatedWinnerStatus?.totalSolWon}, gamesWon: ${updatedWinnerStatus?.gamesWon}`
             );
 
             const affiliateResult = await Users.getAffiliateUserByWallet(
@@ -475,10 +487,16 @@ export class PopGame {
                 "winnings",
                 gameRecordId
             );
-            logger.debug(
-                `Crediting affiliate player of winner: ${affiliateCut}`
-            );
             this.popRoom.updateAffiliateWinner(affiliatePlayer);
+
+            const updatedAffiliateStatus =
+                await Users.updateAffiliateWinnerStatus(
+                    affiliatePlayer,
+                    affiliateCut
+                );
+            logger.debug(
+                `Crediting affiliate player of winner: ${affiliateCut}, updated RakePaid: ${updatedAffiliateStatus?.rakePaid}`
+            );
         } catch (e) {
             logger.error(" -> Error:", e);
         }
@@ -1001,6 +1019,35 @@ export class PopGame {
                 balance: debitResult.balance,
             };
         } catch (e) {
+            return {
+                err: e,
+            };
+        }
+    }
+
+    // Attempts to buy balloons for the user
+    async updateUserPaidStatus(
+        userWallet,
+        purchasedBalloonsCount,
+        balloonPrice
+    ) {
+        try {
+            const updatedPlayerStatus = await Users.updatePurchasedStatus(
+                userWallet,
+                purchasedBalloonsCount,
+                balloonPrice
+            );
+            if (updatedPlayerStatus.err) throw updatedPlayerStatus.err;
+
+            logger.debug(
+                `Player balloon purchased status updated. ${userWallet}, balloonsBought:${updatedPlayerStatus.balloonsBought}, experience: ${updatedPlayerStatus.experience}, totalSolWagered: ${updatedPlayerStatus.totalSolWagered}`
+            );
+        } catch (e) {
+            logger.error(
+                `Error to update user balloon purchased status: ${JSON.stringify(
+                    e
+                )}`
+            );
             return {
                 err: e,
             };
