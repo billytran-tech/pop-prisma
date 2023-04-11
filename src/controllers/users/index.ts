@@ -197,20 +197,11 @@ const createMyProfile = async (req: any, res: Response) => {
                 affiliateCode
             );
 
-            if (invitingUserProfile.err) {
-                logger.error(`- @ createMyProfile: ${invitingUserProfile}`);
-                return res.status(500).json(invitingUserProfile);
-            }
-
-            const link = await Users.createAffiliate(
-                user?.user?.id,
-                invitingUserProfile.profile.userId
-            );
-
-            if (link.err) {
-                logger.error(`- @ createMyProfile: ${link}`);
-                res.status(500).json(link);
-                return;
+            if (!invitingUserProfile.err) {
+                const link = await Users.createAffiliate(
+                    user?.user?.id,
+                    invitingUserProfile.profile.userId
+                );
             }
         }
 
