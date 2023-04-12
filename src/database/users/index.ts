@@ -177,28 +177,30 @@ const getUserProfileById = async (userId: string) => {
         : { err: "Could not find user profile by user id" };
 };
 
-const getAllUsers = async (usersPerPage: number, pageIndex: number) => {
+const getAllUsers = async () => {
     const users = await db.user.findMany({
         include: { balance: true, userProfile: true },
-        take: usersPerPage,
+    });
+
+    return users;
+};
+
+const getPagedUsers = async (
+    usersPerPage: number,
+    pageIndex: number,
+    sortBy: number
+) => {
+    const fields = ["totalSolWon", "balloonsBought", "gamesWon"];
+    if (sortBy >= fields.length) sortBy = 0;
+    const users = await db.user.findMany({
+        include: { userProfile: true },
         skip: pageIndex * usersPerPage,
-        orderBy: [
-            {
-                userProfile: {
-                    totalSolWon: "desc",
-                },
+        take: usersPerPage,
+        orderBy: {
+            userProfile: {
+                [fields[sortBy]]: "desc",
             },
-            {
-                userProfile: {
-                    gamesWon: "desc",
-                },
-            },
-            {
-                userProfile: {
-                    balloonsBought: "desc",
-                },
-            },
-        ],
+        },
     });
 
     return users;
@@ -305,6 +307,7 @@ export default {
     getUserProfileById,
     getUserProfileByWallet,
     getAllUsers,
+    getPagedUsers,
     createUserProfile,
     updateAffiliateWinnerStatus,
     updatePurchasedStatus,

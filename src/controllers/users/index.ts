@@ -120,25 +120,14 @@ const getProfileByUserName = async (req: any, res: Response) => {
     }
 };
 
-const getUserListForLeaderboard = async (req: any, res: Response) => {
+const getAllUsers = async (req: any, res: Response) => {
     try {
-        let { usersPerPage, pageIndex } = req.query;
+        const users = await Users.getAllUsers();
 
-        usersPerPage = usersPerPage
-            ? Number(usersPerPage)
-            : DEFAULT_USER_COUNT_PER_PAGE;
-        pageIndex = pageIndex ? Number(pageIndex) : 0;
-
-        logger.info(
-            ` - @ getAllUsers requested: usersPerPage=${usersPerPage}, pageIndex=${pageIndex}`
-        );
-
-        const users = await Users.getAllUsers(usersPerPage, pageIndex);
-
-        let userlist = users.map((user) => {
+        const userlist = users.map((user) => {
             return {
                 name: user.userProfile?.name,
-                amount: user.balance?.amount,
+                balance: user.balance?.amount,
                 wallet: user.wallet,
                 solWon: user.userProfile?.totalSolWon,
                 balloonPurchased: user.userProfile?.balloonsBought,
@@ -146,11 +135,46 @@ const getUserListForLeaderboard = async (req: any, res: Response) => {
             };
         });
 
-        userlist.sort((a, b) => {
-            return Number(b.solWon) - Number(a.solWon);
+        return res.status(200).json(userlist);
+    } catch (e) {
+        logger.error(`- @ getAllUsers: ${e}`);
+        return res.status(500).json({ err: e });
+    }
+};
+
+const getUserListForLeaderboard = async (req: any, res: Response) => {
+    try {
+        let { usersPerPage, pageIndex, sortBy } = req.query;
+
+        usersPerPage = usersPerPage
+            ? Number(usersPerPage)
+            : DEFAULT_USER_COUNT_PER_PAGE;
+        pageIndex = pageIndex ? Number(pageIndex) : 0;
+        sortBy = sortBy ? sortBy : 0;
+
+        logger.info(
+            ` - @ getAllUsers requested: usersPerPage=${usersPerPage}, pageIndex=${pageIndex}, sortBy=${sortBy}`
+        );
+
+        const userCount = (await Users.getAllUsers()).length;
+
+        const users = await Users.getPagedUsers(
+            usersPerPage,
+            pageIndex,
+            sortBy
+        );
+
+        const userlist = users.map((user) => {
+            return {
+                name: user.userProfile?.name,
+                wallet: user.wallet,
+                solWon: user.userProfile?.totalSolWon,
+                balloonPurchased: user.userProfile?.balloonsBought,
+                gameWon: user.userProfile?.gamesWon,
+            };
         });
 
-        return res.status(200).json(userlist);
+        return res.status(200).json({ count: userCount, users: userlist });
     } catch (e) {
         logger.error(`- @ getAllUsers: ${e}`);
         return res.status(500).json({ err: e });
@@ -443,6 +467,7 @@ export default {
     getMyProfile,
     getProfileByWallet,
     getProfileByUserName,
+    getAllUsers,
     getUserListForLeaderboard,
     getUserInvitesFrom,
     getUserInvitesTo,
