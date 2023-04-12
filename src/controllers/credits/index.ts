@@ -42,7 +42,7 @@ const deposit = async (req: APIRequest, resp: Response) => {
     }
 
     const { creditDepositAmount, tx } = req.body;
-    if (!creditDepositAmount || !tx) {
+    if (!creditDepositAmount || !tx || Number(creditDepositAmount) < 0) {
         return resp.status(400).json({ err: "Invalid amount or tx" });
     }
 
@@ -70,6 +70,10 @@ const withdraw = async (req: APIRequest, resp: Response) => {
 
     const userWallet = req.wallet;
     const withdrawAmount = Number(req.body.withdrawAmount);
+    
+    if (!req.body.withdrawAmount || withdrawAmount < 0) {
+        return resp.status(400).json({ err: "Invalid amount" });
+    }
 
     try {
         const withdrawResult = await Credits.withdraw(
