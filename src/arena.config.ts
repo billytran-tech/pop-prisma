@@ -98,6 +98,12 @@ export default Arena({
         app.get(
             "/api/allUsers",
             authenticateToken,
+            UsersController.getAllUsers
+        );
+
+        app.get(
+            "/api/pagedUsers",
+            authenticateToken,
             UsersController.getUserListForLeaderboard
         );
 
