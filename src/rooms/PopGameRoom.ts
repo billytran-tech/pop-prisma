@@ -85,6 +85,17 @@ export class PopGameRoom extends Room<PopGameState> {
                         return;
                     }
 
+                    const now = new Date().getTime();
+                    if (
+                        this.popGame.state.bettingEndsAt &&
+                        now < this.popGame.state.bettingEndsAt
+                    ) {
+                        client.send("error", {
+                            err: "betting time expired",
+                        });
+                        return;
+                    }
+
                     // TODO: Make sure things match up here
                     player.wallet = decodedAuthToken.publicKey;
                     logger.info(
