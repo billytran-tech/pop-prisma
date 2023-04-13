@@ -1,5 +1,6 @@
 import { Schema, type, MapSchema, ArraySchema } from "@colyseus/schema";
-import { PopPlayer } from "./popPlayer";
+
+import { PopBalloon, PopInactivePlayer, PopPlayer } from "./popPlayer";
 
 export const PopGameStates = {
     initializing: "initializing",
@@ -10,17 +11,71 @@ export const PopGameStates = {
     gameOver: "game-over",
 };
 
-export class Dart extends Schema {
+export class Velocity extends Schema {
     @type("number")
-    x: number = 0;
+    x: number;
     @type("number")
-    y: number = 0;
+    y: number;
 
     constructor(x: number, y: number) {
         super();
 
         this.x = x;
         this.y = y;
+    }
+}
+
+export const BalloonState = {
+    unpopped: 1,
+    popping: 2,
+    popped: 3,
+};
+
+export class Dart extends Schema {
+    @type("number")
+    x: number = 0;
+    @type("number")
+    y: number = 0;
+    @type("string")
+    label: string;
+
+    @type("number")
+    angle: number;
+
+    @type(Velocity)
+    velocity: Velocity;
+
+    constructor(
+        label: string,
+        x: number,
+        y: number,
+        vectorX: number,
+        vectorY: number,
+        angle: number
+    ) {
+        super();
+
+        this.label = label;
+        this.x = x;
+        this.y = y;
+
+        this.velocity = new Velocity(vectorX, vectorY);
+        this.angle = angle;
+    }
+}
+
+export class WorldDimensions extends Schema {
+    @type("number")
+    width: number;
+
+    @type("number")
+    height: number;
+
+    constructor(width: number, height: number) {
+        super();
+
+        this.width = width;
+        this.height = height;
     }
 }
 
@@ -32,27 +87,33 @@ export class PopGameState extends Schema {
     @type({ map: PopPlayer })
     players = new MapSchema<PopPlayer>();
 
+    @type({ array: PopInactivePlayer })
+    inactivePlayers = new ArraySchema<PopInactivePlayer>();
+
+    @type({ map: PopBalloon })
+    balloons = new MapSchema<PopBalloon>();
+
     @type("boolean")
     pauseGame: boolean = false;
 
-    @type([Dart]) darts = new ArraySchema<Dart>();
+    @type({ map: Dart })
+    darts = new MapSchema<Dart>();
 
     @type("string")
     winningPlayer;
 
-    createPlayer(sessionId: string) {
-        this.players.set(sessionId, new PopPlayer());
-    }
+    @type("number")
+    pricePerBalloon: number;
 
-    removePlayer(sessionId: string) {
-        this.players.delete(sessionId);
-    }
+    @type(WorldDimensions)
+    worldDimensions;
 
-    movePlayer(sessionId: string, movement: any) {
-        if (movement.x) {
-            this.players.get(sessionId).x += movement.x * 10;
-        } else if (movement.y) {
-            this.players.get(sessionId).y += movement.y * 10;
-        }
-    }
+    @type("number")
+    bettingEndsAt: number; // When betting is over
+
+    @type("number")
+    balloonPrice: number;
+
+    @type("boolean")
+    locked: boolean = false;
 }

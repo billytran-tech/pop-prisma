@@ -1,72 +1,72 @@
 import { range } from "lodash";
-import { Engine } from "matter-js";
-import { PopGameEngine } from "./popGameEngine";
+import Matter, { Engine } from "matter-js";
+import { logger } from "../logger";
 
-const timeBetweenFires = 3000; // Time between when darts are fired
+import { PopGame } from "./popGame";
+import { Dart } from "./popGameState";
+import { DART_FIRE_TIME } from "../config";
+
+const timeBetweenFires = DART_FIRE_TIME; // Time between when darts are fired
 
 // Probably should go in their own file
 // const rightWallOneDart = [180];
 // const rightWallTwoDarts = [225, 315];
 // const rightWallThreeDarts =
-const rightWallDartAngles = [270, 225, 315];
+const topRightDartAngles = [225, 205, 245];
 
 // const topWallOneDart = [90];
 // const topWallTwoDarts = [135, 225];
 // const topWallThreeDarts = [80, 135, 225];
-const topWallDartAngles = [180, 135, 225];
+const topLeftDartAngles = [135, 115, 155];
 
 // const bottomWallOneDart = [0];
 // const bottomWallTwoDarts = [315, 45];
 // const bottomWallThreeDarts = [0, 315, 45];
-const bottomWallDartAngles = [0, 315, 45];
+const bottomLeftDartAngles = [45, 25, 65];
 
 // const leftWallOneDart = [90];
 // const leftWallTwoDarts = [135, 45];
 // const leftWallThreeDarts = [90, 45, 135];
-const leftWallDartAngles = [90, 45, 135];
+const bottomRightDartAngles = [315, 295, 335];
 
 class DartManager {
     worldHeight: number;
     worldWidth: number;
-    xOffset: number;
-    yOffset: number;
+    wallWidth: number;
 
-    engine: PopGameEngine;
+    popGame: PopGame;
 
     completed = false;
     playingStartedAt: number;
     lastFiredAt: number;
 
+    // This is not very elegant. But works for now
     singlesRound: number;
     doublesRound: number;
     tripplesRound: number;
 
     spikes = false;
 
+    dartNumber: number = 0;
+
     constructor(
-        engine: PopGameEngine,
+        popGame: PopGame,
         worldHeight: number,
         worldWidth: number,
+        wallWidth: number,
         xOffset = 0,
         yOffset = 0
     ) {
-        this.engine = engine;
+        this.popGame = popGame;
 
-        this.singlesRound = 4; // Fire four times
+        this.singlesRound = 6; // Fire four times
         this.doublesRound = 4;
-        this.tripplesRound = 4;
+        this.tripplesRound = 9999999999;
 
         this.worldHeight = worldHeight;
         this.worldWidth = worldWidth;
-        this.yOffset = yOffset;
-        this.xOffset = xOffset;
+        this.wallWidth = wallWidth;
     }
-
-    // // Marks the current time so that we can do stuff accordingly
-    // setPlayingStarted(playStarted: boolean) {
-    //     // this.playingStartedAt = new Date().getTime();
-    //     // console.log("Playing has started at", this.playingStartedAt);
-    // }
 
     // Update state of the dart manager. Do anything you have to
     private update() {}
@@ -81,23 +81,20 @@ class DartManager {
         if (timeSinceLastFiring >= timeBetweenFires) {
             // Fire singles
             if (this.singlesRound > 0) {
-                console.log("Firing single");
                 this.singlesRound--;
                 this.fireRandomWall(1);
             }
 
             if (this.doublesRound > 0 && this.singlesRound == 0) {
-                console.log("Firing Doubles");
                 this.doublesRound--;
                 this.fireRandomWall(2);
             }
 
             if (
-                this.tripplesRound > 0 &&
+                this.tripplesRound > 0 && // Not elegant lol
                 this.singlesRound == 0 &&
                 this.doublesRound == 0
             ) {
-                console.log("Firing Tripples");
                 this.tripplesRound--;
                 this.fireRandomWall(3);
             }
@@ -113,84 +110,179 @@ class DartManager {
     getSetFiringPositions() {}
 
     // Hard coded stuff for walls
-    topWallPosition() {
+    getTopLeftCorner() {
         return {
-            label: "topWall",
-            x: this.worldWidth / 2,
-            y: this.yOffset,
-            angles: topWallDartAngles,
+            label: "topLeftCorner",
+            x: this.wallWidth + 5,
+            y: this.wallWidth + 5,
+            angles: topLeftDartAngles,
         };
     }
 
-    rightWallPosition() {
+    getTopRightCorner() {
         return {
-            label: "rightWall",
-            x: this.worldWidth,
-            y: this.worldHeight / 2,
-            angles: rightWallDartAngles,
+            label: "topRightCorner",
+            x: this.wallWidth + this.worldWidth - 5,
+            y: this.wallWidth + 5,
+            angles: topRightDartAngles,
         };
     }
 
-    bottomWallPosition() {
+    getBottomRightCorner() {
         return {
-            label: "bottomWall",
-            x: this.worldWidth / 2,
-            y: this.worldHeight + this.yOffset,
-            angles: bottomWallDartAngles,
+            label: "bottomRightCorner",
+            x: this.wallWidth + this.worldWidth - 5,
+            y: this.wallWidth + this.worldHeight - 5,
+            angles: bottomRightDartAngles,
         };
     }
 
-    getLeftWallPosition() {
+    getBottomLeftCorner() {
         return {
-            label: "leftWall",
-            x: this.xOffset,
-            y: this.worldHeight / 2,
-            angles: leftWallDartAngles,
+            label: "bottomLeftCorner",
+            x: this.wallWidth - 5,
+            y: this.wallWidth + this.worldHeight - 5,
+            angles: bottomLeftDartAngles,
         };
-    }
-
-    fireLeftWall(numberOfDarts: number) {
-        const leftWallPosition = this.getLeftWallPosition();
-        const darts = [];
     }
 
     fireRandomWall(numberOfDarts: number) {
         const wall = this.getRandomWallPosition();
-        console.log(wall);
 
         const angles =
             numberOfDarts == 2 ? [...wall.angles.slice(1)] : [...wall.angles];
-        console.log(angles);
         const darts = range(numberOfDarts).map((idx) => {
             return {
                 x: wall.x,
                 y: wall.y,
                 angle: angles.shift(),
+                originLabel: wall.label,
             };
         });
 
-        this.engine.fireDarts(darts);
+        this.fireDarts(darts);
+    }
+
+    fireDarts(
+        darts: { x: number; y: number; angle: number; originLabel: string }[]
+    ) {
+        const dartBodies = darts.map((dart) => {
+            return this.fireDart(
+                dart.x,
+                dart.y,
+                dart.angle,
+                false,
+                dart.originLabel
+            );
+        });
+        Matter.Composite.add(this.popGame.world, dartBodies);
+    }
+
+    getVectorsFromUnitAngle(angle: number) {
+        let xCorrection = 1;
+        let yCorrection = -1;
+
+        // Second Quadrant
+        if (angle > 90 && angle < 180) {
+            // adjustedAngle = angle - 45;
+        } else if (angle >= 180 && angle < 270) {
+            // Third Quad
+            // adjustedAngle = angle - 180;
+            yCorrection = -1;
+        } else if (angle > 270) {
+            // adjustedAngle = angle - 270;
+        } else {
+            // adjustedAngle = angle;
+        }
+        return {
+            x: Math.sin(angle * (Math.PI / 180)) * xCorrection,
+            y: Math.cos(angle * (Math.PI / 180)) * yCorrection,
+        };
+    }
+
+    // TODO: Refactor for less parameters
+    fireDart(
+        x: number,
+        y: number,
+        angle: number,
+        single = false,
+        origin = null
+    ) {
+        const vectors = this.getVectorsFromUnitAngle(angle);
+
+        const dartLabel = `dart_${this.dartNumber}_${origin}`;
+        const dart = Matter.Bodies.rectangle(x, y, 5, 50, {
+            isStatic: false,
+            restitution: 0,
+            force: { x: vectors.x * 10, y: vectors.y * 10 },
+            mass: 1000,
+            friction: 0,
+            frictionAir: 0,
+            frictionStatic: 0,
+            label: dartLabel,
+            collisionFilter: {
+                category: 0b100,
+                mask: 0b1,
+                group: 0,
+            },
+        });
+
+        // TODO: Combine classes that have a matterjs body
+        // and also have a schema
+        this.popGame.darts[dart.label] = dart; // These are the Matter JS bodies.
+        this.popGame.state.darts[dart.label] = new Dart(
+            dartLabel,
+            x,
+            y,
+            dart.velocity.x,
+            dart.velocity.y,
+            angle
+        );
+
+        this.dartNumber++;
+
+        Matter.Body.rotate(dart, angle);
+        if (single) Matter.Composite.add(this.popGame.world, dart);
+
+        return dart;
     }
 
     // Returns one of the four predefined wall positions
     getRandomWallPosition() {
         const roll = Math.floor(Math.random() * 4);
-        console.log("Random Wall", roll);
 
         switch (roll) {
             case 0: {
-                return this.topWallPosition();
+                return this.getTopLeftCorner();
             }
             case 1: {
-                return this.rightWallPosition();
+                return this.getTopRightCorner();
             }
             case 2: {
-                return this.bottomWallPosition();
+                return this.getBottomRightCorner();
             }
             case 3: {
-                return this.getLeftWallPosition();
+                return this.getBottomLeftCorner();
             }
         }
+    }
+
+    removeDart(label: string) {
+        const dartBody = this.popGame.darts[label]; // These are the Matter JS bodies.
+        if (!dartBody) return;
+
+        Matter.Composite.remove(this.popGame.world, dartBody);
+
+        delete this.popGame.darts[label];
+        this.popGame.state.darts.delete(label);
+    }
+
+    reset() {
+        // logger.info("Resetting dart manager");
+
+        this.singlesRound = 6;
+        this.doublesRound = 4;
+        this.tripplesRound = 9999999999;
     }
 }
 export default DartManager;
