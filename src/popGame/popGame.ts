@@ -730,7 +730,7 @@ export class PopGame {
             // Check if player already has balloons in the game
             // Update the session id of the game player to match
             // New just create a new player
-            const userRecord = await Users.getUserProfileByWallet(walletPubkey);
+            const userRecord = await Users.getUser(walletPubkey);
             const userHandle =
                 userRecord?.user.userProfile?.name || walletPubkey;
 
@@ -845,7 +845,7 @@ export class PopGame {
             const firstSpectator = this.state.inactivePlayers.at(i);
 
             try {
-                const userRecord = await Users.getUserProfileByWallet(
+                const userRecord = await Users.getUser(
                     firstSpectator.wallet
                 );
                 const userHandle =

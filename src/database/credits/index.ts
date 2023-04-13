@@ -94,9 +94,10 @@ const deposit = async (
             }
         } while (pasedTx == null && atemp > 0);
         
-        const destinationWallet = pasedTx.transaction.message.instructions[0].parsed.info.destination;
-        const sourceWallet = pasedTx.transaction.message.instructions[0].parsed.info.source;
-        const lanportTransfer = pasedTx.transaction.message.instructions[0].parsed.info.lamports;
+        const parseTxInfo = pasedTx.transaction.message.instructions[0] as any;
+        const destinationWallet = parseTxInfo.parsed.info.destination;
+        const sourceWallet = parseTxInfo.parsed.info.source;
+        const lanportTransfer = parseTxInfo.parsed.info.lamports;
 
         console.log(sourceWallet)
         console.log(lanportTransfer)

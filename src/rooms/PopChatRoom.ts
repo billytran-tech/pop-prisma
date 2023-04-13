@@ -46,7 +46,7 @@ export class PopChatRoom extends Room {
 
             let chatHandle;
             try {
-                const result = await Users.getUserProfileByWallet(
+                const result = await Users.getUser(
                     decodedJwt.publicKey
                 );
 

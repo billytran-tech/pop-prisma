@@ -13,7 +13,6 @@ import { PopGameRoom } from "./rooms/PopGameRoom";
 import {
     AuthController,
     CreditsController,
-    SolanaController,
     UsersController,
 } from "./controllers";
 import { authenticateToken } from "./middleware";
@@ -72,89 +71,27 @@ export default Arena({
 
         /// Signin or Create empty user by wallet address to get authToken
         app.post("/api/doLogin", AuthController.doLogin);
-        app.post(
-            "/api/signUp",
-            authenticateToken,
-            UsersController.createMyProfile
-        );
-
+        app.post("/api/signUp", authenticateToken, UsersController.createMyProfile);
         app.get("/api/discord/login", AuthController.loginDiscord);
         app.get("/api/discord/callback", AuthController.handleDiscordAuth);
 
-        // Other Stuff
-        // Returns the owners wallet balance in lamports
-        app.get(
-            "/api/solanaBalance",
-            authenticateToken,
-            SolanaController.getWalletBalance
-        );
-        app.get(
-            "/api/recentBlockhash",
-            authenticateToken,
-            SolanaController.getRecentBlockhash
-        );
-
-        app.get("/api/me", authenticateToken, UsersController.findMe);
-        app.get(
-            "/api/allUsers",
-            authenticateToken,
-            UsersController.getAllUsers
-        );
-
-        app.get(
-            "/api/pagedUsers",
-            authenticateToken,
-            UsersController.getUserListForLeaderboard
-        );
-
-        /// Profile Endpoints
-        // TODO: may need to change this endpoint to socket event
-        // Just left as apis for testing purpose
-        app.get(
-            "/api/myProfile",
-            authenticateToken,
-            UsersController.getMyProfile
-        );
-        app.get("/api/profileByWallet", UsersController.getProfileByWallet);
-        app.get("/api/profileByUserName", UsersController.getProfileByUserName);
-        app.put(
-            "/api/myProfile",
-            authenticateToken,
-            UsersController.updateMyProfile
-        );
+        /// Get user profile information
+        app.get("/api/user", authenticateToken, UsersController.getUser);
+        app.get("/api/users", authenticateToken, UsersController.getUsers);
 
         /// Affiliate Endpoints
-        app.post(
-            "/api/inviteTo",
-            authenticateToken,
-            UsersController.createUserInvitation
-        );
-        app.delete(
-            "/api/inviteTo",
-            authenticateToken,
-            UsersController.removeUserInvitation
-        );
+        app.post("/api/inviteTo", authenticateToken, UsersController.createUserInvitation);
+        app.delete("/api/inviteTo", authenticateToken, UsersController.removeUserInvitation);
         app.get("/api/invitesFrom", UsersController.getUserInvitesFrom);
         app.get("/api/invitesTo", UsersController.getUserInvitesTo);
 
         // Credit System
-        app.get("/api/credits", authenticateToken, CreditsController.get); // Get the credits for signed in user
+        app.get("/api/credits", CreditsController.get); // Get the credits for signed in user
         app.post("/api/credits", authenticateToken, CreditsController.deposit);
-        app.post(
-            "/api/credits/withdraw",
-            authenticateToken,
-            CreditsController.withdraw
-        );
-        app.get(
-            "/api/credits/history",
-            authenticateToken,
-            CreditsController.getHistory
-        );
+        app.post("/api/credits/withdraw", authenticateToken, CreditsController.withdraw);
+        app.get("/api/credits/history", authenticateToken, CreditsController.getHistory);
 
-        app.use(
-            "/",
-            serveIndex(path.join(__dirname, "static"), { icons: true })
-        );
+        app.use("/", serveIndex(path.join(__dirname, "static"), { icons: true }));
         app.use("/", express.static(path.join(__dirname, "static"))); // Probably should remove this
 
         // (optional) attach web monitoring panel

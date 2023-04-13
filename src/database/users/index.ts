@@ -137,72 +137,51 @@ const updateAffiliateWinnerStatus = async (
     }
 };
 
-const getUserByWallet = async (wallet: string) => {
-    const user = await db.user.findUnique({
-        where: { wallet: wallet },
-    });
-    return user ? { user } : { err: "Could not find user by wallet" };
-};
+const getUser = async (wallet: string | undefined = undefined, name: string | undefined = undefined, userId: string | undefined = undefined) => {
+    if(wallet) {
+        const user = await db.user.findUnique({
+            where: {wallet: wallet},
+            include: { userProfile: true },
+        });
+        return user ? { user } : { err: "Could not find user!" };
+    } else if (name) {
+        const profile = await db.userProfile.findUnique({
+            where: { name: name },
+        });
+        return profile ? { profile } : { err: "Could not find user!" };
+    } else if (userId) {
+        const user = await db.user.findUnique({
+            where: {id: userId},
+            include: {userProfile: true},
+        });
+        return user ? { user } : { err: "Could not find user!" };
+    }
+}
 
-const getUserById = async (userId: string) => {
-    const user = await db.user.findFirst({
-        where: { id: userId },
-    });
-    return user ? { user } : { err: "Could not find user by id" };
-};
-
-const getUserProfileByUserName = async (name: string) => {
-    const profile = await db.userProfile.findUnique({
-        where: { name },
-    });
-    return profile
-        ? { profile }
-        : { err: "Could not find user profile by name" };
-};
-
-const getUserProfileByWallet = async (wallet: string) => {
-    const user = await db.user.findUnique({
-        where: { wallet: wallet },
-        include: { userProfile: true },
-    });
-    return user ? { user } : { err: "Could not find user profile by wallet" };
-};
-
-const getUserProfileById = async (userId: string) => {
-    const userProfile = await db.userProfile.findUnique({
-        where: { userId },
-    });
-    return userProfile
-        ? { userProfile }
-        : { err: "Could not find user profile by user id" };
-};
-
-const getAllUsers = async () => {
-    const users = await db.user.findMany({
-        include: { balance: true, userProfile: true },
-    });
-
-    return users;
-};
-
-const getPagedUsers = async (
-    usersPerPage: number,
-    pageIndex: number,
-    sortBy: number
+const getUsers = async (
+    usersPerPage: number | undefined,
+    pageIndex: number | undefined,
+    sortBy: number| undefined
 ) => {
-    const fields = ["totalSolWon", "balloonsBought", "gamesWon"];
-    if (sortBy >= fields.length) sortBy = 0;
-    const users = await db.user.findMany({
-        include: { userProfile: true },
-        skip: pageIndex * usersPerPage,
-        take: usersPerPage,
-        orderBy: {
-            userProfile: {
-                [fields[sortBy]]: "desc",
+    let users: any;
+    if (usersPerPage!= undefined && pageIndex != undefined && sortBy != undefined) {
+        const fields = ["totalSolWon", "balloonsBought", "gamesWon"];
+        if (sortBy >= fields.length) sortBy = 0;
+        const users = await db.user.findMany({
+            include: { userProfile: true, balance: true },
+            skip: pageIndex * usersPerPage,
+            take: usersPerPage,
+            orderBy: {
+                userProfile: {
+                    [fields[sortBy]]: "desc",
+                },
             },
-        },
-    });
-
+        });
+    } else {
+        users = await db.user.findMany({
+            include: { balance: true, userProfile: true },
+        });
+    }
     return users;
 };
 
@@ -301,13 +280,8 @@ export default {
     getAffiliatesFrom,
     getAffiliatesTo,
     getAffiliateUserByWallet,
-    getUserByWallet,
-    getUserById,
-    getUserProfileByUserName,
-    getUserProfileById,
-    getUserProfileByWallet,
-    getAllUsers,
-    getPagedUsers,
+    getUser,
+    getUsers,
     createUserProfile,
     updateAffiliateWinnerStatus,
     updatePurchasedStatus,
