@@ -4,7 +4,7 @@ import {
     Transaction,
     LAMPORTS_PER_SOL,
 } from "@solana/web3.js";
-import { orderBy, compact } from "lodash";
+import { orderBy, compact, at } from "lodash";
 import { logger } from "../../logger";
 
 import db from "..";
@@ -28,6 +28,8 @@ const deposit = async (
 
     // Create the Credit Record and set the tx sig
     const txSignature = await solana.sendEncodedTransaction(encodedTx);
+    // console.log("txSignature", txSignature, typeof txSignature)
+    
     const pendingCredit = await db.credit.create({
         data: {
             amount,
@@ -43,11 +45,10 @@ const deposit = async (
     let confirmed = false;
     do {
         try {
-            // If we can confirm the transaction, set the record to confirmed
-            const result = await solana.confirmTransaction(
-                txSignature,
-                "processed"
-            );
+            // If we can confirm the transaction, set the record to confirmed\
+            const result = await solana.getSignatureStatus(txSignature, {
+                searchTransactionHistory: true,
+            });
 
             // console.log("HERERELRKIJLJKD", result);
 
@@ -55,7 +56,9 @@ const deposit = async (
                 return { err: "Could not confirm transaction " };
             }
 
-            confirmed = true;
+            if (result.value?.confirmationStatus == "confirmed") {
+                confirmed = true;
+            }
         } catch (e) {
             logger.error("Failed to Deposit Transaction");
             attempts = attempts - 1;
@@ -64,11 +67,43 @@ const deposit = async (
             logger.error("Attempts", attempts);
 
             if (attempts == 0) {
-                // console.log("Could not confirm");
                 return { err: "Could not confirm transaction " };
             }
         }
     } while (!confirmed && attempts > 0);
+
+    if (confirmed) {
+        let atemp = 50;
+        let pasedTx  = await solana.getParsedTransaction(txSignature, "finalized");
+        do {
+            try {
+                pasedTx  = await solana.getParsedTransaction(txSignature, "finalized");
+                atemp = atemp - 1;
+                if (atemp == 0) {
+                    return { err: "Could not confirm transaction " };
+                }
+                console.log(atemp)
+            } catch (e) {
+                atemp = atemp - 1;
+                logger.error(e);
+                if (atemp == 0) {
+                    return { err: "Could not confirm transaction " };
+                }
+                console.log(atemp)
+            }
+        } while (pasedTx == null && atemp > 0);
+        
+        const destinationWallet = pasedTx.transaction.message.instructions[0].parsed.info.destination;
+        const sourceWallet = pasedTx.transaction.message.instructions[0].parsed.info.source;
+        const lanportTransfer = pasedTx.transaction.message.instructions[0].parsed.info.lamports;
+
+        console.log(destinationWallet)
+        console.log(sourceWallet)
+        console.log(lanportTransfer)
+        if(destinationWallet != String(popKeypair.publicKey) || sourceWallet != userWallet || lanportTransfer != amount) {
+            return { err: "Invalid transaction" };
+        }
+    }
 
     // TODO: Fetch Transaction and make sure it says what it should
     // Fetch the Transaction and double check amout etc
