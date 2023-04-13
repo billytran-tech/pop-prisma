@@ -38,6 +38,14 @@ import {
     maxPlayerClients,
 } from "../config";
 
+const getEmptyObjectByKeys = (keys: Array<any>) => {
+    let object = {};
+    for (let i = 0; i < keys.length; i++) {
+        object[keys[i]] = null;
+    }
+    return object;
+};
+
 // TODO: Refactor this mess
 // The pop game
 // Includes a reference to the matterjs physics engine and the colyseus room state
@@ -72,7 +80,7 @@ export class PopGame {
     balloonsCreated = false;
     hasBeenCleared = false;
     gameOverAt;
-    availableBalloonColors = [...StartingBalloonColors];
+    availableBalloonColors = getEmptyObjectByKeys(StartingBalloonColors);
     gameRecordId: number; // The id column in the database so we can tie debits back to this game
     creatingGameRecord = false;
     playersReady = false;
@@ -396,9 +404,9 @@ export class PopGame {
                             const member = this.state.players.get(keys[j]);
                             if (!member) continue;
                             if (member.wallet === player.wallet) {
-                                this.availableBalloonColors.push(
+                                this.availableBalloonColors[
                                     member.balloonColor
-                                );
+                                ] = null;
                                 this.state.players.delete(keys[j]);
                             }
                         }
@@ -703,7 +711,7 @@ export class PopGame {
             // Remove previous player when betting
             this.state.players.forEach((player, key) => {
                 if (player.wallet === walletPubkey) {
-                    this.availableBalloonColors.push(player.balloonColor);
+                    this.availableBalloonColors[player.balloonColor] = null;
                     oldPlayerInfo = this.state.players.get(key);
                     this.state.players.delete(key);
                 }
@@ -726,8 +734,15 @@ export class PopGame {
             const userHandle =
                 userRecord?.user.userProfile?.name || walletPubkey;
 
-            const colorAssignment =
-                this.availableBalloonColors.shift() || "purple";
+            let colorAssignment = "purple";
+            const leftColors = Object.keys(this.availableBalloonColors).filter(
+                (key) => !this.availableBalloonColors[key]
+            );
+            if (leftColors.length > 0) {
+                colorAssignment =
+                    leftColors[Math.floor(Math.random() * leftColors.length)];
+            }
+            this.availableBalloonColors[colorAssignment] = walletPubkey;
 
             // TODO: Refactor how the popplayer record gets created
             this.state.players.set(
@@ -769,7 +784,7 @@ export class PopGame {
         // Do anything
         // if no balloons remove the player
 
-        this.availableBalloonColors.push(removingPlayer.balloonColor);
+        this.availableBalloonColors[removingPlayer.balloonColor] = null;
 
         this.state.players.delete(sessionId);
 
@@ -840,7 +855,7 @@ export class PopGame {
                 // Remove previous player when betting
                 this.state.players.forEach((player, key) => {
                     if (player.wallet === firstSpectator.wallet) {
-                        this.availableBalloonColors.push(player.balloonColor);
+                        this.availableBalloonColors[player.balloonColor] = null;
                         oldPlayerInfo = this.state.players.get(key);
                         this.state.players.delete(key);
                     }
@@ -850,8 +865,7 @@ export class PopGame {
                 // Update the session id of the game player to match
                 // New just create a new player
 
-                const colorAssignment =
-                    this.availableBalloonColors.shift() || "purple";
+                const colorAssignment = "purple";
 
                 // TODO: Refactor how the popplayer record gets created
                 this.state.players.set(
