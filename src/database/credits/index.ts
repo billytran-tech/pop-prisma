@@ -28,8 +28,7 @@ const deposit = async (
 
     // Create the Credit Record and set the tx sig
     const txSignature = await solana.sendEncodedTransaction(encodedTx);
-    // console.log("txSignature", txSignature, typeof txSignature)
-    
+
     const pendingCredit = await db.credit.create({
         data: {
             amount,
@@ -50,14 +49,12 @@ const deposit = async (
                 txSignature,
                 "processed"
             );
-            // console.log("HERERELRKIJLJKD", result);
 
             if (result.value.err) {
                 return { err: "Could not confirm transaction " };
             }
 
             confirmed = true;
-            
         } catch (e) {
             logger.error("Failed to Deposit Transaction");
             attempts = attempts - 1;
@@ -73,15 +70,20 @@ const deposit = async (
 
     if (confirmed) {
         let atemp = 2;
-        let pasedTx  = await solana.getParsedTransaction(txSignature, "finalized");
+        let pasedTx = await solana.getParsedTransaction(
+            txSignature,
+            "finalized"
+        );
+
         const prevTime = new Date().getTime();
-        console.log("prevTime", prevTime);
         do {
             try {
-                pasedTx  = await solana.getParsedTransaction(txSignature, "finalized");
+                pasedTx = await solana.getParsedTransaction(
+                    txSignature,
+                    "finalized"
+                );
                 const currentTime = new Date().getTime();
-                console.log("currentTime", currentTime);
-                if(currentTime - prevTime > 60000) {
+                if (currentTime - prevTime > 60000) {
                     return { err: "Transaction expired" };
                 }
             } catch (e) {
@@ -90,18 +92,27 @@ const deposit = async (
                 if (atemp == 0) {
                     return { err: "Could not confirm transaction 4" };
                 }
-                console.log(atemp)
             }
         } while (pasedTx == null && atemp > 0);
-        
-        const destinationWallet = pasedTx.transaction.message.instructions[0].parsed.info.destination;
-        const sourceWallet = pasedTx.transaction.message.instructions[0].parsed.info.source;
-        const lanportTransfer = pasedTx.transaction.message.instructions[0].parsed.info.lamports;
 
-        console.log(sourceWallet)
-        console.log(lanportTransfer)
+        if ("parsed" in pasedTx.transaction.message.instructions[0]) {
+            const destinationWallet =
+                pasedTx.transaction.message.instructions[0].parsed.info
+                    .destination;
+            const sourceWallet =
+                pasedTx.transaction.message.instructions[0].parsed.info.source;
+            const lanportTransfer =
+                pasedTx.transaction.message.instructions[0].parsed.info
+                    .lamports;
 
-        if(destinationWallet != String(DEPOSIT_WALLET) || sourceWallet != userWallet || lanportTransfer != amount) {
+            if (
+                destinationWallet != String(DEPOSIT_WALLET) ||
+                sourceWallet != userWallet ||
+                lanportTransfer != amount
+            ) {
+                return { err: "Invalid transaction" };
+            }
+        } else {
             return { err: "Invalid transaction" };
         }
     }
@@ -169,59 +180,36 @@ const credit = async (
     type: string = "credit",
     gameId?: number
 ) => {
-    const userRecord = await db.user.findFirst({
+    const user = await db.user.findFirst({
         where: { wallet: userWallet },
         include: { balance: true },
     });
+    const userBalance = user.balance;
 
-    // Update the balance record
-    const updatedBalance = await db.$transaction(async (tx) => {
-        const user = await tx.user.findFirst({
-            where: { wallet: userWallet },
-            include: { balance: true },
-        });
-        let userBalance = user.balance;
+    if (!user) return { err: "Could not find user by wallet Address" };
 
-        if (!user) return { err: "Could not find user by wallet Address" };
+    if (!userBalance) {
+        return { err: `Balance does not exist for user ${userWallet}` };
+    }
 
-        if (!userBalance) {
-            logger.info(`Balance does not exist for user ${userWallet}`);
-            userBalance = await tx.balance.create({
-                data: {
-                    amount: 0,
-                    createdAt: new Date(),
-                    updatedAt: new Date(),
-                    type: "solana",
-                    user: {
-                        connect: {
-                            id: user.id,
-                        },
-                    },
-                },
-            });
-
-            const creditRecord = await db.credit.create({
-                data: {
-                    amount,
-                    user: { connect: { id: userRecord.id } },
-                    balance: { connect: { id: userBalance.id } },
-                    type: type,
-                    game: { connect: { id: gameId } },
-                },
-            });
-        }
-
-        const newBalance = Number(userBalance.amount) + amount;
-
-        const updatedBalance = await tx.balance.update({
-            where: { id: userBalance.id },
-            data: { amount: newBalance, updatedAt: new Date() },
-        });
-
-        return { err: null, updatedBalance };
+    await db.credit.create({
+        data: {
+            amount,
+            user: { connect: { id: user.id } },
+            balance: { connect: { id: userBalance.id } },
+            type: type,
+            game: { connect: { id: gameId } },
+        },
     });
 
-    return { balance: updatedBalance.updatedBalance.amount };
+    const newBalance = Number(userBalance.amount) + amount;
+
+    const updatedBalance = await db.balance.update({
+        where: { id: userBalance.id },
+        data: { amount: newBalance, updatedAt: new Date() },
+    });
+
+    return { err: null, balance: updatedBalance.amount };
 };
 
 // Withdraw a certain number of credits for a user
@@ -244,11 +232,6 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
         // Check Balance
         const userBalance = await getBalance(userWallet);
         if (userBalance.balance < withdrawCreditAmount) {
-            // logger.debug(
-            //     insufficientAmountError,
-            //     userBalance,
-            //     withdrawCreditAmount
-            // );
             return { err: insufficientAmountError };
         }
 

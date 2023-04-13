@@ -450,9 +450,7 @@ export class PopGame {
         // Mark that this game has tried to pay the player
         this.playerAlreadyPaid = true;
         try {
-            const aggregate = await Debits.getSumAmountByGameId(
-                this.gameRecordId
-            );
+            const aggregate = await Debits.getSumAmountByGameId(gameRecordId);
             // TODO: Research the dangers of casting these number
             const houseCut = Math.floor(
                 Number(aggregate._sum.amount) * HOUSE_CUT
@@ -463,9 +461,12 @@ export class PopGame {
             const creditResult = await Credits.credit(
                 winningPlayer,
                 winnerCut,
-                "winnings",
+                "winning",
                 gameRecordId
             );
+            if (creditResult.err) {
+                return;
+            }
 
             this.popRoom.broadCastGameWinner(
                 winningPlayer,
@@ -489,12 +490,17 @@ export class PopGame {
             // Send rake amount of house cnt to affliliate user
             const affiliatePlayer = affiliateResult.affiliatedUser.wallet;
             const affiliateCut = Math.floor(houseCut * AFFILIATE_RAKE);
-            await Credits.credit(
+
+            const creditRes = await Credits.credit(
                 affiliatePlayer,
                 affiliateCut,
-                "winnings",
+                "affiliate",
                 gameRecordId
             );
+            if (creditRes.err) {
+                return;
+            }
+
             this.popRoom.updateAffiliateWinner(affiliatePlayer);
 
             const updatedAffiliateStatus =

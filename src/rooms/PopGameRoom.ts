@@ -40,6 +40,12 @@ export class PopGameRoom extends Room<PopGameState> {
                 client,
                 message: { balloonCount: number; authToken: string }
             ) => {
+                if (message.balloonCount < 0) {
+                    return {
+                        err: "Negative number not allowed",
+                    };
+                }
+
                 logger.debug(
                     "$$ buy-balloons:",
                     `Received Message to buy balloons`
