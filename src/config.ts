@@ -19,6 +19,7 @@ export const SOLANA_PRC_URL = process.env.RPC_URL;
 export const popKeypair = Keypair.fromSecretKey(
     new Uint8Array(JSON.parse(process.env.TEST_WALLET!))
 );
+export const DEPOSIT_WALLET = process.env.DEPOSIT_WALLET
 
 /// Gameconfig record/object
 export const GAME_WORLD_WIDTH = 832;

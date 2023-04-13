@@ -10,7 +10,7 @@ import { logger } from "../../logger";
 import db from "..";
 import Debits from "../debits";
 import solana from "../../solana";
-import { popKeypair } from "../../config";
+import { popKeypair, DEPOSIT_WALLET } from "../../config";
 
 const insufficientAmountError =
     "Could not debit account because of insuffient funds";
@@ -100,7 +100,7 @@ const deposit = async (
         console.log(destinationWallet)
         console.log(sourceWallet)
         console.log(lanportTransfer)
-        if(destinationWallet != String(popKeypair.publicKey) || sourceWallet != userWallet || lanportTransfer != amount) {
+        if(destinationWallet != String(DEPOSIT_WALLET) || sourceWallet != userWallet || lanportTransfer != amount) {
             return { err: "Invalid transaction" };
         }
     }
