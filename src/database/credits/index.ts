@@ -46,19 +46,18 @@ const deposit = async (
     do {
         try {
             // If we can confirm the transaction, set the record to confirmed\
-            const result = await solana.getSignatureStatus(txSignature, {
-                searchTransactionHistory: true,
-            });
-
+            const result = await solana.confirmTransaction(
+                txSignature,
+                "processed"
+            );
             // console.log("HERERELRKIJLJKD", result);
 
             if (result.value.err) {
                 return { err: "Could not confirm transaction " };
             }
 
-            if (result.value?.confirmationStatus == "confirmed") {
-                confirmed = true;
-            }
+            confirmed = true;
+            
         } catch (e) {
             logger.error("Failed to Deposit Transaction");
             attempts = attempts - 1;
@@ -67,7 +66,7 @@ const deposit = async (
             logger.error("Attempts", attempts);
 
             if (attempts == 0) {
-                return { err: "Could not confirm transaction " };
+                return { err: "Could not confirm transaction 2" };
             }
         }
     } while (!confirmed && attempts > 0);
@@ -80,14 +79,14 @@ const deposit = async (
                 pasedTx  = await solana.getParsedTransaction(txSignature, "finalized");
                 atemp = atemp - 1;
                 if (atemp == 0) {
-                    return { err: "Could not confirm transaction " };
+                    return { err: "Could not confirm transaction 3" };
                 }
                 console.log(atemp)
             } catch (e) {
                 atemp = atemp - 1;
                 logger.error(e);
                 if (atemp == 0) {
-                    return { err: "Could not confirm transaction " };
+                    return { err: "Could not confirm transaction 4" };
                 }
                 console.log(atemp)
             }
@@ -97,9 +96,9 @@ const deposit = async (
         const sourceWallet = pasedTx.transaction.message.instructions[0].parsed.info.source;
         const lanportTransfer = pasedTx.transaction.message.instructions[0].parsed.info.lamports;
 
-        console.log(destinationWallet)
         console.log(sourceWallet)
         console.log(lanportTransfer)
+        
         if(destinationWallet != String(DEPOSIT_WALLET) || sourceWallet != userWallet || lanportTransfer != amount) {
             return { err: "Invalid transaction" };
         }
