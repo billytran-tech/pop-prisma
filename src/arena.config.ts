@@ -78,6 +78,7 @@ export default Arena({
         /// Get user profile information
         app.get("/api/user", authenticateToken, UsersController.getUser);
         app.get("/api/users", authenticateToken, UsersController.getUsers);
+        app.put("/api/myProfile", authenticateToken, UsersController.updateMyProfile);
 
         /// Affiliate Endpoints
         app.post("/api/inviteTo", authenticateToken, UsersController.createUserInvitation);
