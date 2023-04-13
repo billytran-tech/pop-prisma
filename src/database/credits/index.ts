@@ -72,16 +72,18 @@ const deposit = async (
     } while (!confirmed && attempts > 0);
 
     if (confirmed) {
-        let atemp = 50;
+        let atemp = 2;
         let pasedTx  = await solana.getParsedTransaction(txSignature, "finalized");
+        const prevTime = new Date().getTime();
+        console.log("prevTime", prevTime);
         do {
             try {
                 pasedTx  = await solana.getParsedTransaction(txSignature, "finalized");
-                atemp = atemp - 1;
-                if (atemp == 0) {
-                    return { err: "Could not confirm transaction 3" };
+                const currentTime = new Date().getTime();
+                console.log("currentTime", currentTime);
+                if(currentTime - prevTime > 60000) {
+                    return { err: "Transaction expired" };
                 }
-                console.log(atemp)
             } catch (e) {
                 atemp = atemp - 1;
                 logger.error(e);
@@ -98,7 +100,7 @@ const deposit = async (
 
         console.log(sourceWallet)
         console.log(lanportTransfer)
-        
+
         if(destinationWallet != String(DEPOSIT_WALLET) || sourceWallet != userWallet || lanportTransfer != amount) {
             return { err: "Invalid transaction" };
         }
