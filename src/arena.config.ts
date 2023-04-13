@@ -89,7 +89,7 @@ export default Arena({
         app.get("/api/credits", CreditsController.get); // Get the credits for signed in user
         app.post("/api/credits", authenticateToken, CreditsController.deposit);
         app.post("/api/credits/withdraw", authenticateToken, CreditsController.withdraw);
-        app.get("/api/credits/history", authenticateToken, CreditsController.getHistory);
+        app.get("/api/credits/history", CreditsController.getHistory);
 
         app.use("/", serveIndex(path.join(__dirname, "static"), { icons: true }));
         app.use("/", express.static(path.join(__dirname, "static"))); // Probably should remove this
