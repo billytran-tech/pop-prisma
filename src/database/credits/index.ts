@@ -4,7 +4,7 @@ import {
     Transaction,
     LAMPORTS_PER_SOL,
 } from "@solana/web3.js";
-import { orderBy, compact, at } from "lodash";
+import { orderBy, compact } from "lodash";
 import { logger } from "../../logger";
 
 import db from "..";
