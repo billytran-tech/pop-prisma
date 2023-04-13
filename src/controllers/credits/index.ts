@@ -55,6 +55,10 @@ const deposit = async (req: APIRequest, resp: Response) => {
             req.body.tx
         );
 
+        if (result.err) {
+            return resp.status(500).json(result);
+        }
+
         return resp.status(200).json(result);
     } catch (e: any) {
         logger.error(e.message);
@@ -70,7 +74,7 @@ const withdraw = async (req: APIRequest, resp: Response) => {
 
     const userWallet = req.wallet;
     const withdrawAmount = Number(req.body.withdrawAmount);
-    
+
     if (!req.body.withdrawAmount || withdrawAmount < 0) {
         return resp.status(400).json({ err: "Invalid amount" });
     }
@@ -80,6 +84,11 @@ const withdraw = async (req: APIRequest, resp: Response) => {
             userWallet,
             withdrawAmount
         );
+
+        if (withdrawResult.err) {
+            return resp.status(500).json(withdrawResult);
+        }
+
         return resp.status(200).json(withdrawResult);
     } catch (e: any) {
         logger.error(e.message);
