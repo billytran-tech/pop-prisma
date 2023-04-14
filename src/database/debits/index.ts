@@ -111,7 +111,7 @@ const getWithdrawsForUser = async (userWallet: string, take: number = 5) => {
     }
 
     const withdraws = await db.withdraw.findMany({
-        where: { userId: userRecord.id },
+        where: { userId: userRecord.id, confirmed: true },
         orderBy: { createdAt: "desc" },
         take: take,
     });

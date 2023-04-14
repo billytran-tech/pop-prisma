@@ -232,14 +232,7 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
                 balance: { connect: { id: userRecord.balance.id } },
             },
         });
-        // Update the Balance
-        const updatedBalance = await db.balance.update({
-            where: { id: userRecord.balance.id },
-            data: {
-                amount: remainingBalance,
-                updatedAt: new Date(),
-            },
-        });
+        
 
         return {
             err: null,
@@ -278,6 +271,14 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
                     txSignature: txSignature,
                     updatedAt: new Date(),
                     confirmed: true,
+                },
+            });
+            // Update the Balance
+            const updatedBalance = await db.balance.update({
+                where: { id: userRecord.balance.id },
+                data: {
+                    amount: Number(userRecord.balance.amount) - withdrawCreditAmount,
+                    updatedAt: new Date(),
                 },
             });
         }
