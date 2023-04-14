@@ -11,7 +11,7 @@ const getDiscordInfoByToken = async (token: string) => {
         });
 
         const resData = await userResult.body.json();
-        console.log(resData);
+
         return {
             userId: resData.id,
             userName: resData.name,

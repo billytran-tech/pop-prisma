@@ -19,7 +19,7 @@ export const SOLANA_PRC_URL = process.env.RPC_URL;
 export const popKeypair = Keypair.fromSecretKey(
     new Uint8Array(JSON.parse(process.env.TEST_WALLET!))
 );
-export const DEPOSIT_WALLET = process.env.DEPOSIT_WALLET
+export const DEPOSIT_WALLET = process.env.DEPOSIT_WALLET;
 
 /// Gameconfig record/object
 export const GAME_WORLD_WIDTH = 832;
@@ -28,10 +28,23 @@ export const GAME_WALL_WIDTH = 55;
 export const GAME_PATCH_RATE = 16;
 
 /// Game Room
+export const MAX_PLAYERS_PER_ROOM = 10;
+export const MAX_PLAYER_BALLOON_COUNT = 10;
 export const BALLOON_SPEED = 3;
 export const BALLOON_POSITION_DELTA = 50;
 export const BALLOON_COLLISION_RADIUS = 17;
-export const MAX_PLAYER_BALLOON_COUNT = 10;
+export const BALLOON_COLORS = [
+    "red",
+    "yellow",
+    "purple",
+    "blue",
+    "pink",
+    "green",
+    "orange",
+    "robot",
+    "gradient",
+    "solana",
+];
 
 export const DART_FIRE_TIME = 3000; // Launch darts every 3s
 
@@ -49,5 +62,3 @@ export const CHAT_HANDLE_SLICE_COUNT = 5;
 
 // TODO: Add salt at some point
 export const message = "pop!012345678901234567890123456789";
-export const maxPlayerClients = 10; // Change this
-export const leaderCount = 10; // Total to take for the leader boards

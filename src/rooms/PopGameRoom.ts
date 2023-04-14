@@ -14,6 +14,7 @@ import {
     INCREASING_TIME,
     JWT_SECRET,
     MAX_INACTIVE_ROUNDS_FOR_PLAYER,
+    MAX_PLAYERS_PER_ROOM,
 } from "../config";
 
 export class PopGameRoom extends Room<PopGameState> {
@@ -40,9 +41,13 @@ export class PopGameRoom extends Room<PopGameState> {
                 client,
                 message: { balloonCount: number; authToken: string }
             ) => {
-                if (message.balloonCount < 0) {
+                if (
+                    !message.authToken ||
+                    !message.balloonCount ||
+                    message.balloonCount < 0
+                ) {
                     return {
-                        err: "Negative number not allowed",
+                        err: "Invalid inputs",
                     };
                 }
 
@@ -91,10 +96,9 @@ export class PopGameRoom extends Room<PopGameState> {
                         return;
                     }
 
-                    const now = new Date().getTime();
                     if (
                         this.popGame.state.bettingEndsAt &&
-                        now < this.popGame.state.bettingEndsAt
+                        new Date().getTime() >= this.popGame.state.bettingEndsAt
                     ) {
                         client.send("error", {
                             err: "betting time expired",
@@ -152,7 +156,7 @@ export class PopGameRoom extends Room<PopGameState> {
         this.setSimulationInterval((deltaTime) => this.update(deltaTime));
     }
 
-    update(deltaTime) {
+    update(deltaTime: number) {
         this.popGame.onRoomUpdate(deltaTime);
     }
 
@@ -178,6 +182,8 @@ export class PopGameRoom extends Room<PopGameState> {
 
     // When an individual joins the room
     async onJoin(client: Client, options: any) {
+        if (options.role && options.role === "visitor") return;
+
         logger.info(
             `$$ onJoin: [${this.roomName}]`,
             `Client`,
@@ -187,8 +193,6 @@ export class PopGameRoom extends Room<PopGameState> {
 
         try {
             const pubKey = options.decodedJwt.publicKey;
-
-            if (options.role && options.role === "spectator") return;
 
             await this.popGame.addPlayer(client.sessionId, pubKey);
         } catch (e) {
