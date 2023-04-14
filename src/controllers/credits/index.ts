@@ -43,7 +43,7 @@ const deposit = async (req: APIRequest, resp: Response) => {
     }
 
     const { creditDepositAmount, tx } = req.body;
-    if (!creditDepositAmount || !tx || Number(creditDepositAmount) < 0) {
+    if (!tx || !creditDepositAmount || isNaN(Number(creditDepositAmount)) || Number(creditDepositAmount) < 0) {
         return resp.status(400).json({ err: "Invalid amount or tx" });
     }
 
@@ -70,14 +70,14 @@ const withdraw = async (req: APIRequest, resp: Response) => {
     }
 
     const userWallet = req.wallet;
-    const withdrawAmount = Number(req.body.withdrawAmount);
+    const { withdrawAmount } = req.body;
 
-    if (!req.body.withdrawAmount || withdrawAmount < 0) {
+    if (!withdrawAmount || isNaN(Number(withdrawAmount)) || Number(withdrawAmount) < 0) {
         return resp.status(400).json({ err: "Invalid amount" });
     }
 
     try {
-        const withdrawResult = await Credits.withdraw(userWallet, withdrawAmount);
+        const withdrawResult = await Credits.withdraw(userWallet, Number(withdrawAmount));
 
         if (withdrawResult.err) {
             return resp.status(500).json(withdrawResult);

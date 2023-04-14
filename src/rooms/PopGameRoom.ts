@@ -2,20 +2,10 @@ import { Room, Client } from "colyseus";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import _ from "lodash";
 import { logger } from "../logger";
-
 import { PopGame } from "../popGame/popGame";
 import { PopGameState, PopGameStates } from "../popGame/popGameState";
 import { PopPlayer } from "../popGame/popPlayer";
-import {
-    GAME_PATCH_RATE,
-    GAME_WALL_WIDTH,
-    GAME_WORLD_HEIGHT,
-    GAME_WORLD_WIDTH,
-    INCREASING_TIME,
-    JWT_SECRET,
-    MAX_INACTIVE_ROUNDS_FOR_PLAYER,
-    MAX_PLAYERS_PER_ROOM,
-} from "../config";
+import { GAME_PATCH_RATE, GAME_WALL_WIDTH, GAME_WORLD_HEIGHT, GAME_WORLD_WIDTH, INCREASING_TIME, JWT_SECRET, MAX_INACTIVE_ROUNDS_FOR_PLAYER } from "../config";
 
 export class PopGameRoom extends Room<PopGameState> {
     // maxClients = 2; // Change this
@@ -29,7 +19,7 @@ export class PopGameRoom extends Room<PopGameState> {
 
         // Register user interactions here
         this.onMessage("buy-balloons", async (client, message: { balloonCount: number; authToken: string }) => {
-            if (!message.authToken || !message.balloonCount || message.balloonCount < 0) {
+            if (!message.authToken || !message.balloonCount || isNaN(Number(message.balloonCount)) || Number(message.balloonCount) < 0) {
                 return {
                     err: "Invalid inputs",
                 };
@@ -43,13 +33,13 @@ export class PopGameRoom extends Room<PopGameState> {
                 };
             }
 
-            let decodedAuthToken;
+            let decodedAuthToken: string | JwtPayload;
             try {
                 // Check if the JWT is valid
                 decodedAuthToken = jwt.verify(message.authToken, JWT_SECRET);
             } catch (e) {}
 
-            if (!decodedAuthToken) {
+            if (!decodedAuthToken || typeof decodedAuthToken === "string") {
                 // Notify client
                 logger.warn("$$ buy-balloons:", `Buy balloon request with no verified jwt`);
                 client.send("error", { err: "Could not buy Balloons!" });
