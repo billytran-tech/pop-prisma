@@ -23,12 +23,13 @@ const get = async (req: APIRequest, resp: Response) => {
 };
 
 const getHistory = async (req: APIRequest, resp: Response) => {
-    if (!req.wallet) {
+    const {wallet} = req.query;
+    if (!wallet) {
         return resp.status(400).json({ err: "Invalid auth token" });
     }
 
     try {
-        const history = await Credits.getHistory(req.wallet);
+        const history = await Credits.getHistory(wallet);
 
         return resp.status(200).json({ history: history.history });
     } catch (e) {
