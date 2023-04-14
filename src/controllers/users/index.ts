@@ -45,7 +45,7 @@ const getUsers = async (req: any, res: Response) => {
 
         let count = userlist.length;
         if (usersPerPage !== undefined && pageIndex !== undefined && sortBy !== undefined) {
-            count = (await Users.getUsers(usersPerPage, pageIndex, sortBy)).length;
+            count = (await Users.getUsers()).length;
         }
 
         return res.status(200).json({ count: count, users: userlist });

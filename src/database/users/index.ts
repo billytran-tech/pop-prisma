@@ -138,7 +138,7 @@ const getUser = async (wallet: string | undefined = undefined, name: string | un
     }
 };
 
-const getUsers = async (usersPerPage: number | undefined, pageIndex: number | undefined, sortBy: number | undefined) => {
+const getUsers = async (usersPerPage: number | undefined = undefined, pageIndex: number | undefined = undefined, sortBy: number | undefined = undefined) => {
     let users: any[];
     if (usersPerPage !== undefined && pageIndex !== undefined && sortBy !== undefined) {
         const fields = ["totalSolWon", "balloonsBought", "gamesWon", "totalSolWagered"];
