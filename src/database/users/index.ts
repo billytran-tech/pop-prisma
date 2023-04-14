@@ -139,14 +139,14 @@ const getUser = async (wallet: string | undefined = undefined, name: string | un
 };
 
 const getUsers = async (usersPerPage: number | undefined, pageIndex: number | undefined, sortBy: number | undefined) => {
-    let users: any;
-    if (usersPerPage != undefined && pageIndex != undefined && sortBy != undefined) {
-        const fields = ["totalSolWon", "balloonsBought", "gamesWon"];
+    let users: any[];
+    if (usersPerPage !== undefined && pageIndex !== undefined && sortBy !== undefined) {
+        const fields = ["totalSolWon", "balloonsBought", "gamesWon", "totalSolWagered"];
         if (sortBy >= fields.length) sortBy = 0;
-        const users = await db.user.findMany({
+        users = await db.user.findMany({
             include: { userProfile: true, balance: true },
-            skip: pageIndex * usersPerPage,
-            take: usersPerPage,
+            skip: Number(pageIndex) * Number(usersPerPage),
+            take: Number(usersPerPage),
             orderBy: {
                 userProfile: {
                     [fields[sortBy]]: "desc",

@@ -42,7 +42,13 @@ const getUsers = async (req: any, res: Response) => {
                 gameWon: user.userProfile?.gamesWon,
             };
         });
-        return res.status(200).json(userlist);
+
+        let count = userlist.length;
+        if (usersPerPage !== undefined && pageIndex !== undefined && sortBy !== undefined) {
+            count = (await Users.getUsers(usersPerPage, pageIndex, sortBy)).length;
+        }
+
+        return res.status(200).json({ count: count, users: userlist });
     } catch (e) {
         logger.error(`- @ getUsers: ${e}`);
         return res.status(500).json({ err: e });
