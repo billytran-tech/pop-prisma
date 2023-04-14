@@ -44,7 +44,13 @@ export default Arena({
     },
 
     initializeExpress: app => {
-        app.use(cors({ origin: "*" }));
+        const whitelist = ["http://localhost:3001", "http://localhost:3000", "https://solpop.gg", "http://142.93.60.250"];
+        const corsOptions = {
+            origin: whitelist,
+            credentials: true,
+            sameSite: "none",
+        };
+        app.use(cors(corsOptions));
 
         /// Signin or Create empty user by wallet address to get authToken
         app.post("/api/doLogin", AuthController.doLogin);
