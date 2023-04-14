@@ -649,10 +649,7 @@ export class PopGame {
                             balloon &&
                             balloon.balloonState === BalloonState.unpopped
                         ) {
-                            balloon.balloonState = BalloonState.popping;
-                            setTimeout(() => {
-                                balloon.balloonState = BalloonState.popped;
-                            }, 1000);
+                            balloon.balloonState = BalloonState.popped;
                             balloon.owner.remainingBalloons =
                                 balloon.owner.remainingBalloons - 1;
                         }
@@ -667,10 +664,7 @@ export class PopGame {
                             balloon &&
                             balloon.balloonState === BalloonState.unpopped
                         ) {
-                            balloon.balloonState = BalloonState.popping;
-                            setTimeout(() => {
-                                balloon.balloonState = BalloonState.popped;
-                            }, 1000);
+                            balloon.balloonState = BalloonState.popped;
                             balloon.owner.remainingBalloons =
                                 balloon.owner.remainingBalloons - 1;
                         }
