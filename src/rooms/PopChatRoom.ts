@@ -3,11 +3,7 @@ import jwt, { JwtPayload } from "jsonwebtoken";
 import { logger } from "../logger";
 
 import Users from "../database/users";
-import {
-    CHAT_HANDLE_SLICE_COUNT,
-    JWT_SECRET,
-    MAX_CHAT_HISTORY_LEN,
-} from "../config";
+import { CHAT_HANDLE_SLICE_COUNT, JWT_SECRET, MAX_CHAT_HISTORY_LEN } from "../config";
 
 interface ChatMessage {
     publicKey: string;
@@ -23,48 +19,28 @@ export class PopChatRoom extends Room {
     onCreate(options) {
         this.autoDispose = false;
         this.onMessage("message", async (client, message) => {
-            logger.info(
-                "$$ message:",
-                "ChatRoom received message from",
-                client.sessionId,
-                ":",
-                message
-            );
+            logger.info("$$ message:", "ChatRoom received message from", client.sessionId, ":", message);
             const messageJwt = message.jwt;
 
             let decodedJwt;
             try {
                 decodedJwt = jwt.verify(messageJwt, JWT_SECRET) as JwtPayload;
             } catch (e) {
-                logger.error(
-                    "$$ message:",
-                    "jwt verify failed while create room",
-                    e
-                );
+                logger.error("$$ message:", "jwt verify failed while create room", e);
                 return;
             }
 
-            let chatHandle;
+            let chatHandle = "";
             try {
-                const result = await Users.getUserProfileByWallet(
-                    decodedJwt.publicKey
-                );
+                const result = await Users.getUser(decodedJwt.publicKey);
 
                 if (result.user) {
-                    chatHandle =
-                        result.user.userProfile.name ||
-                        decodedJwt.publicKey.slice(0, CHAT_HANDLE_SLICE_COUNT); // Maybe should use db record
+                    chatHandle = result.user.userProfile.name || decodedJwt.publicKey.slice(0, CHAT_HANDLE_SLICE_COUNT); // Maybe should use db record
                 } else {
-                    chatHandle = decodedJwt.publicKey.slice(
-                        0,
-                        CHAT_HANDLE_SLICE_COUNT
-                    );
+                    chatHandle = decodedJwt.publicKey.slice(0, CHAT_HANDLE_SLICE_COUNT);
                 }
             } catch (e) {
-                chatHandle = decodedJwt.publicKey.slice(
-                    0,
-                    CHAT_HANDLE_SLICE_COUNT
-                );
+                chatHandle = decodedJwt.publicKey.slice(0, CHAT_HANDLE_SLICE_COUNT);
             }
 
             // const renderedMessage = `[${chatHandle}] ${message.message}`;
@@ -99,16 +75,11 @@ export class PopChatRoom extends Room {
             // If it Checks out
             const newHandle = setHandleMsg.newHandle;
             try {
-                const result = await Users.updateUserName(
-                    userPubKey,
-                    newHandle
-                );
+                const result = await Users.updateUserName(userPubKey, newHandle);
 
                 this.updateUserHandleinHistory(userPubKey, newHandle);
 
-                result.err
-                    ? client.send("error", result)
-                    : client.send("set-handle-success", result);
+                result.err ? client.send("error", result) : client.send("set-handle-success", result);
             } catch (e) {
                 client.send("error", { err: e });
             }
@@ -146,7 +117,7 @@ export class PopChatRoom extends Room {
 
     // Updates the user's handle in the history
     updateUserHandleinHistory(userPubKey: string, newHandle: string) {
-        this.chatHistory = this.chatHistory.map((chatMessage) => {
+        this.chatHistory = this.chatHistory.map(chatMessage => {
             const match = chatMessage.publicKey === userPubKey;
             if (!match) return chatMessage;
 

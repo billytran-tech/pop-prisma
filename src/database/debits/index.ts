@@ -1,7 +1,6 @@
 import db from "..";
 
-const insufficientAmountError =
-    "Could not debit account because of insuffient funds";
+const insufficientAmountError = "Could not debit account because of insuffient funds";
 
 const getSumAmountByGameId = async (gameId: number) =>
     db.debit.aggregate({
@@ -10,12 +9,8 @@ const getSumAmountByGameId = async (gameId: number) =>
     });
 
 // Attempts to debit the user balance
-const debit = async (
-    userWallet: string,
-    debitAmount: number,
-    gameId?: number
-) => {
-    const remainingAmount = await db.$transaction(async (tx) => {
+const debit = async (userWallet: string, debitAmount: number, gameId?: number) => {
+    const remainingAmount = await db.$transaction(async tx => {
         const user = await db.user.findFirst({
             where: { wallet: userWallet },
             include: { balance: true },
@@ -27,8 +22,7 @@ const debit = async (
             return {
                 err: insufficientAmountError,
             };
-        if (user.balance.amount < debitAmount)
-            return { err: insufficientAmountError };
+        if (user.balance.amount < debitAmount) return { err: insufficientAmountError };
 
         // Update the balance amount and create a debit record
         const remainingBalance = Number(user.balance.amount) - debitAmount;
@@ -63,11 +57,7 @@ const debit = async (
 };
 
 // Remove all game debits and refund balance for that
-const cancelPlayerAllGameDebitsByGameId = async (
-    userWallet: string,
-    refundBalance: number,
-    gameId: number
-) => {
+const cancelPlayerAllGameDebitsByGameId = async (userWallet: string, refundBalance: number, gameId: number) => {
     const user = await db.user.findFirst({
         where: { wallet: userWallet },
         include: { balance: true },

@@ -1,5 +1,4 @@
 import { Schema, type } from "@colyseus/schema";
-
 import { BalloonState } from "./popGameState";
 
 export class PopPlayer extends Schema {
@@ -29,15 +28,7 @@ export class PopPlayer extends Schema {
     @type("number")
     inactiveRounds: number = 0;
 
-    constructor(
-        sessionId: string,
-        balloonColor: string,
-        startingBalloons: number,
-        remainingBallons: number,
-        chatHandle: string,
-        inactiveRounds: number,
-        wallet: string
-    ) {
+    constructor(sessionId: string, balloonColor: string, startingBalloons: number, remainingBallons: number, chatHandle: string, inactiveRounds: number, wallet: string) {
         super();
 
         this.sessionId = sessionId;

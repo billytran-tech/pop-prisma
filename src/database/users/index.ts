@@ -24,32 +24,21 @@ const updateUserName = async (wallet: string, name: string) => {
     }
 };
 
-const updatePurchasedStatus = async (
-    wallet: string,
-    purchasedBalloonsCount: number,
-    balloonPrice: number
-) => {
+const updatePurchasedStatus = async (wallet: string, purchasedBalloonsCount: number, balloonPrice: number) => {
     try {
         const user = await db.user.findUnique({
             where: { wallet: wallet },
             include: { userProfile: true },
         });
 
-        if (!user?.userProfile)
-            return { err: "Could not find user profile by wallet" };
+        if (!user?.userProfile) return { err: "Could not find user profile by wallet" };
 
         const updatedUser = await db.userProfile.update({
             where: { userId: user.id },
             data: {
-                balloonsBought:
-                    user.userProfile.balloonsBought + purchasedBalloonsCount,
-                experience: Math.floor(
-                    (user.userProfile.balloonsBought + purchasedBalloonsCount) /
-                        100
-                ),
-                totalSolWagered:
-                    user.userProfile.totalSolWagered +
-                    BigInt(purchasedBalloonsCount) * BigInt(balloonPrice),
+                balloonsBought: user.userProfile.balloonsBought + purchasedBalloonsCount,
+                experience: Math.floor((user.userProfile.balloonsBought + purchasedBalloonsCount) / 100),
+                totalSolWagered: user.userProfile.totalSolWagered + BigInt(purchasedBalloonsCount) * BigInt(balloonPrice),
             },
         });
 
@@ -75,15 +64,12 @@ const updateWinnerStatus = async (wallet: string, wonSolAmount: number) => {
             include: { userProfile: true },
         });
 
-        if (!user?.userProfile)
-            return { err: "Could not find user profile by wallet" };
+        if (!user?.userProfile) return { err: "Could not find user profile by wallet" };
 
         const updatedUser = await db.userProfile.update({
             where: { userId: user.id },
             data: {
-                totalSolWon:
-                    (user.userProfile.totalSolWon ?? BigInt(0)) +
-                    BigInt(wonSolAmount),
+                totalSolWon: (user.userProfile.totalSolWon ?? BigInt(0)) + BigInt(wonSolAmount),
                 gamesWon: user.userProfile.gamesWon + 1,
             },
         });
@@ -102,25 +88,19 @@ const updateWinnerStatus = async (wallet: string, wonSolAmount: number) => {
     }
 };
 
-const updateAffiliateWinnerStatus = async (
-    wallet: string,
-    affiliateSolAmount: number
-) => {
+const updateAffiliateWinnerStatus = async (wallet: string, affiliateSolAmount: number) => {
     try {
         const user = await db.user.findUnique({
             where: { wallet: wallet },
             include: { userProfile: true },
         });
 
-        if (!user?.userProfile)
-            return { err: "Could not find user profile by wallet" };
+        if (!user?.userProfile) return { err: "Could not find user profile by wallet" };
 
         const updatedUser = await db.userProfile.update({
             where: { userId: user.id },
             data: {
-                rakePaid:
-                    (user.userProfile.rakePaid ?? BigInt(0)) +
-                    BigInt(affiliateSolAmount),
+                rakePaid: (user.userProfile.rakePaid ?? BigInt(0)) + BigInt(affiliateSolAmount),
             },
         });
 
@@ -137,81 +117,51 @@ const updateAffiliateWinnerStatus = async (
     }
 };
 
-const getUserByWallet = async (wallet: string) => {
-    const user = await db.user.findUnique({
-        where: { wallet: wallet },
-    });
-    return user ? { user } : { err: "Could not find user by wallet" };
+const getUser = async (wallet: string | undefined = undefined, name: string | undefined = undefined, userId: string | undefined = undefined) => {
+    if (wallet) {
+        const user = await db.user.findUnique({
+            where: { wallet: wallet },
+            include: { userProfile: true },
+        });
+        return user ? { user } : { err: "Could not find user!" };
+    } else if (name) {
+        const profile = await db.userProfile.findUnique({
+            where: { name: name },
+        });
+        return profile ? { profile } : { err: "Could not find user!" };
+    } else if (userId) {
+        const user = await db.user.findUnique({
+            where: { id: userId },
+            include: { userProfile: true },
+        });
+        return user ? { user } : { err: "Could not find user!" };
+    }
 };
 
-const getUserById = async (userId: string) => {
-    const user = await db.user.findFirst({
-        where: { id: userId },
-    });
-    return user ? { user } : { err: "Could not find user by id" };
-};
-
-const getUserProfileByUserName = async (name: string) => {
-    const profile = await db.userProfile.findUnique({
-        where: { name },
-    });
-    return profile
-        ? { profile }
-        : { err: "Could not find user profile by name" };
-};
-
-const getUserProfileByWallet = async (wallet: string) => {
-    const user = await db.user.findUnique({
-        where: { wallet: wallet },
-        include: { userProfile: true },
-    });
-    return user ? { user } : { err: "Could not find user profile by wallet" };
-};
-
-const getUserProfileById = async (userId: string) => {
-    const userProfile = await db.userProfile.findUnique({
-        where: { userId },
-    });
-    return userProfile
-        ? { userProfile }
-        : { err: "Could not find user profile by user id" };
-};
-
-const getAllUsers = async () => {
-    const users = await db.user.findMany({
-        include: { balance: true, userProfile: true },
-    });
-
-    return users;
-};
-
-const getPagedUsers = async (
-    usersPerPage: number,
-    pageIndex: number,
-    sortBy: number
-) => {
-    const fields = ["totalSolWon", "balloonsBought", "gamesWon"];
-    if (sortBy >= fields.length) sortBy = 0;
-    const users = await db.user.findMany({
-        include: { userProfile: true },
-        skip: pageIndex * usersPerPage,
-        take: usersPerPage,
-        orderBy: {
-            userProfile: {
-                [fields[sortBy]]: "desc",
+const getUsers = async (usersPerPage: number | undefined, pageIndex: number | undefined, sortBy: number | undefined) => {
+    let users: any;
+    if (usersPerPage != undefined && pageIndex != undefined && sortBy != undefined) {
+        const fields = ["totalSolWon", "balloonsBought", "gamesWon"];
+        if (sortBy >= fields.length) sortBy = 0;
+        const users = await db.user.findMany({
+            include: { userProfile: true, balance: true },
+            skip: pageIndex * usersPerPage,
+            take: usersPerPage,
+            orderBy: {
+                userProfile: {
+                    [fields[sortBy]]: "desc",
+                },
             },
-        },
-    });
-
+        });
+    } else {
+        users = await db.user.findMany({
+            include: { balance: true, userProfile: true },
+        });
+    }
     return users;
 };
 
-const createUserProfile = async (newData: {
-    userId: string;
-    name: string;
-    discord?: string;
-    twitter?: string;
-}) => {
+const createUserProfile = async (newData: { userId: string; name: string; discord?: string; twitter?: string }) => {
     const profile = await db.userProfile.create({
         data: {
             userId: newData.userId,
@@ -223,10 +173,7 @@ const createUserProfile = async (newData: {
     return profile ? { profile } : { err: "Could not create user profile" };
 };
 
-const updateUserProfileById = async (
-    profileId: string,
-    newData: UserProfile
-) => {
+const updateUserProfileById = async (profileId: string, newData: UserProfile) => {
     const profile = await db.userProfile.update({
         where: { id: profileId },
         data: newData,
@@ -244,9 +191,7 @@ const createAffiliate = async (userId: string, invitingUserId: string) => {
         data: { userId, invitedUserId: invitingUserId },
     });
 
-    return affiliateLink
-        ? { link: affiliateLink }
-        : { err: "Could not create inviting link" };
+    return affiliateLink ? { link: affiliateLink } : { err: "Could not create inviting link" };
 };
 
 const removeAffiliate = async (userId: string, invitingUserId: string) => {
@@ -283,9 +228,7 @@ const getAffiliateUserByWallet = async (wallet: string) => {
         where: { id: user.Affiliating[0].invitedUserId },
     });
 
-    return affiliatedUser
-        ? { affiliatedUser }
-        : { err: "Not found affiliate user from id" };
+    return affiliatedUser ? { affiliatedUser } : { err: "Not found affiliate user from id" };
 };
 
 const getAffiliatesTo = async (userId: string) => {
@@ -301,13 +244,8 @@ export default {
     getAffiliatesFrom,
     getAffiliatesTo,
     getAffiliateUserByWallet,
-    getUserByWallet,
-    getUserById,
-    getUserProfileByUserName,
-    getUserProfileById,
-    getUserProfileByWallet,
-    getAllUsers,
-    getPagedUsers,
+    getUser,
+    getUsers,
     createUserProfile,
     updateAffiliateWinnerStatus,
     updatePurchasedStatus,

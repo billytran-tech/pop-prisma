@@ -1,5 +1,4 @@
 import { Schema, type, MapSchema, ArraySchema } from "@colyseus/schema";
-
 import { PopBalloon, PopSpectator, PopPlayer } from "./popPlayer";
 
 export const PopGameStates = {
@@ -45,14 +44,7 @@ export class Dart extends Schema {
     @type(Velocity)
     velocity: Velocity;
 
-    constructor(
-        label: string,
-        x: number,
-        y: number,
-        vectorX: number,
-        vectorY: number,
-        angle: number
-    ) {
+    constructor(label: string, x: number, y: number, vectorX: number, vectorY: number, angle: number) {
         super();
 
         this.label = label;

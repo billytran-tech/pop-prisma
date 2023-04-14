@@ -1,18 +1,18 @@
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { Response } from "express";
 import { logger } from "../../logger";
-
 import Credits from "../../database/credits";
 import { APIRequest } from "../../middleware";
 
 // Returns the current credits for the user
 const get = async (req: APIRequest, resp: Response) => {
-    if (!req.wallet) {
+    const { wallet } = req.query;
+    if (!wallet) {
         return resp.status(400).json({ err: "Invalid auth token" });
     }
 
     try {
-        const credits = await Credits.getBalance(req.wallet);
+        const credits = await Credits.getBalance(wallet as string);
 
         return resp.status(200).json(credits);
     } catch (e) {
@@ -22,12 +22,13 @@ const get = async (req: APIRequest, resp: Response) => {
 };
 
 const getHistory = async (req: APIRequest, resp: Response) => {
-    if (!req.wallet) {
+    const { wallet } = req.query;
+    if (!wallet) {
         return resp.status(400).json({ err: "Invalid auth token" });
     }
 
     try {
-        const history = await Credits.getHistory(req.wallet);
+        const history = await Credits.getHistory(wallet);
 
         return resp.status(200).json({ history: history.history });
     } catch (e) {
@@ -49,11 +50,7 @@ const deposit = async (req: APIRequest, resp: Response) => {
     const depositAmount = Number(creditDepositAmount) * LAMPORTS_PER_SOL;
 
     try {
-        const result = await Credits.deposit(
-            req.wallet,
-            depositAmount,
-            req.body.tx
-        );
+        const result = await Credits.deposit(req.wallet, depositAmount, req.body.tx);
 
         if (result.err) {
             return resp.status(500).json(result);
@@ -80,10 +77,7 @@ const withdraw = async (req: APIRequest, resp: Response) => {
     }
 
     try {
-        const withdrawResult = await Credits.withdraw(
-            userWallet,
-            withdrawAmount
-        );
+        const withdrawResult = await Credits.withdraw(userWallet, withdrawAmount);
 
         if (withdrawResult.err) {
             return resp.status(500).json(withdrawResult);

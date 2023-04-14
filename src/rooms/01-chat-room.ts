@@ -5,12 +5,7 @@ export class ChatRoom extends Room {
         console.log("ChatRoom created!", options);
 
         this.onMessage("message", (client, message) => {
-            console.log(
-                "ChatRoom received message from",
-                client.sessionId,
-                ":",
-                message
-            );
+            console.log("ChatRoom received message from", client.sessionId, ":", message);
             this.broadcast("messages", `(${client.sessionId}) ${message}`);
         });
     }
