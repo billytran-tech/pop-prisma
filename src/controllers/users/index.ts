@@ -40,6 +40,7 @@ const getUsers = async (req: any, res: Response) => {
                 solWon: user.userProfile?.totalSolWon,
                 balloonPurchased: user.userProfile?.balloonsBought,
                 gameWon: user.userProfile?.gamesWon,
+                totalSolWagered: user.userProfile?.totalSolWagered,
             };
         });
 
