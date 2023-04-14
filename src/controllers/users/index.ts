@@ -6,15 +6,27 @@ import AuthService from "../../popGame/auth";
 import Users from "../../database/users";
 
 const getUser =async (req: any, res: Response) => {
-    const {wallet, name, userId} = req.query();
+    const {wallet, name, userId} = req.query;
     if(!wallet && !name && !userId) {
         return res.status(400).json({ err: "Invalid params" });
     }
     try {
         const user = await Users.getUser(wallet, name, userId);
-        return res.status(200).json({
-            user
-        })
+        if(name) {
+            if (user.err) {
+                return res.status(404).json({
+                    err: user.err,
+                });
+            } else {
+                return res.status(200).json({
+                    user
+                })
+            }
+        } else {
+            return res.status(200).json({
+                user
+            })
+        }
     } catch(e) {
         logger.error(`- @ getUser: ${e}`);
         return res.status(500).json({ err: e });
@@ -22,7 +34,7 @@ const getUser =async (req: any, res: Response) => {
 }
 
 const getUsers = async(req: any, res: Response) => {
-    const {usersPerPage, pageIndex, sortBy} = req.query();
+    const {usersPerPage, pageIndex, sortBy} = req.query;
     try {
         const users = await Users.getUsers(usersPerPage, pageIndex, sortBy);
         const userlist = users.map((user) => {
