@@ -53,13 +53,13 @@ const deposit = async (
             logger.error("Attempts", attempts);
 
             if (attempts == 0) {
-                return { err: "Could not confirm transaction 2" };
+                return { err: "Failed to Deposit Transaction" };
             }
         }
     } while (!confirmed && attempts > 0);
 
     if (confirmed) {
-        let atemp = 2;
+        let atemp = 3;
         let pasedTx = await solana.getParsedTransaction(txSignature, "finalized");
 
         const prevTime = new Date().getTime();
@@ -67,14 +67,14 @@ const deposit = async (
             try {
                 pasedTx = await solana.getParsedTransaction(txSignature, "finalized");
                 const currentTime = new Date().getTime();
-                if (currentTime - prevTime > 60000) {
+                if (currentTime - prevTime > 180000) {
                     return { err: "Transaction expired" };
                 }
             } catch (e) {
                 atemp = atemp - 1;
                 logger.error(e);
                 if (atemp == 0) {
-                    return { err: "Could not confirm transaction 4" };
+                    return { err: "Invalid transaction request error" };
                 }
             }
         } while (pasedTx == null && atemp > 0);
@@ -86,7 +86,7 @@ const deposit = async (
             const lanportTransfer = parseTxInfo.parsed.info.lamports;
 
             if (destinationWallet != String(DEPOSIT_WALLET) || sourceWallet != userWallet || lanportTransfer != amount) {
-                return { err: "Invalid transaction" };
+                return { err: "Invalid transaction request" };
             }
         } else {
             return { err: "Invalid transaction" };
@@ -327,9 +327,9 @@ const getDepositsForUser = async (userWallet: string, take: number = 5) => {
     }
 
     const deposits = await db.credit.findMany({
-        where: { userId: userRecord.id, type: "deposit" },
+        where: { userId: userRecord.id, type: "deposit", confirmed: true },
         orderBy: { createdAt: "desc" },
-        take: take,
+        take: 100,
     });
 
     return { deposits };
