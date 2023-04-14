@@ -2,19 +2,10 @@ import { Room, Client } from "colyseus";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import _ from "lodash";
 import { logger } from "../logger";
-
 import { PopGame } from "../popGame/popGame";
 import { PopGameState, PopGameStates } from "../popGame/popGameState";
 import { PopPlayer } from "../popGame/popPlayer";
-import {
-    GAME_PATCH_RATE,
-    GAME_WALL_WIDTH,
-    GAME_WORLD_HEIGHT,
-    GAME_WORLD_WIDTH,
-    INCREASING_TIME,
-    JWT_SECRET,
-    MAX_INACTIVE_ROUNDS_FOR_PLAYER,
-} from "../config";
+import { GAME_PATCH_RATE, GAME_WALL_WIDTH, GAME_WORLD_HEIGHT, GAME_WORLD_WIDTH, INCREASING_TIME, JWT_SECRET, MAX_INACTIVE_ROUNDS_FOR_PLAYER } from "../config";
 
 export class PopGameRoom extends Room<PopGameState> {
     // maxClients = 2; // Change this
@@ -24,145 +15,97 @@ export class PopGameRoom extends Room<PopGameState> {
     onCreate(options) {
         this.autoDispose = false; // Rooms don't automatically get destroyed when no one is in them
         this.setState(new PopGameState());
-        this.popGame = new PopGame(
-            this.state,
-            GAME_WORLD_WIDTH,
-            GAME_WORLD_HEIGHT,
-            GAME_WALL_WIDTH,
-            options.balloonPrice,
-            this
-        );
+        this.popGame = new PopGame(this.state, GAME_WORLD_WIDTH, GAME_WORLD_HEIGHT, GAME_WALL_WIDTH, options.balloonPrice, this);
 
         // Register user interactions here
-        this.onMessage(
-            "buy-balloons",
-            async (
-                client,
-                message: { balloonCount: number; authToken: string }
-            ) => {
-                logger.debug(
-                    "$$ buy-balloons:",
-                    `Received Message to buy balloons`
-                );
-                // Check if the game is betting right now
-                if (
-                    this.popGame.state.currentGameState !==
-                    PopGameStates.betting
-                ) {
-                    return {
-                        err: "Game is currently not betting",
-                    };
+        this.onMessage("buy-balloons", async (client, message: { balloonCount: number; authToken: string }) => {
+            if (!message.authToken || !message.balloonCount || isNaN(Number(message.balloonCount)) || Number(message.balloonCount) < 0) {
+                return {
+                    err: "Invalid inputs",
+                };
+            }
+
+            logger.debug("$$ buy-balloons:", `Received Message to buy balloons`);
+            // Check if the game is betting right now
+            if (this.popGame.state.currentGameState !== PopGameStates.betting) {
+                return {
+                    err: "Game is currently not betting",
+                };
+            }
+
+            let decodedAuthToken: string | JwtPayload;
+            try {
+                // Check if the JWT is valid
+                decodedAuthToken = jwt.verify(message.authToken, JWT_SECRET);
+            } catch (e) {}
+
+            if (!decodedAuthToken || typeof decodedAuthToken === "string") {
+                // Notify client
+                logger.warn("$$ buy-balloons:", `Buy balloon request with no verified jwt`);
+                client.send("error", { err: "Could not buy Balloons!" });
+            } else {
+                const player: PopPlayer | undefined = this.popGame.state.players.get(client.sessionId);
+
+                if (!player) {
+                    logger.error("$$ buy-balloons:", `could not get player from session id`);
+                    client.send("error", {
+                        err: "could not get player from session id",
+                    });
+                    return;
                 }
 
-                let decodedAuthToken;
-                try {
-                    // Check if the JWT is valid
-                    decodedAuthToken = jwt.verify(
-                        message.authToken,
-                        JWT_SECRET
-                    );
-                } catch (e) {}
+                if (this.popGame.state.bettingEndsAt && new Date().getTime() >= this.popGame.state.bettingEndsAt) {
+                    client.send("error", {
+                        err: "betting time expired",
+                    });
+                    return;
+                }
 
-                if (!decodedAuthToken) {
-                    // Notify client
-                    logger.warn(
-                        "$$ buy-balloons:",
-                        `Buy balloon request with no verified jwt`
-                    );
-                    client.send("error", { err: "Could not buy Balloons!" });
+                // TODO: Make sure things match up here
+                player.wallet = decodedAuthToken.publicKey;
+                logger.info("$$ buy-balloons:", `${player.wallet} is buying ${message.balloonCount} balloons`);
+
+                // Try to buy balloons
+                const buyBalloonsResult = await this.popGame.buyBalloons(decodedAuthToken.publicKey, client.sessionId, message.balloonCount, this.popGame.gameRecordId);
+
+                if (buyBalloonsResult.err) {
+                    client.send("error", buyBalloonsResult);
                 } else {
-                    const player: PopPlayer | undefined =
-                        this.popGame.state.players.get(client.sessionId);
+                    // Get betting players
+                    let playersWithStartingBalloons = 0;
+                    Array.from(this.state.players.keys()).map(sessionId => {
+                        const player = this.state.players.get(sessionId);
+                        if (player.startingBalloons > 0) playersWithStartingBalloons = playersWithStartingBalloons + 1;
+                    });
 
-                    if (!player) {
-                        logger.error(
-                            "$$ buy-balloons:",
-                            `could not get player from session id`
-                        );
-                        client.send("error", {
-                            err: "could not get player from session id",
-                        });
-                        return;
+                    // Set bet ends time only there are more than two betting players
+                    if (playersWithStartingBalloons > 1) {
+                        this.popGame.state.bettingEndsAt = this.popGame.state.bettingEndsAt + INCREASING_TIME; // Add more seconds everytime somebody bets
                     }
 
-                    const now = new Date().getTime();
-                    if (
-                        this.popGame.state.bettingEndsAt &&
-                        now < this.popGame.state.bettingEndsAt
-                    ) {
-                        client.send("error", {
-                            err: "betting time expired",
-                        });
-                        return;
-                    }
-
-                    // TODO: Make sure things match up here
-                    player.wallet = decodedAuthToken.publicKey;
-                    logger.info(
-                        "$$ buy-balloons:",
-                        `${player.wallet} is buying ${message.balloonCount} balloons`
-                    );
-
-                    // Try to buy balloons
-                    const buyBalloonsResult = await this.popGame.buyBalloons(
-                        decodedAuthToken.publicKey,
-                        client.sessionId,
-                        message.balloonCount,
-                        this.popGame.gameRecordId
-                    );
-
-                    if (buyBalloonsResult.err) {
-                        client.send("error", buyBalloonsResult);
-                    } else {
-                        // Get betting players
-                        let playersWithStartingBalloons = 0;
-                        Array.from(this.state.players.keys()).map(
-                            (sessionId) => {
-                                const player =
-                                    this.state.players.get(sessionId);
-                                if (player.startingBalloons > 0)
-                                    playersWithStartingBalloons =
-                                        playersWithStartingBalloons + 1;
-                            }
-                        );
-
-                        // Set bet ends time only there are more than two betting players
-                        if (playersWithStartingBalloons > 1) {
-                            this.popGame.state.bettingEndsAt =
-                                this.popGame.state.bettingEndsAt +
-                                INCREASING_TIME; // Add more seconds everytime somebody bets
-                        }
-
-                        client.send("buy-balloon-success", {
-                            ...buyBalloonsResult,
-                            balance: Number(buyBalloonsResult.balance),
-                        });
-                    }
+                    client.send("buy-balloon-success", {
+                        ...buyBalloonsResult,
+                        balance: Number(buyBalloonsResult.balance),
+                    });
                 }
             }
-        );
+        });
 
         this.setPatchRate(GAME_PATCH_RATE);
-        this.setSimulationInterval((deltaTime) => this.update(deltaTime));
+        this.setSimulationInterval(deltaTime => this.update(deltaTime));
     }
 
-    update(deltaTime) {
+    update(deltaTime: number) {
         this.popGame.onRoomUpdate(deltaTime);
     }
 
     onAuth(client, options, req) {
         try {
-            const decodedJwt = jwt.verify(
-                options.accessToken,
-                JWT_SECRET
-            ) as JwtPayload;
+            const decodedJwt = jwt.verify(options.accessToken, JWT_SECRET) as JwtPayload;
 
             options.decodedJwt = decodedJwt;
         } catch (e) {
-            logger.warn(
-                "$$ onAuth:",
-                `Could not decode jwt for incoming join. User is not logged propbably.`
-            );
+            logger.warn("$$ onAuth:", `Could not decode jwt for incoming join. User is not logged propbably.`);
 
             return false;
         }
@@ -172,17 +115,12 @@ export class PopGameRoom extends Room<PopGameState> {
 
     // When an individual joins the room
     async onJoin(client: Client, options: any) {
-        logger.info(
-            `$$ onJoin: [${this.roomName}]`,
-            `Client`,
-            client.sessionId,
-            `is joining the ${this.popGame.balloonPrice} game`
-        );
+        if (options.role && options.role === "visitor") return;
+
+        logger.info(`$$ onJoin: [${this.roomName}]`, `Client`, client.sessionId, `is joining the ${this.popGame.balloonPrice} game`);
 
         try {
             const pubKey = options.decodedJwt.publicKey;
-
-            if (options.role && options.role === "spectator") return;
 
             await this.popGame.addPlayer(client.sessionId, pubKey);
         } catch (e) {
@@ -197,11 +135,7 @@ export class PopGameRoom extends Room<PopGameState> {
         this.popGame.removeSpectator(client.sessionId);
 
         const player = this.popGame.state.players.get(client.sessionId);
-        if (
-            (this.popGame.state.currentGameState !== PopGameStates.betting ||
-                this.popGame.state.bettingEndsAt) &&
-            player?.startingBalloons
-        ) {
+        if ((this.popGame.state.currentGameState !== PopGameStates.betting || this.popGame.state.bettingEndsAt) && player?.startingBalloons) {
             // Mark leaving player while playing as max inactive rounds
             // To make leave after game ended
 
@@ -209,18 +143,11 @@ export class PopGameRoom extends Room<PopGameState> {
             return;
         }
 
-        logger.info(
-            "$$ onLeave:",
-            `Client`,
-            client.sessionId,
-            `is leaving the ${this.popGame.balloonPrice} game`
-        );
+        logger.info("$$ onLeave:", `Client`, client.sessionId, `is leaving the ${this.popGame.balloonPrice} game`);
 
         try {
             // check if should refund before remove player
-            const wallet = await this.popGame.refundPurchasedBalloons(
-                client.sessionId
-            );
+            const wallet = await this.popGame.refundPurchasedBalloons(client.sessionId);
             // emit balance updated event if refunded
             if (wallet) client.send("update-balance", { wallet });
 
@@ -228,10 +155,7 @@ export class PopGameRoom extends Room<PopGameState> {
             // so that ignore all event from this room
             await this.popGame.removePlayer(client.sessionId);
 
-            logger.info(
-                `$$ onLeave: [${this.roomName}]`,
-                `A player removed. Current players count ${this.popGame.state.players.size}`
-            );
+            logger.info(`$$ onLeave: [${this.roomName}]`, `A player removed. Current players count ${this.popGame.state.players.size}`);
 
             await this.popGame.tryJoinSpectatorAsPlayer();
 
@@ -242,11 +166,7 @@ export class PopGameRoom extends Room<PopGameState> {
     }
 
     onDispose() {
-        logger.info(
-            "$$ onDispose:",
-            "Dispose StateHandlerRoom",
-            this.popGame.balloonPrice
-        );
+        logger.info("$$ onDispose:", "Dispose StateHandlerRoom", this.popGame.balloonPrice);
     }
 
     // Broadcast a message to downstream clients

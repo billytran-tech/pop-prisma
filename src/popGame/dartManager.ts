@@ -1,7 +1,5 @@
 import { range } from "lodash";
-import Matter, { Engine } from "matter-js";
-import { logger } from "../logger";
-
+import Matter from "matter-js";
 import { PopGame } from "./popGame";
 import { Dart } from "./popGameState";
 import { DART_FIRE_TIME } from "../config";
@@ -49,14 +47,7 @@ class DartManager {
 
     dartNumber: number = 0;
 
-    constructor(
-        popGame: PopGame,
-        worldHeight: number,
-        worldWidth: number,
-        wallWidth: number,
-        xOffset = 0,
-        yOffset = 0
-    ) {
+    constructor(popGame: PopGame, worldHeight: number, worldWidth: number, wallWidth: number, xOffset = 0, yOffset = 0) {
         this.popGame = popGame;
 
         this.singlesRound = 6; // Fire four times
@@ -68,14 +59,9 @@ class DartManager {
         this.wallWidth = wallWidth;
     }
 
-    // Update state of the dart manager. Do anything you have to
-    private update() {}
-
     run() {
         const now = new Date().getTime();
-        const timeSinceLastFiring = this.lastFiredAt
-            ? now - this.lastFiredAt
-            : timeBetweenFires;
+        const timeSinceLastFiring = this.lastFiredAt ? now - this.lastFiredAt : timeBetweenFires;
 
         // Time to fire
         if (timeSinceLastFiring >= timeBetweenFires) {
@@ -149,9 +135,8 @@ class DartManager {
     fireRandomWall(numberOfDarts: number) {
         const wall = this.getRandomWallPosition();
 
-        const angles =
-            numberOfDarts == 2 ? [...wall.angles.slice(1)] : [...wall.angles];
-        const darts = range(numberOfDarts).map((idx) => {
+        const angles = numberOfDarts == 2 ? [...wall.angles.slice(1)] : [...wall.angles];
+        const darts = range(numberOfDarts).map(idx => {
             return {
                 x: wall.x,
                 y: wall.y,
@@ -163,17 +148,9 @@ class DartManager {
         this.fireDarts(darts);
     }
 
-    fireDarts(
-        darts: { x: number; y: number; angle: number; originLabel: string }[]
-    ) {
-        const dartBodies = darts.map((dart) => {
-            return this.fireDart(
-                dart.x,
-                dart.y,
-                dart.angle,
-                false,
-                dart.originLabel
-            );
+    fireDarts(darts: { x: number; y: number; angle: number; originLabel: string }[]) {
+        const dartBodies = darts.map(dart => {
+            return this.fireDart(dart.x, dart.y, dart.angle, false, dart.originLabel);
         });
         Matter.Composite.add(this.popGame.world, dartBodies);
     }
@@ -201,13 +178,7 @@ class DartManager {
     }
 
     // TODO: Refactor for less parameters
-    fireDart(
-        x: number,
-        y: number,
-        angle: number,
-        single = false,
-        origin = null
-    ) {
+    fireDart(x: number, y: number, angle: number, single = false, origin = null) {
         const vectors = this.getVectorsFromUnitAngle(angle);
 
         const dartLabel = `dart_${this.dartNumber}_${origin}`;
@@ -230,14 +201,7 @@ class DartManager {
         // TODO: Combine classes that have a matterjs body
         // and also have a schema
         this.popGame.darts[dart.label] = dart; // These are the Matter JS bodies.
-        this.popGame.state.darts[dart.label] = new Dart(
-            dartLabel,
-            x,
-            y,
-            dart.velocity.x,
-            dart.velocity.y,
-            angle
-        );
+        this.popGame.state.darts[dart.label] = new Dart(dartLabel, x, y, dart.velocity.x, dart.velocity.y, angle);
 
         this.dartNumber++;
 
@@ -285,4 +249,5 @@ class DartManager {
         this.tripplesRound = 9999999999;
     }
 }
+
 export default DartManager;

@@ -1,22 +1,5 @@
-import { Schema, type, MapSchema } from "@colyseus/schema";
-
+import { Schema, type } from "@colyseus/schema";
 import { BalloonState } from "./popGameState";
-
-export const StartingBalloonColors = [
-    "red",
-    "yellow",
-    "purple",
-    "blue",
-    "pink",
-    "green",
-    "orange",
-    "robot",
-    "gradient",
-    "solana",
-];
-
-const PLAYER_HEIGHT = 100;
-const PLAYER_WIDTH = 100;
 
 export class PopPlayer extends Schema {
     // The number of the balloons the player starts with at the beginning of the round
@@ -45,15 +28,7 @@ export class PopPlayer extends Schema {
     @type("number")
     inactiveRounds: number = 0;
 
-    constructor(
-        sessionId: string,
-        balloonColor: string,
-        startingBalloons: number,
-        remainingBallons: number,
-        chatHandle: string,
-        inactiveRounds: number,
-        wallet: string
-    ) {
+    constructor(sessionId: string, balloonColor: string, startingBalloons: number, remainingBallons: number, chatHandle: string, inactiveRounds: number, wallet: string) {
         super();
 
         this.sessionId = sessionId;
@@ -66,7 +41,7 @@ export class PopPlayer extends Schema {
     }
 }
 
-export class PopInactivePlayer extends Schema {
+export class PopSpectator extends Schema {
     @type("string")
     sessionId: string;
 
@@ -83,25 +58,22 @@ export class PopInactivePlayer extends Schema {
 
 export class PopBalloon extends Schema {
     @type("number")
-    x;
+    x: number;
 
     @type("number")
-    y;
+    y: number;
 
     @type("number")
-    height;
+    height: number;
 
     @type("number")
-    width;
+    width: number;
 
     @type("number")
-    angle;
+    angle: number;
 
     @type("number")
-    balloonState;
-
-    // @type("boolean")
-    // popped: boolean = false;
+    balloonState: number;
 
     @type("string")
     label: string;

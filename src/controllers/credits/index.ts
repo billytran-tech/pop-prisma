@@ -1,18 +1,18 @@
 import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { Response } from "express";
 import { logger } from "../../logger";
-
 import Credits from "../../database/credits";
 import { APIRequest } from "../../middleware";
 
 // Returns the current credits for the user
 const get = async (req: APIRequest, resp: Response) => {
-    if (!req.wallet) {
+    const { wallet } = req.query;
+    if (!wallet) {
         return resp.status(400).json({ err: "Invalid auth token" });
     }
 
     try {
-        const credits = await Credits.getBalance(req.wallet);
+        const credits = await Credits.getBalance(wallet as string);
 
         return resp.status(200).json(credits);
     } catch (e) {
@@ -22,12 +22,13 @@ const get = async (req: APIRequest, resp: Response) => {
 };
 
 const getHistory = async (req: APIRequest, resp: Response) => {
-    if (!req.wallet) {
+    const { wallet } = req.query;
+    if (!wallet) {
         return resp.status(400).json({ err: "Invalid auth token" });
     }
 
     try {
-        const history = await Credits.getHistory(req.wallet);
+        const history = await Credits.getHistory(wallet);
 
         return resp.status(200).json({ history: history.history });
     } catch (e) {
@@ -42,18 +43,14 @@ const deposit = async (req: APIRequest, resp: Response) => {
     }
 
     const { creditDepositAmount, tx } = req.body;
-    if (!creditDepositAmount || !tx || Number(creditDepositAmount) < 0) {
+    if (!tx || !creditDepositAmount || isNaN(Number(creditDepositAmount)) || Number(creditDepositAmount) < 0) {
         return resp.status(400).json({ err: "Invalid amount or tx" });
     }
 
     const depositAmount = Number(creditDepositAmount) * LAMPORTS_PER_SOL;
 
     try {
-        const result = await Credits.deposit(
-            req.wallet,
-            depositAmount,
-            req.body.tx
-        );
+        const result = await Credits.deposit(req.wallet, depositAmount, req.body.tx);
 
         if (result.err) {
             return resp.status(500).json(result);
@@ -73,17 +70,14 @@ const withdraw = async (req: APIRequest, resp: Response) => {
     }
 
     const userWallet = req.wallet;
-    const withdrawAmount = Number(req.body.withdrawAmount);
+    const { withdrawAmount } = req.body;
 
-    if (!req.body.withdrawAmount || withdrawAmount < 0) {
+    if (!withdrawAmount || isNaN(Number(withdrawAmount)) || Number(withdrawAmount) < 0) {
         return resp.status(400).json({ err: "Invalid amount" });
     }
 
     try {
-        const withdrawResult = await Credits.withdraw(
-            userWallet,
-            withdrawAmount
-        );
+        const withdrawResult = await Credits.withdraw(userWallet, Number(withdrawAmount));
 
         if (withdrawResult.err) {
             return resp.status(500).json(withdrawResult);

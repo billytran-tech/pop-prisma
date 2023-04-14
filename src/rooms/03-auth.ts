@@ -8,12 +8,7 @@ export class AuthRoom extends Room {
         console.log("StateHandlerRoom created!", options);
 
         this.onMessage("*", (client, type, message) => {
-            console.log(
-                "AuthRoom received message from",
-                client.sessionId,
-                ":",
-                message
-            );
+            console.log("AuthRoom received message from", client.sessionId, ":", message);
         });
     }
 

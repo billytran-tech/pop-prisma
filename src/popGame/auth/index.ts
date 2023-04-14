@@ -1,5 +1,4 @@
 // TODO: should take out this helper func out of popGame
-import jwt from "jsonwebtoken";
 import { request } from "undici";
 
 const getDiscordInfoByToken = async (token: string) => {
@@ -11,7 +10,7 @@ const getDiscordInfoByToken = async (token: string) => {
         });
 
         const resData = await userResult.body.json();
-        console.log(resData);
+
         return {
             userId: resData.id,
             userName: resData.name,
@@ -21,8 +20,6 @@ const getDiscordInfoByToken = async (token: string) => {
         return { err: e };
     }
 };
-
-const login = () => {};
 
 export default {
     getDiscordInfoByToken,

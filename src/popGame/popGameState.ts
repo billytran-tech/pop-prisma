@@ -1,6 +1,5 @@
 import { Schema, type, MapSchema, ArraySchema } from "@colyseus/schema";
-
-import { PopBalloon, PopInactivePlayer, PopPlayer } from "./popPlayer";
+import { PopBalloon, PopSpectator, PopPlayer } from "./popPlayer";
 
 export const PopGameStates = {
     initializing: "initializing",
@@ -45,14 +44,7 @@ export class Dart extends Schema {
     @type(Velocity)
     velocity: Velocity;
 
-    constructor(
-        label: string,
-        x: number,
-        y: number,
-        vectorX: number,
-        vectorY: number,
-        angle: number
-    ) {
+    constructor(label: string, x: number, y: number, vectorX: number, vectorY: number, angle: number) {
         super();
 
         this.label = label;
@@ -87,8 +79,8 @@ export class PopGameState extends Schema {
     @type({ map: PopPlayer })
     players = new MapSchema<PopPlayer>();
 
-    @type({ array: PopInactivePlayer })
-    inactivePlayers = new ArraySchema<PopInactivePlayer>();
+    @type({ array: PopSpectator })
+    spectators = new ArraySchema<PopSpectator>();
 
     @type({ map: PopBalloon })
     balloons = new MapSchema<PopBalloon>();
@@ -100,20 +92,17 @@ export class PopGameState extends Schema {
     darts = new MapSchema<Dart>();
 
     @type("string")
-    winningPlayer;
+    winningPlayer: string;
 
     @type("number")
     pricePerBalloon: number;
 
     @type(WorldDimensions)
-    worldDimensions;
+    worldDimensions: WorldDimensions;
 
     @type("number")
     bettingEndsAt: number; // When betting is over
 
     @type("number")
     balloonPrice: number;
-
-    @type("boolean")
-    locked: boolean = false;
 }
