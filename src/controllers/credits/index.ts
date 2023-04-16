@@ -4,6 +4,8 @@ import { logger } from "../../logger";
 import Credits from "../../database/credits";
 import { APIRequest } from "../../middleware";
 
+let withdrawList = [];
+
 // Returns the current credits for the user
 const get = async (req: APIRequest, resp: Response) => {
     const { wallet } = req.query;
@@ -69,8 +71,15 @@ const withdraw = async (req: APIRequest, resp: Response) => {
         return resp.status(400).json({ err: "Invalid auth token" });
     }
 
-    const userWallet = req.wallet;
-    const { withdrawAmount } = req.body;
+    withdrawList.push(req);
+    const withdrawRequest = withdrawList.shift()
+    if (withdrawRequest.wallet == withdrawList[0]) {
+        withdrawList = [];
+        return resp.status(400).json({ err: "Wrong withdraw request" });
+    }
+    
+    const userWallet = withdrawRequest.wallet;
+    const { withdrawAmount } = withdrawRequest.body;
 
     if (!withdrawAmount || isNaN(Number(withdrawAmount)) || Number(withdrawAmount) < 0) {
         return resp.status(400).json({ err: "Invalid amount" });
