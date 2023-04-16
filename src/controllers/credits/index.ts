@@ -70,32 +70,32 @@ const withdraw = async (req: APIRequest, resp: Response) => {
     if (!req.wallet) {
         return resp.status(400).json({ err: "Invalid auth token" });
     }
-
-    withdrawList.push(req);
-    const withdrawRequest = withdrawList.shift()
-    if (withdrawRequest.wallet == withdrawList[0]) {
-        withdrawList = [];
-        return resp.status(400).json({ err: "Wrong withdraw request" });
-    }
-    
-    const userWallet = withdrawRequest.wallet;
-    const { withdrawAmount } = withdrawRequest.body;
+   
+    const userWallet = req.wallet;
+    const { withdrawAmount } = req.body;
 
     if (!withdrawAmount || isNaN(Number(withdrawAmount)) || Number(withdrawAmount) < 0) {
         return resp.status(400).json({ err: "Invalid amount" });
     }
+    
+    if (withdrawList.includes(req.wallet)) {
+        return resp.status(400).json({ err: "Wrong withdraw request" });
+    }
+
+    withdrawList.push(req.wallet);
 
     try {
         const withdrawResult = await Credits.withdraw(userWallet, Number(withdrawAmount));
 
         if (withdrawResult.err) {
+            withdrawList.splice(withdrawList.indexOf(req.wallet), 1);
             return resp.status(500).json(withdrawResult);
         }
-
+        withdrawList.splice(withdrawList.indexOf(req.wallet), 1);
         return resp.status(200).json(withdrawResult);
     } catch (e: any) {
         logger.error(e.message);
-
+        withdrawList.splice(withdrawList.indexOf(req.wallet), 1);
         return resp.status(500).json(e);
     }
 };
