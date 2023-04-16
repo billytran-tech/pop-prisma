@@ -68,7 +68,7 @@ export class PopGame {
 
     balloonsCreated = false;
     hasBeenCleared = false;
-    gameOverAt;
+    gameOverAt: number;
     availableBalloonColors = getEmptyObjectByKeys(BALLOON_COLORS);
     gameRecordId: number; // The id column in the database so we can tie debits back to this game
     creatingGameRecord = false;
@@ -201,15 +201,12 @@ export class PopGame {
     // TODO: Refactor this into a statemachine at some point. Simple enough right now.... not anymore
     // Grosss
     onRoomUpdate(deltaTime: number) {
-        const now = new Date().getTime();
-        const timeSinceStart = now - this.gameStartTime;
-
         // If we're in the betting phase, count up all the players with at least one balloon bought
         let playersWithStartingBalloons = 0;
         if (this.state.currentGameState == PopGameStates.betting) {
             Array.from(this.state.players.keys()).map(sessionId => {
                 const player = this.state.players.get(sessionId);
-                if (player.startingBalloons > 0) playersWithStartingBalloons = playersWithStartingBalloons + 1;
+                if (player.remainingBalloons > 0) playersWithStartingBalloons = playersWithStartingBalloons + 1;
             });
         }
 
@@ -218,7 +215,7 @@ export class PopGame {
         if (playersWithStartingBalloons > 1 && !this.playersReady) {
             // If we haven't set when the betting ends set it
             if (!this.state.winningPlayer) {
-                this.state.bettingEndsAt = now + START_INCREASING_TIME;
+                this.state.bettingEndsAt = new Date().getTime() + START_INCREASING_TIME;
                 this.playersReady = true;
             }
         }
@@ -247,7 +244,7 @@ export class PopGame {
             // Waiting for players
             !this.state.winningPlayer && // TODO: Add some logic here to we have to wait a bit before it moves on
             this.playersReady &&
-            now > this.state.bettingEndsAt
+            new Date().getTime() > this.state.bettingEndsAt
         ) {
             this.state.currentGameState = PopGameStates.running;
 
@@ -260,9 +257,9 @@ export class PopGame {
                 // Get inactive round players
                 Array.from(this.state.players.keys()).map(sessionId => {
                     const player = this.state.players.get(sessionId);
-                    self.updateUserPaidStatus(player.wallet, player.startingBalloons, Math.floor(this.balloonPrice * LAMPORTS_PER_SOL));
-                    if (player.startingBalloons > 0) {
-                        _.range(player.startingBalloons).map(idx => {
+                    self.updateUserPaidStatus(player.wallet, player.remainingBalloons, Math.floor(this.balloonPrice * LAMPORTS_PER_SOL));
+                    if (player.remainingBalloons > 0) {
+                        _.range(player.remainingBalloons).map(idx => {
                             this.addBalloon(sessionId);
                         });
                     } else {
@@ -543,7 +540,7 @@ export class PopGame {
                         return playerBalloonCount > 0;
                     });
 
-                    if (playersStillInTheGame.length == 1) {
+                    if (playersStillInTheGame.length === 1) {
                         // this.pauseGame = true;
                         const winner = playersStillInTheGame[0];
                         const player = this.state.players.get(winner[0]);
@@ -723,9 +720,9 @@ export class PopGame {
         if (this.playersReady || this.state.currentGameState !== PopGameStates.betting) return;
 
         // return because no balloons purchased
-        if (refundingPlayer.startingBalloons === 0) return;
+        if (refundingPlayer.remainingBalloons === 0) return;
 
-        const refundBalance = this.balloonPrice * refundingPlayer.startingBalloons * LAMPORTS_PER_SOL;
+        const refundBalance = this.balloonPrice * refundingPlayer.remainingBalloons * LAMPORTS_PER_SOL;
 
         try {
             const refundResult = await Debits.cancelPlayerAllGameDebitsByGameId(refundingPlayer.wallet, refundBalance, this.gameRecordId);
@@ -789,9 +786,13 @@ export class PopGame {
                 };
             }
 
+            player.startingBalloons += numberOfBalloons;
+
             const playerBalance = await Credits.getBalance(userWallet);
             const balloonCost = this.balloonPrice * numberOfBalloons * LAMPORTS_PER_SOL;
             if (balloonCost > playerBalance.balance) {
+                player.startingBalloons -= numberOfBalloons;
+
                 return {
                     err: "Not Enough Credits",
                 };
@@ -799,7 +800,6 @@ export class PopGame {
 
             const debitResult = await Debits.debit(userWallet, balloonCost, gameId);
 
-            player.startingBalloons += numberOfBalloons;
             player.remainingBalloons += numberOfBalloons;
 
             return {
@@ -808,6 +808,8 @@ export class PopGame {
                 balance: debitResult.balance,
             };
         } catch (e) {
+            player.startingBalloons -= numberOfBalloons;
+
             return {
                 err: e,
             };

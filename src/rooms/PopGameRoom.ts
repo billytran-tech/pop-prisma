@@ -54,7 +54,7 @@ export class PopGameRoom extends Room<PopGameState> {
                     return;
                 }
 
-                if (this.popGame.state.bettingEndsAt && new Date().getTime() >= this.popGame.state.bettingEndsAt) {
+                if (this.popGame.state.bettingEndsAt && new Date().getTime() >= this.popGame.state.bettingEndsAt - 1000) {
                     client.send("error", {
                         err: "betting time expired",
                     });
@@ -75,11 +75,11 @@ export class PopGameRoom extends Room<PopGameState> {
                     let playersWithStartingBalloons = 0;
                     Array.from(this.state.players.keys()).map(sessionId => {
                         const player = this.state.players.get(sessionId);
-                        if (player.startingBalloons > 0) playersWithStartingBalloons = playersWithStartingBalloons + 1;
+                        if (player.remainingBalloons > 0) playersWithStartingBalloons = playersWithStartingBalloons + 1;
                     });
 
                     // Set bet ends time only there are more than two betting players
-                    if (playersWithStartingBalloons > 1) {
+                    if (playersWithStartingBalloons > 1 && this.popGame.state.bettingEndsAt) {
                         this.popGame.state.bettingEndsAt = this.popGame.state.bettingEndsAt + INCREASING_TIME; // Add more seconds everytime somebody bets
                     }
 
@@ -135,7 +135,7 @@ export class PopGameRoom extends Room<PopGameState> {
         this.popGame.removeSpectator(client.sessionId);
 
         const player = this.popGame.state.players.get(client.sessionId);
-        if ((this.popGame.state.currentGameState !== PopGameStates.betting || this.popGame.state.bettingEndsAt) && player?.startingBalloons) {
+        if ((this.popGame.state.currentGameState !== PopGameStates.betting || this.popGame.state.bettingEndsAt) && player?.remainingBalloons) {
             // Mark leaving player while playing as max inactive rounds
             // To make leave after game ended
 
