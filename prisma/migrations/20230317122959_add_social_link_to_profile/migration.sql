@@ -5,7 +5,7 @@
 
 */
 -- AlterTable
-ALTER TABLE `userprofile` ADD COLUMN `discord` VARCHAR(191) NULL,
+ALTER TABLE `UserProfile` ADD COLUMN `discord` VARCHAR(191) NULL,
     ADD COLUMN `personalCode` VARCHAR(191) NULL,
     ADD COLUMN `twitter` VARCHAR(191) NULL;
 

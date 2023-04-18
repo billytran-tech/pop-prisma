@@ -10,10 +10,10 @@
 DROP INDEX `User_name_key` ON `user`;
 
 -- AlterTable
-ALTER TABLE `user` DROP COLUMN `name`;
+ALTER TABLE `User` DROP COLUMN `name`;
 
 -- AlterTable
-ALTER TABLE `userprofile` ADD COLUMN `name` VARCHAR(191) NOT NULL;
+ALTER TABLE `UserProfile` ADD COLUMN `name` VARCHAR(191) NOT NULL;
 
 -- CreateIndex
 CREATE UNIQUE INDEX `UserProfile_name_key` ON `UserProfile`(`name`);
