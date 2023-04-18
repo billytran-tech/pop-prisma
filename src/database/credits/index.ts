@@ -4,7 +4,7 @@ import { logger } from "../../logger";
 import db from "..";
 import Debits from "../debits";
 import solana from "../../solana";
-import { popKeypair, DEPOSIT_WALLET } from "../../config";
+import { popKeypair, DEPOSIT_WALLET, MIN_WITHDRAWAL_AMOUNT } from "../../config";
 
 const insufficientAmountError = "Could not debit account because of insuffient funds";
 
@@ -225,9 +225,14 @@ const credit = async (
 // TODO: Set a minimum to withdraw
 const withdraw = async (userWallet: string, withdrawAmount: number) => {
     if (typeof withdrawAmount !== "number") {
-        return { err: "Withdraw amount is not a number!" };
+        return { err: "Withdrawal amount is not a number!" };
     }
-    let withdrawCreditAmount = Math.floor(withdrawAmount * LAMPORTS_PER_SOL);
+
+    const withdrawCreditAmount = Math.floor(withdrawAmount * LAMPORTS_PER_SOL);
+    if (withdrawCreditAmount < MIN_WITHDRAWAL_AMOUNT) {
+        return { err: "Withdrawal amount is less than minimam" };
+    }
+
     const userRecord = await db.user.findFirst({
         where: { wallet: userWallet },
         include: { balance: true },
