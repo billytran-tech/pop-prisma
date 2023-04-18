@@ -39,11 +39,11 @@ const deposit = async (
     // Attempt to send deposit transaction
     let attempts = 2;
     let confirmed = false;
-    do {
+    while (!confirmed && attempts--) {
         try {
             const latestBlockHash = await solana.getLatestBlockhash();
             // Wait for confirming until transaction finalized, maybe 14~15 seconds or more
-            const result = await solana.confirmTransaction(
+            await solana.confirmTransaction(
                 {
                     blockhash: latestBlockHash.blockhash,
                     lastValidBlockHeight: latestBlockHash.lastValidBlockHeight,
@@ -52,34 +52,34 @@ const deposit = async (
                 "finalized",
             );
 
-            if (result.value.err) {
-                return { err: "Could not confirm transaction" };
-            }
-
             confirmed = true;
         } catch (e) {
             logger.error("Failed to Deposit Transaction", e);
+            // Sleep for 60 seconds until next confirmation if not confirmed transaction
+            await delay(60000);
         }
-    } while (!confirmed && attempts--);
+    }
 
     if (!confirmed) {
-        return { err: "Failed to Deposit Transaction" };
+        return { err: "Could not confirm transaction" };
     }
 
     // Attempt to parse transaction
     attempts = 2;
     let pasedTx = null;
-    do {
-        // Can parse its data, 1~2 seconds after the transaction is finalized
-        await delay(1000);
-
+    while (!pasedTx && attempts--) {
         try {
             // Try to get parsed transaction data
             pasedTx = await solana.getParsedTransaction(txSignature, "finalized");
         } catch (e) {
             logger.error("Could not parse transaction", e);
+        } finally {
+            // Sleep for 1 second if parsing failed
+            if (!pasedTx) {
+                await delay(1000);
+            }
         }
-    } while (!pasedTx && attempts--);
+    }
 
     if (!pasedTx) {
         return { err: "Invalid transaction request error" };
