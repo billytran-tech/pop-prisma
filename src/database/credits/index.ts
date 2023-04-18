@@ -53,54 +53,46 @@ const deposit = async (
             );
 
             if (result.value.err) {
-                return { err: "Could not confirm transaction " };
+                return { err: "Could not confirm transaction" };
             }
 
             confirmed = true;
         } catch (e) {
-            logger.error("Failed to Deposit Transaction");
-            attempts = attempts - 1;
-
-            logger.error(e);
-            logger.error("Attempts", attempts);
-
-            if (attempts == 0) {
-                return { err: "Failed to Deposit Transaction" };
-            }
+            logger.error("Failed to Deposit Transaction", e);
         }
-    } while (!confirmed && attempts > 0);
+    } while (!confirmed && attempts--);
 
-    if (confirmed) {
-        let atemp = 3;
-        let pasedTx = null;
+    if (!confirmed) {
+        return { err: "Failed to Deposit Transaction" };
+    }
 
-        do {
-            await delay(1000);
+    attempts = 2;
+    let pasedTx = null;
+    do {
+        await delay(1000);
 
-            try {
-                pasedTx = await solana.getParsedTransaction(txSignature, "finalized");
-            } catch (e) {
-                logger.error(e);
-                if (atemp === 0) {
-                    return { err: "Invalid transaction request error" };
-                }
-            } finally {
-                atemp--;
-            }
-        } while (pasedTx == null && atemp > 0);
-
-        const parseTxInfo = pasedTx.transaction.message.instructions[0];
-        if ("parsed" in parseTxInfo) {
-            const destinationWallet = parseTxInfo.parsed.info.destination;
-            const sourceWallet = parseTxInfo.parsed.info.source;
-            const lanportTransfer = parseTxInfo.parsed.info.lamports;
-
-            if (destinationWallet != String(DEPOSIT_WALLET) || sourceWallet != userWallet || lanportTransfer != amount) {
-                return { err: "Invalid transaction request" };
-            }
-        } else {
-            return { err: "Invalid transaction" };
+        try {
+            pasedTx = await solana.getParsedTransaction(txSignature, "finalized");
+        } catch (e) {
+            logger.error("Could not parse transaction", e);
         }
+    } while (!pasedTx && attempts--);
+
+    if (!pasedTx) {
+        return { err: "Invalid transaction request error" };
+    }
+
+    const parseTxInfo = pasedTx.transaction.message.instructions[0];
+    if ("parsed" in parseTxInfo) {
+        const destinationWallet = parseTxInfo.parsed.info.destination as string;
+        const sourceWallet = parseTxInfo.parsed.info.source as string;
+        const lamportsTransfer = parseTxInfo.parsed.info.lamports as number;
+
+        if (destinationWallet !== DEPOSIT_WALLET || sourceWallet !== userWallet || lamportsTransfer !== amount) {
+            return { err: "Invalid transaction request" };
+        }
+    } else {
+        return { err: "Invalid transaction" };
     }
 
     // TODO: Fetch Transaction and make sure it says what it should

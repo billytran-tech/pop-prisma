@@ -182,13 +182,13 @@
 
                 room.state.onChange = (changes) => {
                     changes.map((change) => {
-                        if (change.field == "currentGameState") {
+                        if (change.field === "currentGameState") {
                             const gameStateDiv =
                                 document.querySelector(".game-info");
                             gameStateDiv.innerText = change.value;
                         }
 
-                        if (change.field == "winningPlayer") {
+                        if (change.field === "winningPlayer") {
                             $(".modal-body").text(change.value + " wins!!");
                             $("#winnerModal").modal("show");
                         }
