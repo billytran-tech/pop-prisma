@@ -232,14 +232,6 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
                 balance: { connect: { id: userRecord.balance.id } },
             },
         });
-        // Update the Balance
-        const updatedBalance = await db.balance.update({
-            where: { id: userRecord.balance.id },
-            data: {
-                amount: Number(userRecord.balance.amount) - withdrawCreditAmount,
-                updatedAt: new Date(),
-            },
-        });
 
         return {
             err: null,
@@ -268,6 +260,17 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
             where: { id: amount.record.id },
             data: { txSignature: txSignature, updatedAt: new Date() },
         });
+
+        if (txSignature) {
+            // Update the Balance
+            const updatedBalance = await db.balance.update({
+                where: { id: userRecord.balance.id },
+                data: {
+                    amount: Number(userRecord.balance.amount) - withdrawCreditAmount,
+                    updatedAt: new Date(),
+                },
+            });
+        }
 
         // Might want to add retries or soemthing on this one
         const result = await solana.confirmTransaction(txSignature, "processed");
