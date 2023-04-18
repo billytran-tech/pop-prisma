@@ -36,13 +36,41 @@ const deposit = async (
         },
     });
 
-    // Attempt to send deposit transaction
+    // Attempt to confirm transaction
     let attempts = 2;
     let confirmed = false;
     while (!confirmed && attempts--) {
         try {
             const latestBlockHash = await solana.getLatestBlockhash();
-            // Wait for confirming until transaction finalized, maybe 14~15 seconds or more
+            // Wait until transaction confirmed
+            await solana.confirmTransaction(
+                {
+                    blockhash: latestBlockHash.blockhash,
+                    lastValidBlockHeight: latestBlockHash.lastValidBlockHeight,
+                    signature: txSignature,
+                },
+                "confirmed",
+            );
+
+            confirmed = true;
+        } catch (e) {
+            logger.error("Failed to confirm transaction", e);
+            // Sleep for 1 seconds until next confirmation if not confirmed transaction
+            await delay(1000);
+        }
+    }
+
+    if (!confirmed) {
+        return { err: "Could not confirm transaction" };
+    }
+
+    // Attempt to finalize transaction
+    attempts = 2;
+    let finalized = false;
+    while (!finalized && attempts--) {
+        try {
+            const latestBlockHash = await solana.getLatestBlockhash();
+            // Wait until transaction finalized
             await solana.confirmTransaction(
                 {
                     blockhash: latestBlockHash.blockhash,
@@ -52,16 +80,16 @@ const deposit = async (
                 "finalized",
             );
 
-            confirmed = true;
+            finalized = true;
         } catch (e) {
-            logger.error("Failed to Deposit Transaction", e);
-            // Sleep for 60 seconds until next confirmation if not confirmed transaction
-            await delay(60000);
+            logger.error("Failed to finalize transaction", e);
+            // Sleep for 1 seconds until next finalization if not finalized transaction
+            await delay(1000);
         }
     }
 
-    if (!confirmed) {
-        return { err: "Could not confirm transaction" };
+    if (!finalized) {
+        return { err: "Could not finalize transaction" };
     }
 
     // Attempt to parse transaction
