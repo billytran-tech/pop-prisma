@@ -8,6 +8,7 @@ import Credits from "../database/credits";
 import Debits from "../database/debits";
 import Games from "../database/games";
 import Users from "../database/users";
+import GamePlays from "../database/gamePlays";
 import DartManager from "./dartManager";
 import { BalloonState, PopGameState, PopGameStates, WorldDimensions, Dart } from "./popGameState";
 import { PopBalloon, PopSpectator, PopPlayer } from "./popPlayer";
@@ -229,7 +230,7 @@ export class PopGame {
             if (!this.creatingGameRecord && !this.gameRecordId) {
                 this.creatingGameRecord = true;
 
-                Games.createEmptyGame()
+                Games.createEmptyGame(Math.floor(this.balloonPrice * LAMPORTS_PER_SOL))
                     .then(gameRecord => {
                         this.gameRecordId = gameRecord.id;
                         this.creatingGameRecord = false;
@@ -254,18 +255,23 @@ export class PopGame {
                 // If the balloons havent been created yet
                 this.balloonsCreated = true;
                 let self = this;
+                let totalBalloonsBought = 0;
                 // Get inactive round players
-                Array.from(this.state.players.keys()).map(sessionId => {
+                Array.from(this.state.players.keys()).map(async sessionId => {
                     const player = this.state.players.get(sessionId);
                     self.updateUserPaidStatus(player.wallet, player.remainingBalloons, Math.floor(this.balloonPrice * LAMPORTS_PER_SOL));
                     if (player.remainingBalloons > 0) {
-                        _.range(player.remainingBalloons).map(idx => {
+                        totalBalloonsBought += player.remainingBalloons;
+                        await GamePlays.create(this.gameRecordId, player.wallet, player.remainingBalloons);
+
+                        _.range(player.remainingBalloons).forEach(idx => {
                             this.addBalloon(sessionId);
                         });
                     } else {
                         logger.debug(`Player did not bet marking as inactive`);
                         player.inactiveRounds = player.inactiveRounds + 1;
                     }
+                    await Games.registerBalloonsInGame(this.gameRecordId, totalBalloonsBought);
                 });
             }
 
@@ -359,6 +365,8 @@ export class PopGame {
             const houseCut = Math.floor(Number(aggregate._sum.amount) * HOUSE_CUT);
 
             const winnerCut = Number(aggregate._sum.amount) - houseCut;
+
+            await Games.registerGameResult(gameRecordId, houseCut, winnerCut, winningPlayer);
 
             const creditResult = await Credits.credit(winningPlayer, winnerCut, "winning", gameRecordId);
             if (creditResult.err) {
