@@ -8,6 +8,10 @@ import { popKeypair, DEPOSIT_WALLET } from "../../config";
 
 const insufficientAmountError = "Could not debit account because of insuffient funds";
 
+function delay(time: number) {
+    return new Promise(resolve => setTimeout(resolve, time));
+}
+
 // Processes some deposit transaction
 const deposit = async (
     userWallet: string,
@@ -37,8 +41,16 @@ const deposit = async (
     let confirmed = false;
     do {
         try {
-            // If we can confirm the transaction, set the record to confirmed\
-            const result = await solana.confirmTransaction(txSignature, "processed");
+            const latestBlockHash = await solana.getLatestBlockhash();
+            // If we can confirm the transaction, set the record to confirmed
+            const result = await solana.confirmTransaction(
+                {
+                    blockhash: latestBlockHash.blockhash,
+                    lastValidBlockHeight: latestBlockHash.lastValidBlockHeight,
+                    signature: txSignature,
+                },
+                "finalized",
+            );
 
             if (result.value.err) {
                 return { err: "Could not confirm transaction " };
@@ -60,22 +72,20 @@ const deposit = async (
 
     if (confirmed) {
         let atemp = 3;
-        let pasedTx = await solana.getParsedTransaction(txSignature, "finalized");
+        let pasedTx = null;
 
-        const prevTime = new Date().getTime();
         do {
+            await delay(1000);
+
             try {
                 pasedTx = await solana.getParsedTransaction(txSignature, "finalized");
-                const currentTime = new Date().getTime();
-                if (currentTime - prevTime > 180000) {
-                    return { err: "Transaction expired" };
-                }
             } catch (e) {
-                atemp = atemp - 1;
                 logger.error(e);
-                if (atemp == 0) {
+                if (atemp === 0) {
                     return { err: "Invalid transaction request error" };
                 }
+            } finally {
+                atemp--;
             }
         } while (pasedTx == null && atemp > 0);
 
