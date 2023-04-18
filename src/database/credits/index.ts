@@ -8,6 +8,10 @@ import { popKeypair, DEPOSIT_WALLET } from "../../config";
 
 const insufficientAmountError = "Could not debit account because of insuffient funds";
 
+function delay(time: number) {
+    return new Promise(resolve => setTimeout(resolve, time));
+}
+
 // Processes some deposit transaction
 const deposit = async (
     userWallet: string,
@@ -32,68 +36,98 @@ const deposit = async (
         },
     });
 
-    // Attempt to send deposit transaction
+    // Attempt to confirm transaction
     let attempts = 2;
     let confirmed = false;
-    do {
+    while (!confirmed && attempts--) {
         try {
-            // If we can confirm the transaction, set the record to confirmed\
-            const result = await solana.confirmTransaction(txSignature, "processed");
-
-            if (result.value.err) {
-                return { err: "Could not confirm transaction " };
-            }
+            const latestBlockHash = await solana.getLatestBlockhash();
+            // Wait until transaction confirmed
+            await solana.confirmTransaction(
+                {
+                    blockhash: latestBlockHash.blockhash,
+                    lastValidBlockHeight: latestBlockHash.lastValidBlockHeight,
+                    signature: txSignature,
+                },
+                "confirmed",
+            );
 
             confirmed = true;
         } catch (e) {
-            logger.error("Failed to Deposit Transaction");
-            attempts = attempts - 1;
-
-            logger.error(e);
-            logger.error("Attempts", attempts);
-
-            if (attempts == 0) {
-                return { err: "Failed to Deposit Transaction" };
-            }
-        }
-    } while (!confirmed && attempts > 0);
-
-    if (confirmed) {
-        let atemp = 3;
-        let pasedTx = await solana.getParsedTransaction(txSignature, "finalized");
-
-        const prevTime = new Date().getTime();
-        do {
-            try {
-                pasedTx = await solana.getParsedTransaction(txSignature, "finalized");
-                const currentTime = new Date().getTime();
-                if (currentTime - prevTime > 180000) {
-                    return { err: "Transaction expired" };
-                }
-            } catch (e) {
-                atemp = atemp - 1;
-                logger.error(e);
-                if (atemp == 0) {
-                    return { err: "Invalid transaction request error" };
-                }
-            }
-        } while (pasedTx == null && atemp > 0);
-
-        const parseTxInfo = pasedTx.transaction.message.instructions[0];
-        if ("parsed" in parseTxInfo) {
-            const destinationWallet = parseTxInfo.parsed.info.destination;
-            const sourceWallet = parseTxInfo.parsed.info.source;
-            const lanportTransfer = parseTxInfo.parsed.info.lamports;
-
-            if (destinationWallet != String(DEPOSIT_WALLET) || sourceWallet != userWallet || lanportTransfer != amount) {
-                return { err: "Invalid transaction request" };
-            }
-        } else {
-            return { err: "Invalid transaction" };
+            logger.error("Failed to confirm transaction", e);
+            // Sleep for 1 seconds until next confirmation if not confirmed transaction
+            await delay(1000);
         }
     }
 
-    // TODO: Fetch Transaction and make sure it says what it should
+    if (!confirmed) {
+        return { err: "Could not confirm transaction" };
+    }
+
+    // Attempt to finalize transaction
+    attempts = 2;
+    let finalized = false;
+    while (!finalized && attempts--) {
+        try {
+            const latestBlockHash = await solana.getLatestBlockhash();
+            // Wait until transaction finalized
+            await solana.confirmTransaction(
+                {
+                    blockhash: latestBlockHash.blockhash,
+                    lastValidBlockHeight: latestBlockHash.lastValidBlockHeight,
+                    signature: txSignature,
+                },
+                "finalized",
+            );
+
+            finalized = true;
+        } catch (e) {
+            logger.error("Failed to finalize transaction", e);
+            // Sleep for 1 seconds until next finalization if not finalized transaction
+            await delay(1000);
+        }
+    }
+
+    if (!finalized) {
+        return { err: "Could not finalize transaction" };
+    }
+
+    // Attempt to parse transaction
+    attempts = 2;
+    let pasedTx = null;
+    while (!pasedTx && attempts--) {
+        try {
+            // Try to get parsed transaction data
+            pasedTx = await solana.getParsedTransaction(txSignature, "finalized");
+        } catch (e) {
+            logger.error("Could not parse transaction", e);
+        } finally {
+            // Sleep for 1 second if parsing failed
+            if (!pasedTx) {
+                await delay(1000);
+            }
+        }
+    }
+
+    if (!pasedTx) {
+        return { err: "Invalid transaction request error" };
+    }
+
+    const parseTxInfo = pasedTx.transaction.message.instructions[0];
+    // Parsed tx info should have "parsed" attribute
+    if ("parsed" in parseTxInfo) {
+        const destinationWallet = parseTxInfo.parsed.info.destination as string;
+        const sourceWallet = parseTxInfo.parsed.info.source as string;
+        const lamportsTransfer = parseTxInfo.parsed.info.lamports as number;
+
+        // Check if the transaction is real or fake
+        if (destinationWallet !== DEPOSIT_WALLET || sourceWallet !== userWallet || lamportsTransfer !== amount) {
+            return { err: "Invalid transaction request" };
+        }
+    } else {
+        return { err: "Invalid transaction" };
+    }
+
     // Fetch the Transaction and double check amout etc
     // Update the balance record
     const updatedBalance = await db.$transaction(async tx => {

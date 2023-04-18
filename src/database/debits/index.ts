@@ -35,7 +35,7 @@ const debit = async (userWallet: string, debitAmount: number, gameId?: number) =
                 balance: {
                     connect: { id: user.balance.id },
                 },
-                ...((gameId == 0 || gameId) && {
+                ...((gameId === 0 || gameId) && {
                     game: {
                         connect: { id: gameId },
                     },

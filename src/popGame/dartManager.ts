@@ -71,15 +71,15 @@ class DartManager {
                 this.fireRandomWall(1);
             }
 
-            if (this.doublesRound > 0 && this.singlesRound == 0) {
+            if (this.doublesRound > 0 && this.singlesRound === 0) {
                 this.doublesRound--;
                 this.fireRandomWall(2);
             }
 
             if (
                 this.tripplesRound > 0 && // Not elegant lol
-                this.singlesRound == 0 &&
-                this.doublesRound == 0
+                this.singlesRound === 0 &&
+                this.doublesRound === 0
             ) {
                 this.tripplesRound--;
                 this.fireRandomWall(3);
@@ -135,7 +135,7 @@ class DartManager {
     fireRandomWall(numberOfDarts: number) {
         const wall = this.getRandomWallPosition();
 
-        const angles = numberOfDarts == 2 ? [...wall.angles.slice(1)] : [...wall.angles];
+        const angles = numberOfDarts === 2 ? [...wall.angles.slice(1)] : [...wall.angles];
         const darts = range(numberOfDarts).map(idx => {
             return {
                 x: wall.x,

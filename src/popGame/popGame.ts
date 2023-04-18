@@ -204,7 +204,7 @@ export class PopGame {
     onRoomUpdate(deltaTime: number) {
         // If we're in the betting phase, count up all the players with at least one balloon bought
         let playersWithStartingBalloons = 0;
-        if (this.state.currentGameState == PopGameStates.betting) {
+        if (this.state.currentGameState === PopGameStates.betting) {
             Array.from(this.state.players.keys()).map(sessionId => {
                 const player = this.state.players.get(sessionId);
                 if (player.remainingBalloons > 0) playersWithStartingBalloons = playersWithStartingBalloons + 1;
@@ -411,7 +411,7 @@ export class PopGame {
             const bodyBalloon = this.balloons[key];
             const stateBalloon = this.state.balloons[bodyBalloon.label];
 
-            // if (stateBalloon.balloonState == BalloonState.popped) return; // Skip this if its popped
+            // if (stateBalloon.balloonState === BalloonState.popped) return; // Skip this if its popped
 
             // Check if the balloon is out of bounds for some reason?
             const xLimit = this.wallWidth + this.worldDimensions.height + this.wallWidth;
