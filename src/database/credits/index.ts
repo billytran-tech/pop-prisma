@@ -42,7 +42,7 @@ const deposit = async (
     do {
         try {
             const latestBlockHash = await solana.getLatestBlockhash();
-            // If we can confirm the transaction, set the record to confirmed
+            // Wait for confirming until transaction finalized, maybe 14~15 seconds or more
             const result = await solana.confirmTransaction(
                 {
                     blockhash: latestBlockHash.blockhash,
@@ -66,12 +66,15 @@ const deposit = async (
         return { err: "Failed to Deposit Transaction" };
     }
 
+    // Attempt to parse transaction
     attempts = 2;
     let pasedTx = null;
     do {
+        // Can parse its data, 1~2 seconds after the transaction is finalized
         await delay(1000);
 
         try {
+            // Try to get parsed transaction data
             pasedTx = await solana.getParsedTransaction(txSignature, "finalized");
         } catch (e) {
             logger.error("Could not parse transaction", e);
@@ -83,11 +86,13 @@ const deposit = async (
     }
 
     const parseTxInfo = pasedTx.transaction.message.instructions[0];
+    // Parsed tx info should have "parsed" attribute
     if ("parsed" in parseTxInfo) {
         const destinationWallet = parseTxInfo.parsed.info.destination as string;
         const sourceWallet = parseTxInfo.parsed.info.source as string;
         const lamportsTransfer = parseTxInfo.parsed.info.lamports as number;
 
+        // Check if the transaction is real or fake
         if (destinationWallet !== DEPOSIT_WALLET || sourceWallet !== userWallet || lamportsTransfer !== amount) {
             return { err: "Invalid transaction request" };
         }
@@ -95,7 +100,6 @@ const deposit = async (
         return { err: "Invalid transaction" };
     }
 
-    // TODO: Fetch Transaction and make sure it says what it should
     // Fetch the Transaction and double check amout etc
     // Update the balance record
     const updatedBalance = await db.$transaction(async tx => {
