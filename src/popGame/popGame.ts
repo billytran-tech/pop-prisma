@@ -81,6 +81,8 @@ export class PopGame {
     popRoom: PopGameRoom;
     balloonPrice: number;
 
+    gameHistorySaved: boolean = false;
+
     constructor(state: PopGameState, worldWidth: number, worldHeight: number, wallWidth: number, balloonPrice: number, popRoom: PopGameRoom) {
         this.state = state;
 
@@ -283,6 +285,13 @@ export class PopGame {
 
             const timeSinceGameOver = new Date().getTime() - this.gameOverAt;
             if (timeSinceGameOver < WINNER_SCREEN_PAUSE_TIME) {
+                if (!this.gameHistorySaved) {
+                    Array.from(this.state.players.keys()).map(async sessionId => {
+                        const player = this.state.players.get(sessionId);
+                        await GamePlays.update(this.gameRecordId, player.wallet, player.remainingBalloons);
+                    });
+                    this.gameHistorySaved = true;
+                }
                 // Pause here for the game to show who won
                 // NOOP
                 this.payPlayer(this.gameRecordId, this.state.winningPlayer);
@@ -336,6 +345,8 @@ export class PopGame {
                         this.state.players[keys[i]] = new PopPlayer(player.sessionId, player.balloonColor, 0, 0, player.chatHandle, player.inactiveRounds, player.wallet);
                     }
                 }
+
+                this.gameHistorySaved = false;
 
                 this.gameStartTime = new Date().getTime();
                 this.state.bettingEndsAt = null;
