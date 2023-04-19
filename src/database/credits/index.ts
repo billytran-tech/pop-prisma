@@ -1,4 +1,4 @@
-import { PublicKey, SystemProgram, Transaction, LAMPORTS_PER_SOL, TransactionInstruction, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
+import { PublicKey, SystemProgram, LAMPORTS_PER_SOL, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
 import { orderBy, compact } from "lodash";
 import { logger } from "../../logger";
 import db from "..";
@@ -6,9 +6,9 @@ import Debits from "../debits";
 import solana from "../../solana";
 import { popKeypair, DEPOSIT_WALLET, MIN_WITHDRAWAL_AMOUNT } from "../../config";
 
-function delay(time: number) {
-    return new Promise(resolve => setTimeout(resolve, time));
-}
+const sleep = async (ms: number) => {
+    return new Promise(r => setTimeout(r, ms));
+};
 
 // Processes some deposit transaction
 const deposit = async (
@@ -54,7 +54,7 @@ const deposit = async (
         } catch (e) {
             logger.error("Failed to confirm transaction", e);
             // Sleep for 1 seconds until next confirmation if not confirmed transaction
-            await delay(1000);
+            await sleep(1000);
         }
     }
 
@@ -82,7 +82,7 @@ const deposit = async (
         } catch (e) {
             logger.error("Failed to finalize transaction", e);
             // Sleep for 1 seconds until next finalization if not finalized transaction
-            await delay(1000);
+            await sleep(1000);
         }
     }
 
@@ -92,26 +92,26 @@ const deposit = async (
 
     // Attempt to parse transaction
     attempts = 2;
-    let pasedTx = null;
-    while (!pasedTx && attempts--) {
+    let parsedTx = null;
+    while (!parsedTx && attempts--) {
         try {
             // Try to get parsed transaction data
-            pasedTx = await solana.getParsedTransaction(txSignature, "finalized");
+            parsedTx = await solana.getParsedTransaction(txSignature, "finalized");
         } catch (e) {
             logger.error("Could not parse transaction", e);
         } finally {
             // Sleep for 1 second if parsing failed
-            if (!pasedTx) {
-                await delay(1000);
+            if (!parsedTx) {
+                await sleep(1000);
             }
         }
     }
 
-    if (!pasedTx) {
+    if (!parsedTx || (parsedTx && parsedTx.meta?.err)) {
         return { err: "Invalid transaction request error" };
     }
 
-    const parseTxInfo = pasedTx.transaction.message.instructions[0];
+    const parseTxInfo = parsedTx.transaction.message.instructions[0];
     // Parsed tx info should have "parsed" attribute
     if ("parsed" in parseTxInfo) {
         const destinationWallet = parseTxInfo.parsed.info.destination as string;
@@ -220,7 +220,6 @@ const credit = async (
 
 // Withdraw a certain number of credits for a user
 // TODO: Async job hook up stuff for this
-// TODO: Set a minimum to withdraw
 const withdraw = async (userWallet: string, withdrawAmount: number) => {
     if (typeof withdrawAmount !== "number") {
         return { err: "Withdrawal amount is not a number!" };
@@ -276,7 +275,10 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
     try {
         const userPubkey = new PublicKey(userWallet);
 
-        const txInstructions: TransactionInstruction[] = [
+        const latestBlockHash = await solana.getLatestBlockhash();
+
+        // create an array with your desires `instructions`
+        const instructions = [
             SystemProgram.transfer({
                 fromPubkey: popKeypair.publicKey,
                 toPubkey: userPubkey,
@@ -284,22 +286,20 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
             }),
         ];
 
-        // Fetch Latest Blockhash
-        let latestBlockhash = await solana.getLatestBlockhash("confirmed");
-
-        // Generate Transaction Message
+        // create v0 compatible message
         const messageV0 = new TransactionMessage({
             payerKey: popKeypair.publicKey,
-            recentBlockhash: latestBlockhash.blockhash,
-            instructions: txInstructions,
+            recentBlockhash: latestBlockHash.blockhash,
+            instructions,
         }).compileToV0Message();
+
         const transaction = new VersionedTransaction(messageV0);
 
-        // Sign your transaction with the required `Signers`
+        // sign your transaction with the required `Signers`
         transaction.sign([popKeypair]);
 
-        // Send our v0 transaction to the cluster
-        const txid = await solana.sendTransaction(transaction, { maxRetries: 5 });
+        // send our v0 transaction to the cluster
+        const txid = await solana.sendTransaction(transaction);
         if (!txid) {
             return { err: "Transaction not sent to network" };
         }
@@ -312,8 +312,8 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
         // Confirm Transaction
         const confirmation = await solana.confirmTransaction({
             signature: txid,
-            blockhash: latestBlockhash.blockhash,
-            lastValidBlockHeight: latestBlockhash.lastValidBlockHeight,
+            blockhash: latestBlockHash.blockhash,
+            lastValidBlockHeight: latestBlockHash.lastValidBlockHeight,
         });
         if (confirmation.value.err) {
             return { err: "Transaction not confirmed" };
@@ -392,7 +392,7 @@ const getDepositsForUser = async (userWallet: string, take: number = 5) => {
 };
 
 // TODO: Implement this
-const getHistory = async userWallet => {
+const getHistory = async (userWallet: string) => {
     const [deposits, withdraws] = await Promise.all([getDepositsForUser(userWallet), Debits.getWithdrawsForUser(userWallet)]);
 
     // Format this history a little...
