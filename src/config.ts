@@ -49,3 +49,5 @@ export const CHAT_HANDLE_SLICE_COUNT = 5;
 
 // TODO: Add salt at some point
 export const message = "pop!012345678901234567890123456789";
+
+export const MIN_WITHDRAWAL_AMOUNT = 100000000;
