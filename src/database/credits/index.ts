@@ -1,12 +1,10 @@
-import { PublicKey, SystemProgram, Transaction, LAMPORTS_PER_SOL } from "@solana/web3.js";
+import { PublicKey, SystemProgram, Transaction, LAMPORTS_PER_SOL, TransactionInstruction, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
 import { orderBy, compact } from "lodash";
 import { logger } from "../../logger";
 import db from "..";
 import Debits from "../debits";
 import solana from "../../solana";
 import { popKeypair, DEPOSIT_WALLET, MIN_WITHDRAWAL_AMOUNT } from "../../config";
-
-const insufficientAmountError = "Could not debit account because of insuffient funds";
 
 function delay(time: number) {
     return new Promise(resolve => setTimeout(resolve, time));
@@ -244,19 +242,12 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
         // Check Balance
         const userBalance = await getBalance(userWallet);
         if (userBalance.balance < withdrawCreditAmount) {
-            return { err: insufficientAmountError };
-        }
-
-        // Update the balance amount and create a debit record
-        const remainingBalance = Number(userRecord.balance.amount) - withdrawCreditAmount;
-
-        const userHasEnough = remainingBalance > 0;
-
-        // User does not have enough to withdraw
-        if (!userHasEnough) {
             logger.warn(`User does not have enough credits to withdraw`, userWallet, withdrawCreditAmount);
             return { err: "User does not have enough credits to withdraw" };
         }
+
+        // Update the balance amount and create a debit record
+        const remainingBalance = Number(userBalance.balance) - withdrawCreditAmount;
 
         // Check Play Wallet Balance
         const vaultBalance = await solana.getBalance(popKeypair.publicKey);
@@ -265,8 +256,7 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
         // Create the withdraw Record
         const withdrawRecord = await db.withdraw.create({
             data: {
-                amount: BigInt(withdrawCreditAmount),
-                // amount: { set: withdrawCreditAmount },
+                amount: withdrawCreditAmount,
                 user: { connect: { id: userRecord.id } },
                 balance: { connect: { id: userRecord.balance.id } },
             },
@@ -284,57 +274,72 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
     if (amount.err) return { err: amount.err };
 
     try {
-        // Actually Send Sol
-        const withdrawTx = new Transaction();
         const userPubkey = new PublicKey(userWallet);
-        const transferIx = SystemProgram.transfer({
-            fromPubkey: popKeypair.publicKey,
-            toPubkey: userPubkey,
-            lamports: withdrawCreditAmount,
-        });
-        withdrawTx.add(transferIx);
 
-        const txSignature = await solana.sendTransaction(withdrawTx, [popKeypair]);
+        const txInstructions: TransactionInstruction[] = [
+            SystemProgram.transfer({
+                fromPubkey: popKeypair.publicKey,
+                toPubkey: userPubkey,
+                lamports: withdrawCreditAmount,
+            }),
+        ];
+
+        // Fetch Latest Blockhash
+        let latestBlockhash = await solana.getLatestBlockhash("confirmed");
+
+        // Generate Transaction Message
+        const messageV0 = new TransactionMessage({
+            payerKey: popKeypair.publicKey,
+            recentBlockhash: latestBlockhash.blockhash,
+            instructions: txInstructions,
+        }).compileToV0Message();
+        const transaction = new VersionedTransaction(messageV0);
+
+        // Sign your transaction with the required `Signers`
+        transaction.sign([popKeypair]);
+
+        // Send our v0 transaction to the cluster
+        const txid = await solana.sendTransaction(transaction, { maxRetries: 5 });
+        if (!txid) {
+            return { err: "Transaction not sent to network" };
+        }
+
         await db.withdraw.update({
             where: { id: amount.record.id },
-            data: { txSignature: txSignature, updatedAt: new Date() },
+            data: { txSignature: txid, updatedAt: new Date() },
         });
 
-        if (txSignature) {
-            // Update the Balance
-            const updatedBalance = await db.balance.update({
-                where: { id: userRecord.balance.id },
-                data: {
-                    amount: Number(userRecord.balance.amount) - withdrawCreditAmount,
-                    updatedAt: new Date(),
-                },
-            });
+        // Confirm Transaction
+        const confirmation = await solana.confirmTransaction({
+            signature: txid,
+            blockhash: latestBlockhash.blockhash,
+            lastValidBlockHeight: latestBlockhash.lastValidBlockHeight,
+        });
+        if (confirmation.value.err) {
+            return { err: "Transaction not confirmed" };
         }
+
+        // Update the Balance
+        await db.balance.update({
+            where: { id: userRecord.balance.id },
+            data: {
+                amount: Number(userRecord.balance.amount) - withdrawCreditAmount,
+                updatedAt: new Date(),
+            },
+        });
 
         // Might want to add retries or soemthing on this one
-        const result = await solana.confirmTransaction(txSignature, "processed");
-        if (!result.value.err) {
-            await db.withdraw.update({
-                where: { id: amount.record.id },
-                data: {
-                    txSignature: txSignature,
-                    updatedAt: new Date(),
-                    confirmed: true,
-                },
-            });
-        } else {
-            // Restore the Balance
-            const resotoredBalance = await db.balance.update({
-                where: { id: userRecord.balance.id },
-                data: {
-                    amount: Number(userRecord.balance.amount) + withdrawCreditAmount,
-                    updatedAt: new Date(),
-                },
-            });
-        }
+        await db.withdraw.update({
+            where: { id: amount.record.id },
+            data: {
+                txSignature: txid,
+                updatedAt: new Date(),
+                confirmed: true,
+            },
+        });
 
         return {
-            txSignature,
+            txid,
             withdrawCreditAmount,
             solAmount: withdrawCreditAmount,
             remainingBalance: amount.remainingBalance,
