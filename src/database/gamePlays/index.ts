@@ -26,6 +26,30 @@ const create = async (gameId: number, userWallet: string, balloonsBought: number
     }
 };
 
+const update = async (gameId: number, userWallet: string, remainingBalloons: number) => {
+    try {
+        const userRecord = await db.user.findFirst({
+            where: { wallet: userWallet },
+        });
+        if (!userRecord) {
+            return { err: "Could not the user" };
+        }
+
+        await db.gamePlay.updateMany({
+            where: { gameId: gameId, userId: userRecord.id },
+            data: {
+                balloonsRemaining: remainingBalloons,
+            },
+        });
+
+        return { err: null };
+    } catch (e) {
+        logger.error(e);
+        return { err: "Failed while creating gamePlay" };
+    }
+};
+
 export default {
     create,
+    update,
 };

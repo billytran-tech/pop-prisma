@@ -31,7 +31,7 @@ export const MAX_PLAYER_BALLOON_COUNT = 10;
 export const BALLOON_SPEED = 3;
 export const BALLOON_POSITION_DELTA = 50;
 export const BALLOON_COLLISION_RADIUS = 17;
-export const BALLOON_COLORS = ["red", "yellow", "purple", "blue", "pink", "green", "orange", "robot", "gradient", "solana"];
+export const BALLOON_COLORS = ["yellow", "red", "blue", "purple", "orange", "green", "pink", "robot", "gradient", "solana"];
 
 export const DART_FIRE_TIME = 3000; // Launch darts every 3s
 
