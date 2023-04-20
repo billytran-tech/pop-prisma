@@ -1,26 +1,26 @@
 SELECT
-  `pop`.`user`.`id` AS `userId`,
-  `pop`.`user`.`wallet` AS `wallet`,
-  `pop`.`userprofile`.`name` AS `name`,
+  `pop`.`User`.`id` AS `userId`,
+  `pop`.`User`.`wallet` AS `wallet`,
+  `pop`.`UserProfile`.`name` AS `name`,
   IFNULL(`sw`.`totalSolWon`, 0) AS `amount`,
-  IFNULL(`sw`.`createdAt`, `pop`.`user`.`createdAt`) AS `createdAt`
+  IFNULL(`sw`.`createdAt`, `pop`.`User`.`createdAt`) AS `createdAt`
 FROM
   (
     (
-      `pop`.`user`
+      `pop`.`User`
       LEFT JOIN (
         SELECT
-          `pop`.`credit`.`userId` AS `userId`,
-          sum(`pop`.`credit`.`amount`) AS `totalSolWon`,
-          `pop`.`credit`.`createdAt` AS `createdAt`
+          `pop`.`Credit`.`userId` AS `userId`,
+          sum(`pop`.`Credit`.`amount`) AS `totalSolWon`,
+          `pop`.`Credit`.`createdAt` AS `createdAt`
         FROM
-          `pop`.`credit`
+          `pop`.`Credit`
         WHERE
-          `pop`.`credit`.`type` = 'winning'
-          AND `pop`.`credit`.`createdAt` >= CURRENT_TIMESTAMP() - INTERVAL 7 DAY
+          `pop`.`Credit`.`type` = 'winning'
+          AND `pop`.`Credit`.`createdAt` >= CURRENT_TIMESTAMP() - INTERVAL 7 DAY
         GROUP BY
-          `pop`.`credit`.`userId`
-      ) `sw` ON(`sw`.`userId` = `pop`.`user`.`id`)
+          `pop`.`Credit`.`userId`
+      ) `sw` ON(`sw`.`userId` = `pop`.`User`.`id`)
     )
-    LEFT JOIN `pop`.`userprofile` ON(`pop`.`user`.`id` = `pop`.`userprofile`.`userId`)
+    LEFT JOIN `pop`.`UserProfile` ON(`pop`.`User`.`id` = `pop`.`UserProfile`.`userId`)
   )

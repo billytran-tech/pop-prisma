@@ -1,26 +1,26 @@
 SELECT
-  `pop`.`user`.`id` AS `userId`,
-  `pop`.`user`.`wallet` AS `wallet`,
-  `pop`.`userprofile`.`name` AS `name`,
+  `pop`.`User`.`id` AS `userId`,
+  `pop`.`User`.`wallet` AS `wallet`,
+  `pop`.`UserProfile`.`name` AS `name`,
   IFNULL(`gw`.`gamesWon`, 0) AS `amount`,
-  IFNULL(`gw`.`createdAt`, `pop`.`user`.`createdAt`) AS `createdAt`
+  IFNULL(`gw`.`createdAt`, `pop`.`User`.`createdAt`) AS `createdAt`
 FROM
   (
     (
-      `pop`.`user`
+      `pop`.`User`
       LEFT JOIN (
         SELECT
-          `pop`.`credit`.`userId` AS `userId`,
+          `pop`.`Credit`.`userId` AS `userId`,
           count(0) AS `gamesWon`,
-          `pop`.`credit`.`createdAt` AS `createdAt`
+          `pop`.`Credit`.`createdAt` AS `createdAt`
         FROM
-          `pop`.`credit`
+          `pop`.`Credit`
         WHERE
-          `pop`.`credit`.`type` = 'winning'
-          AND `pop`.`credit`.`createdAt` >= CURRENT_TIMESTAMP() - INTERVAL 1 DAY
+          `pop`.`Credit`.`type` = 'winning'
+          AND `pop`.`Credit`.`createdAt` >= CURRENT_TIMESTAMP() - INTERVAL 1 DAY
         GROUP BY
-          `pop`.`credit`.`userId`
-      ) `gw` ON(`gw`.`userId` = `pop`.`user`.`id`)
+          `pop`.`Credit`.`userId`
+      ) `gw` ON(`gw`.`userId` = `pop`.`User`.`id`)
     )
-    LEFT JOIN `pop`.`userprofile` ON(`pop`.`user`.`id` = `pop`.`userprofile`.`userId`)
+    LEFT JOIN `pop`.`UserProfile` ON(`pop`.`User`.`id` = `pop`.`UserProfile`.`userId`)
   )

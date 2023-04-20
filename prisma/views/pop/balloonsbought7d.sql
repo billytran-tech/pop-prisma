@@ -1,28 +1,28 @@
 SELECT
-  `pop`.`user`.`id` AS `userId`,
-  `pop`.`user`.`wallet` AS `wallet`,
-  `pop`.`userprofile`.`name` AS `name`,
+  `pop`.`User`.`id` AS `userId`,
+  `pop`.`User`.`wallet` AS `wallet`,
+  `pop`.`UserProfile`.`name` AS `name`,
   IFNULL(`bb`.`balloonsBought`, 0) AS `amount`,
-  IFNULL(`bb`.`createdAt`, `pop`.`user`.`createdAt`) AS `createdAt`
+  IFNULL(`bb`.`createdAt`, `pop`.`User`.`createdAt`) AS `createdAt`
 FROM
   (
     (
-      `pop`.`user`
+      `pop`.`User`
       LEFT JOIN (
         SELECT
-          `pop`.`gameplay`.`userId` AS `userId`,
-          sum(`pop`.`gameplay`.`balloonsBought`) AS `balloonsBought`,
-          `pop`.`game`.`createdAt` AS `createdAt`
+          `pop`.`GamePlay`.`userId` AS `userId`,
+          sum(`pop`.`GamePlay`.`balloonsBought`) AS `balloonsBought`,
+          `pop`.`Game`.`createdAt` AS `createdAt`
         FROM
           (
-            `pop`.`gameplay`
-            LEFT JOIN `pop`.`game` ON(`pop`.`gameplay`.`gameId` = `pop`.`game`.`id`)
+            `pop`.`GamePlay`
+            LEFT JOIN `pop`.`Game` ON(`pop`.`GamePlay`.`gameId` = `pop`.`Game`.`id`)
           )
         WHERE
-          `pop`.`game`.`createdAt` >= CURRENT_TIMESTAMP() - INTERVAL 7 DAY
+          `pop`.`Game`.`createdAt` >= CURRENT_TIMESTAMP() - INTERVAL 7 DAY
         GROUP BY
-          `pop`.`gameplay`.`userId`
-      ) `bb` ON(`bb`.`userId` = `pop`.`user`.`id`)
+          `pop`.`GamePlay`.`userId`
+      ) `bb` ON(`bb`.`userId` = `pop`.`User`.`id`)
     )
-    LEFT JOIN `pop`.`userprofile` ON(`pop`.`user`.`id` = `pop`.`userprofile`.`userId`)
+    LEFT JOIN `pop`.`UserProfile` ON(`pop`.`User`.`id` = `pop`.`UserProfile`.`userId`)
   )
