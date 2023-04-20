@@ -3,6 +3,7 @@
 
 generator client {
   provider = "prisma-client-js"
+  previewFeatures = ["views"]
 }
 
 datasource db {
@@ -130,4 +131,100 @@ model GamePlay {
   gameId            Int
   balloonsBought    Int    @db.UnsignedInt
   balloonsRemaining Int    @db.UnsignedInt
+}
+
+view BalloonsBought {
+  userId    String    @unique
+  wallet    String?
+  name      String?
+  amount    Int       @db.UnsignedInt
+  createdAt DateTime
+}
+
+view BalloonsBought1d {
+  userId    String    @unique
+  wallet    String?
+  name      String?
+  amount    Int       @db.UnsignedInt
+  createdAt DateTime
+}
+
+view BalloonsBought7d {
+  userId    String    @unique
+  wallet    String?
+  name      String?
+  amount    Int       @db.UnsignedInt
+  createdAt DateTime
+}
+
+view GamesWon {
+  userId    String    @unique
+  wallet    String?
+  name      String?
+  amount    Int       @db.UnsignedInt
+  createdAt DateTime
+}
+
+view GamesWon1d {
+  userId    String    @unique
+  wallet    String?
+  name      String?
+  amount    Int       @db.UnsignedInt
+  createdAt DateTime
+}
+
+view GamesWon7d {
+  userId    String    @unique
+  wallet    String?
+  name      String?
+  amount    Int       @db.UnsignedInt
+  createdAt DateTime
+}
+
+view SolWagered {
+  userId    String    @unique
+  wallet    String?
+  name      String?
+  amount    BigInt    @db.UnsignedBigInt
+  createdAt DateTime
+}
+
+view SolWagered1d {
+  userId    String    @unique
+  wallet    String?
+  name      String?
+  amount    BigInt    @db.UnsignedBigInt
+  createdAt DateTime
+}
+
+view SolWagered7d {
+  userId    String    @unique
+  wallet    String?
+  name      String?
+  amount    BigInt    @db.UnsignedBigInt
+  createdAt DateTime
+}
+
+view SolWon {
+  userId    String    @unique
+  wallet    String?
+  name      String?
+  amount    BigInt    @db.UnsignedBigInt
+  createdAt DateTime
+}
+
+view SolWon1d {
+  userId    String    @unique
+  wallet    String?
+  name      String?
+  amount    BigInt    @db.UnsignedBigInt
+  createdAt DateTime
+}
+
+view SolWon7d {
+  userId    String    @unique
+  wallet    String?
+  name      String?
+  amount    BigInt    @db.UnsignedBigInt
+  createdAt DateTime
 }
