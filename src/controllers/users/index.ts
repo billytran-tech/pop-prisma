@@ -29,9 +29,9 @@ const getUser = async (req: any, res: Response) => {
 };
 
 const getUsers = async (req: any, res: Response) => {
-    const { usersPerPage, pageIndex, sortBy } = req.query;
+    const { usersPerPage, pageIndex, board } = req.query;
     try {
-        const users = await Users.getUsers(usersPerPage, pageIndex, sortBy);
+        const users = await Users.getUsers(usersPerPage, pageIndex, board);
         const userlist = users.map(user => {
             return {
                 name: user.userProfile?.name,
@@ -45,7 +45,7 @@ const getUsers = async (req: any, res: Response) => {
         });
 
         let count = userlist.length;
-        if (usersPerPage !== undefined && pageIndex !== undefined && sortBy !== undefined) {
+        if (usersPerPage !== undefined && pageIndex !== undefined && board !== undefined) {
             count = (await Users.getUsers()).length;
         }
 
