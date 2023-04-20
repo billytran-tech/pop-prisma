@@ -8,12 +8,13 @@ let withdrawList = [];
 
 // Returns the current credits for the user
 const get = async (req: APIRequest, resp: Response) => {
-    if (!req.wallet) {
+    const { wallet } = req.query;
+    if (!wallet) {
         return resp.status(400).json({ err: "Invalid auth token" });
     }
 
     try {
-        const credits = await Credits.getBalance(req.wallet);
+        const credits = await Credits.getBalance(wallet as string);
 
         return resp.status(200).json(credits);
     } catch (e) {
@@ -23,12 +24,13 @@ const get = async (req: APIRequest, resp: Response) => {
 };
 
 const getHistory = async (req: APIRequest, resp: Response) => {
-    if (!req.wallet) {
+    const { wallet } = req.query;
+    if (!wallet) {
         return resp.status(400).json({ err: "Invalid auth token" });
     }
 
     try {
-        const history = await Credits.getHistory(req.wallet);
+        const history = await Credits.getHistory(wallet as string);
 
         return resp.status(200).json({ history: history.history });
     } catch (e) {
