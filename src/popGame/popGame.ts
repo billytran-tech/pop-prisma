@@ -550,7 +550,7 @@ export class PopGame {
                         const balloon: PopBalloon = this.state.balloons[key];
                         const owner: PopPlayer = balloon.owner;
 
-                        winnerLookup[owner.sessionId] = owner.remainingBalloons;
+                        winnerLookup[owner.wallet] = owner.remainingBalloons;
                     });
 
                     const playersStillInTheGame = Object.entries(winnerLookup).filter(keyValue => {
@@ -562,9 +562,7 @@ export class PopGame {
                     if (playersStillInTheGame.length === 1) {
                         // this.pauseGame = true;
                         const winner = playersStillInTheGame[0];
-                        const player = this.state.players.get(winner[0]);
-
-                        this.state.winningPlayer = player?.wallet ?? "Unknown";
+                        this.state.winningPlayer = winner[0];
                     }
                 }
             });
