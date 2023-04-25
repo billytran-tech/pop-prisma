@@ -11,15 +11,6 @@ import { listen } from "@colyseus/arena";
 // Import arena config
 import arenaConfig from "./arena.config";
 import { PORT } from "./config";
-import Bot from "./database/bot";
-
-const createBotConfigIfNotExist = async () => {
-    const config = await Bot.getBotConfig();
-    if (!config?.isOn) {
-        Bot.createBotConfig(); 
-    }
-}
-createBotConfigIfNotExist();
 
 // Create and listen on 2567 (or PORT environment variable.)
 listen(arenaConfig, Number(PORT));
