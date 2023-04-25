@@ -133,6 +133,11 @@ model GamePlay {
   balloonsRemaining Int    @db.UnsignedInt
 }
 
+model BotConfig {
+  id                     Int        @id @default(autoincrement())
+  isOn                   String
+}
+
 view BalloonsBought {
   userId    String    @unique
   wallet    String?
