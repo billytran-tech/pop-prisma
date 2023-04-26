@@ -9,7 +9,7 @@ import serveIndex from "serve-index";
 import { PopChatRoom } from "./rooms/PopChatRoom";
 import { PopGameRoom } from "./rooms/PopGameRoom";
 
-import { AuthController, CreditsController, LeaderboardController, UsersController } from "./controllers";
+import { AuthController, CreditsController, LeaderboardController, UsersController, BotController } from "./controllers";
 import { authenticateToken } from "./middleware";
 
 (BigInt.prototype as any).toJSON = function () {
@@ -77,6 +77,10 @@ export default Arena({
 
         // Leaderboard
         app.get("/api/leaderboard", LeaderboardController.getLeaderboard);
+
+        //Bot Config
+        app.get("/api/bot", BotController.get);
+        app.post("/api/bot", BotController.set);
 
         app.use("/", serveIndex(path.join(__dirname, "static"), { icons: true }));
         app.use("/", express.static(path.join(__dirname, "static"))); // Probably should remove this
