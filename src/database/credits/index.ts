@@ -225,6 +225,21 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
         return { err: "Withdrawal amount is not a number!" };
     }
 
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - 10);
+
+    const previousWithdrawRecords = await db.withdraw.findMany({
+        where: {
+            confirmed: true,
+            createdAt: {
+                gt: now,
+            },
+        },
+    });
+    if (previousWithdrawRecords.length > 0) {
+        return { err: "Cannot withdraw over once within 10 mins" };
+    }
+
     const withdrawCreditAmount = Math.floor(withdrawAmount * LAMPORTS_PER_SOL);
     if (withdrawCreditAmount < MIN_WITHDRAWAL_AMOUNT) {
         return { err: "Withdrawal amount is less than minimam" };
