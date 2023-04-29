@@ -237,6 +237,22 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
 
     if (!userRecord) return { err: `Could not find user Record for ${userWallet}` };
 
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - 10);
+
+    const previousWithdrawRecords = await db.withdraw.findMany({
+        where: {
+            userId: userRecord.id,
+            confirmed: true,
+            createdAt: {
+                gt: now,
+            },
+        },
+    });
+    if (previousWithdrawRecords.length > 0) {
+        return { err: "Cannot withdraw over once within 10 mins" };
+    }
+
     const amount = await db.$transaction(async tx => {
         // Check Balance
         const userBalance = await getBalance(userWallet);
