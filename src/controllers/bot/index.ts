@@ -18,7 +18,6 @@ const set = async (req: APIRequest, resp: Response) => {
     const { val } = req.query;
     try {
         BotState = val as string;
-        console.log("Bot ", BotState)
         return resp.status(200).json(BotState);
     } catch (e) {
         logger.error(` - @ BotConfig: ${e}`);

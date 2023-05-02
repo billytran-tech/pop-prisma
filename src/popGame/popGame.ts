@@ -390,21 +390,24 @@ export class PopGame {
 
             logger.debug(`Crediting user: ${winningPlayer}, totalSolWon: ${updatedWinnerStatus?.totalSolWon}, gamesWon: ${updatedWinnerStatus?.gamesWon}`);
 
-            const affiliateResult = await Users.getAffiliateUserByWallet(winningPlayer);
+            const affiliateResult = await Users.getAffiliatedUsersByWallet(winningPlayer);
             if (affiliateResult.err) return;
 
-            // Send rake amount of house cnt to affliliate user
-            const affiliatePlayer = affiliateResult.affiliatedUser.wallet;
-            const affiliateCut = Math.floor(houseCut * AFFILIATE_RAKE);
+            // Send rake amount of house cnt if winner affliliated some players joined in the game play
+            const affiliatedUserWallets = affiliateResult.affiliatedUsers.map(affiliateUser => affiliateUser.wallet);
+            let affiliateCut = 0;
+            this.state.players.forEach(player => {
+                if (player.wallet !== winningPlayer && affiliatedUserWallets.indexOf(player.wallet) >= 0) {
+                    affiliateCut += player.startingBalloons * Math.floor(this.balloonPrice * LAMPORTS_PER_SOL * HOUSE_CUT * AFFILIATE_RAKE);
+                }
+            });
 
-            const creditRes = await Credits.credit(affiliatePlayer, affiliateCut, "affiliate", gameRecordId);
-            if (creditRes.err) {
-                return;
-            }
+            const creditRes = await Credits.credit(winningPlayer, affiliateCut, "affiliate", gameRecordId);
+            if (creditRes.err) return;
 
-            this.popRoom.updateAffiliateWinner(affiliatePlayer);
+            this.popRoom.updateAffiliateWinner(winningPlayer);
 
-            const updatedAffiliateStatus = await Users.updateAffiliateWinnerStatus(affiliatePlayer, affiliateCut);
+            const updatedAffiliateStatus = await Users.updateAffiliateWinnerStatus(winningPlayer, affiliateCut);
             logger.debug(`Crediting affiliate player of winner: ${affiliateCut}, updated RakePaid: ${updatedAffiliateStatus?.rakePaid}`);
         } catch (e) {
             logger.error(" -> Error:", e);
@@ -803,20 +806,20 @@ export class PopGame {
                 };
             }
 
-            player.startingBalloons += numberOfBalloons;
-
             const playerBalance = await Credits.getBalance(userWallet);
-            const balloonCost = this.balloonPrice * numberOfBalloons * LAMPORTS_PER_SOL;
+            const balloonCost = numberOfBalloons * Math.floor(this.balloonPrice * LAMPORTS_PER_SOL);
             if (balloonCost > playerBalance.balance) {
-                player.startingBalloons -= numberOfBalloons;
-
                 return {
                     err: "Not Enough Credits",
                 };
             }
 
             const debitResult = await Debits.debit(userWallet, balloonCost, gameId);
+            if (debitResult.err) {
+                return { err: "Debit failed" };
+            }
 
+            player.startingBalloons += numberOfBalloons;
             player.remainingBalloons += numberOfBalloons;
 
             return {
@@ -825,8 +828,6 @@ export class PopGame {
                 balance: debitResult.balance,
             };
         } catch (e) {
-            player.startingBalloons -= numberOfBalloons;
-
             return {
                 err: e,
             };

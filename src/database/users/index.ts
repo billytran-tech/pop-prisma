@@ -215,6 +215,14 @@ const getAffiliatesFrom = async (userId: string) => {
     return inviteRecords ?? [];
 };
 
+const getAffiliatesTo = async (userId: string) => {
+    const inviteRecords = await db.affiliateLink.findMany({
+        where: { invitedUserId: userId },
+    });
+
+    return inviteRecords ?? [];
+};
+
 const getAffiliateUserByWallet = async (wallet: string) => {
     const user = await db.user.findUnique({
         where: { wallet: wallet },
@@ -231,12 +239,20 @@ const getAffiliateUserByWallet = async (wallet: string) => {
     return affiliatedUser ? { affiliatedUser } : { err: "Not found affiliate user from id" };
 };
 
-const getAffiliatesTo = async (userId: string) => {
-    const inviteRecords = await db.affiliateLink.findMany({
-        where: { invitedUserId: userId },
+const getAffiliatedUsersByWallet = async (wallet: string) => {
+    const user = await db.user.findUnique({
+        where: { wallet: wallet },
+        include: { userProfile: true, AffiliatedBy: true },
+    });
+    if (!user) return { err: "Could not find user profile by wallet" };
+
+    if (!user.AffiliatedBy.length) return { err: "No affiliated user" };
+
+    const affiliatedUsers = await db.user.findMany({
+        where: { id: { in: user.AffiliatedBy.map(affiliatedUser => affiliatedUser.userId) } },
     });
 
-    return inviteRecords ?? [];
+    return affiliatedUsers ? { affiliatedUsers } : { err: "Not found affiliate user from id" };
 };
 
 export default {
@@ -244,6 +260,7 @@ export default {
     getAffiliatesFrom,
     getAffiliatesTo,
     getAffiliateUserByWallet,
+    getAffiliatedUsersByWallet,
     getUser,
     getUsers,
     createUserProfile,
