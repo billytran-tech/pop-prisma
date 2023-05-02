@@ -104,10 +104,10 @@ const createMyProfile = async (req: any, res: Response) => {
         }
 
         if (affiliateCode) {
-            const invitingUserProfile = await Users.getUser(undefined, affiliateCode);
+            const inviterProfile = await Users.getUser(undefined, affiliateCode);
 
-            if (!invitingUserProfile.err) {
-                const link = await Users.createAffiliate(invitingUserProfile.profile.userId, user?.user?.id);
+            if (!inviterProfile.err) {
+                const link = await Users.createAffiliate(inviterProfile.profile.userId, user?.user?.id);
             }
         }
 
