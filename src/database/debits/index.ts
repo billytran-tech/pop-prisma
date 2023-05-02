@@ -10,50 +10,46 @@ const getSumAmountByGameId = async (gameId: number) =>
 
 // Attempts to debit the user balance
 const debit = async (userWallet: string, debitAmount: number, gameId?: number) => {
-    const remainingAmount = await db.$transaction(async tx => {
-        const user = await db.user.findFirst({
-            where: { wallet: userWallet },
-            include: { balance: true },
-        });
-
-        // Do some checks
-        if (!user) return { err: "Could not find user" };
-        if (!user.balance)
-            return {
-                err: insufficientAmountError,
-            };
-        if (user.balance.amount < debitAmount) return { err: insufficientAmountError };
-
-        // Update the balance amount and create a debit record
-        const remainingBalance = Number(user.balance.amount) - debitAmount;
-        const debitRecord = await db.debit.create({
-            data: {
-                amount: BigInt(Math.floor(debitAmount)),
-                user: {
-                    connect: { id: user.id },
-                },
-                balance: {
-                    connect: { id: user.balance.id },
-                },
-                ...((gameId === 0 || gameId) && {
-                    game: {
-                        connect: { id: gameId },
-                    },
-                }),
-            },
-        });
-        const updatedBalance = await db.balance.update({
-            where: { id: user.balance.id },
-            data: {
-                amount: BigInt(Math.floor(remainingBalance)),
-                updatedAt: new Date(),
-            },
-        });
-
-        return { err: null, balance: updatedBalance.amount };
+    const user = await db.user.findFirst({
+        where: { wallet: userWallet },
+        include: { balance: true },
     });
 
-    return { balance: remainingAmount.balance };
+    // Do some checks
+    if (!user) return { err: "Could not find user" };
+    if (!user.balance)
+        return {
+            err: insufficientAmountError,
+        };
+    if (user.balance.amount < debitAmount) return { err: insufficientAmountError };
+
+    // Update the balance amount and create a debit record
+    const remainingBalance = Number(user.balance.amount) - debitAmount;
+    const debitRecord = await db.debit.create({
+        data: {
+            amount: BigInt(Math.floor(debitAmount)),
+            user: {
+                connect: { id: user.id },
+            },
+            balance: {
+                connect: { id: user.balance.id },
+            },
+            ...((gameId === 0 || gameId) && {
+                game: {
+                    connect: { id: gameId },
+                },
+            }),
+        },
+    });
+    const updatedBalance = await db.balance.update({
+        where: { id: user.balance.id },
+        data: {
+            amount: BigInt(Math.floor(remainingBalance)),
+            updatedAt: new Date(),
+        },
+    });
+
+    return { err: null, balance: updatedBalance.amount };
 };
 
 // Remove all game debits and refund balance for that

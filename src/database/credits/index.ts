@@ -320,6 +320,15 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
             return { err: "Transaction not sent to network" };
         }
 
+        // Update the Balance
+        await db.balance.update({
+            where: { id: userRecord.balance.id },
+            data: {
+                amount: Number(userRecord.balance.amount) - withdrawCreditAmount,
+                updatedAt: new Date(),
+            },
+        });
+
         await db.withdraw.update({
             where: { id: amount.record.id },
             data: { txSignature: txid, updatedAt: new Date() },
@@ -334,15 +343,6 @@ const withdraw = async (userWallet: string, withdrawAmount: number) => {
         if (confirmation.value.err) {
             return { err: "Transaction not confirmed" };
         }
-
-        // Update the Balance
-        await db.balance.update({
-            where: { id: userRecord.balance.id },
-            data: {
-                amount: Number(userRecord.balance.amount) - withdrawCreditAmount,
-                updatedAt: new Date(),
-            },
-        });
 
         // Might want to add retries or soemthing on this one
         await db.withdraw.update({
