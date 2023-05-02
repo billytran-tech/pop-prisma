@@ -181,14 +181,14 @@ const updateUserProfileById = async (profileId: string, newData: UserProfile) =>
     return profile ? { profile } : { err: "Could not find user profile by id" };
 };
 
-const createAffiliate = async (userId: string, invitingUserId: string) => {
-    if (userId === invitingUserId)
+const createAffiliate = async (userId: string, invitedUserId: string) => {
+    if (userId === invitedUserId)
         return {
             err: "Could not create self inviting",
         };
 
     const affiliateLink = await db.affiliateLink.create({
-        data: { userId, invitedUserId: invitingUserId },
+        data: { userId, invitedUserId },
     });
 
     return affiliateLink ? { link: affiliateLink } : { err: "Could not create inviting link" };
