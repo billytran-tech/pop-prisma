@@ -402,6 +402,8 @@ export class PopGame {
                 }
             });
 
+            if (affiliateCut <= 0) return;
+
             const creditRes = await Credits.credit(winningPlayer, affiliateCut, "affiliate", gameRecordId);
             if (creditRes.err) return;
 
@@ -410,7 +412,7 @@ export class PopGame {
             const updatedAffiliateStatus = await Users.updateAffiliateWinnerStatus(winningPlayer, affiliateCut);
             logger.debug(`Crediting affiliate player of winner: ${affiliateCut}, updated RakePaid: ${updatedAffiliateStatus?.rakePaid}`);
         } catch (e) {
-            logger.error(" -> Error:", e);
+            logger.error("payPlayer -> Error:", e);
         }
     }
 
@@ -618,7 +620,10 @@ export class PopGame {
             }
 
             // Check if left balloon colors exist
-            const colorAssignment = this.pickBalloonColor();
+            let colorAssignment = this.pickBalloonColor();
+            if (oldPlayerInfo) {
+                colorAssignment = oldPlayerInfo.balloonColor;
+            }
             if (!colorAssignment) {
                 this.addSpectator(sessionId, walletPubkey);
                 logger.warn(`$$ onJoin: [${this.popRoom.roomName}]`, `Sit down a player as spectator because max balloon colors reached`);
@@ -702,7 +707,10 @@ export class PopGame {
                 if (this.state.players.size >= MAX_PLAYERS_PER_ROOM) return;
 
                 // Check if left balloon colors exist
-                const colorAssignment = this.pickBalloonColor();
+                let colorAssignment = this.pickBalloonColor();
+                if (oldPlayerInfo) {
+                    colorAssignment = oldPlayerInfo.balloonColor;
+                }
                 if (!colorAssignment) return;
 
                 this.availableBalloonColors[colorAssignment] = spectator.sessionId;
