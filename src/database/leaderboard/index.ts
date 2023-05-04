@@ -13,8 +13,7 @@ const getBalloonsBought = async (usersPerPage: number, pageIndex: number, period
                 User.id AS userId,
                 User.wallet AS wallet,
                 UserProfile.name AS name,
-                IFNULL(bb.balloonsBought, 0) AS amount,
-                IFNULL(bb.createdAt, User.createdAt) AS createdAt
+                IFNULL(bb.balloonsBought, 0) AS amount
             FROM
                 (
                     (
@@ -22,8 +21,7 @@ const getBalloonsBought = async (usersPerPage: number, pageIndex: number, period
                         LEFT JOIN (
                             SELECT
                                 GamePlay.userId AS userId,
-                                SUM(GamePlay.balloonsBought) AS balloonsBought,
-                                Game.createdAt AS createdAt
+                                SUM(GamePlay.balloonsBought) AS balloonsBought
                             FROM
                             (
                                 GamePlay
@@ -60,8 +58,7 @@ const getGamesWon = async (usersPerPage: number, pageIndex: number, period: stri
                 User.id AS userId,
                 User.wallet AS wallet,
                 UserProfile.name AS name,
-                IFNULL(gw.gamesWon, 0) AS amount,
-                IFNULL(gw.createdAt, User.createdAt) AS createdAt
+                IFNULL(gw.gamesWon, 0) AS amount
             FROM
                 (
                     (
@@ -69,8 +66,7 @@ const getGamesWon = async (usersPerPage: number, pageIndex: number, period: stri
                         LEFT JOIN (
                             SELECT
                                 Credit.userId AS userId,
-                                COUNT(0) AS gamesWon,
-                                Credit.createdAt AS createdAt
+                                COUNT(0) AS gamesWon
                             FROM
                                 Credit
                             WHERE
@@ -105,8 +101,7 @@ const getSolWagered = async (usersPerPage: number, pageIndex: number, period: st
                 User.id AS userId,
                 User.wallet AS wallet,
                 UserProfile.name AS name,
-                IFNULL(sw.totalSolWagered, 0) AS amount,
-                IFNULL(sw.createdAt, User.createdAt) AS createdAt
+                IFNULL(sw.totalSolWagered, 0) AS amount
             FROM
                 (
                     (
@@ -114,8 +109,7 @@ const getSolWagered = async (usersPerPage: number, pageIndex: number, period: st
                         LEFT JOIN (
                             SELECT
                                 Debit.userId AS userId,
-                                sum(Debit.amount) AS totalSolWagered,
-                                Debit.createdAt AS createdAt
+                                SUM(Debit.amount) AS totalSolWagered
                             FROM
                                 Debit
                             WHERE
@@ -149,8 +143,7 @@ const getSolWon = async (usersPerPage: number, pageIndex: number, period: string
                 User.id AS userId,
                 User.wallet AS wallet,
                 UserProfile.name AS name,
-                IFNULL(sw.totalSolWon, 0) AS amount,
-                IFNULL(sw.createdAt, User.createdAt) AS createdAt
+                IFNULL(sw.totalSolWon, 0) AS amount
             FROM
                 (
                     (
@@ -158,8 +151,7 @@ const getSolWon = async (usersPerPage: number, pageIndex: number, period: string
                         LEFT JOIN (
                             SELECT
                                 Credit.userId AS userId,
-                                sum(Credit.amount) AS totalSolWon,
-                                Credit.createdAt AS createdAt
+                                SUM(Credit.amount) AS totalSolWon
                             FROM
                                 Credit
                             WHERE
