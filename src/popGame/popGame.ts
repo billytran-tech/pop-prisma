@@ -355,6 +355,7 @@ export class PopGame {
 
                 // Do the player Payout
                 this.state.winningPlayer = null;
+                this.state.winningName = "";
                 this.gameRecordId = null;
                 this.playersReady = false;
                 this.playerAlreadyPaid = false;
@@ -568,6 +569,11 @@ export class PopGame {
                         // this.pauseGame = true;
                         const winner = playersStillInTheGame[0];
                         this.state.winningPlayer = winner[0];
+                        Array.from(this.state.players.values()).forEach(player => {
+                            if (player.wallet === winner[0]) {
+                                this.state.winningName = player.chatHandle;
+                            }
+                        });
                     }
                 }
             });
