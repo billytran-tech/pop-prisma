@@ -94,6 +94,9 @@ export class PopGameState extends Schema {
     @type("string")
     winningPlayer: string;
 
+    @type("string")
+    winningName: string;
+
     @type("number")
     pricePerBalloon: number;
 
