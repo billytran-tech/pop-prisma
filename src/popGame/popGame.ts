@@ -820,20 +820,21 @@ export class PopGame {
                 };
             }
 
+            player.startingBalloons += numberOfBalloons;
+
             const playerBalance = await Credits.getBalance(userWallet);
             const balloonCost = numberOfBalloons * Math.floor(this.balloonPrice * LAMPORTS_PER_SOL);
             if (balloonCost > playerBalance.balance) {
-                return {
-                    err: "Not Enough Credits",
-                };
+                player.startingBalloons -= numberOfBalloons;
+                return { err: "Not Enough Credits" };
             }
 
             const debitResult = await Debits.debit(userWallet, balloonCost, gameId);
             if (debitResult.err) {
+                player.startingBalloons -= numberOfBalloons;
                 return { err: "Debit failed" };
             }
 
-            player.startingBalloons += numberOfBalloons;
             player.remainingBalloons += numberOfBalloons;
 
             return {
@@ -842,9 +843,8 @@ export class PopGame {
                 balance: debitResult.balance,
             };
         } catch (e) {
-            return {
-                err: e,
-            };
+            player.startingBalloons -= numberOfBalloons;
+            return { err: e };
         }
     }
 
