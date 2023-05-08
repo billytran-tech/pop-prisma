@@ -21,43 +21,12 @@ const doLogin = async (req: Request, resp: Response) => {
             return resp.status(400).json({ err: "Could not login" });
         }
         const accessToken = jwt.sign({ publicKey: publicKey.toBase58() }, JWT_SECRET);
-
+        
         return resp.status(200).json({ accessToken });
-
     } catch (e) {
         logger.error(e);
         return resp.status(400).json({ err: e });
     }
-
-    // try {
-    //     let userRecord = await db.user.findFirst({
-    //         where: { wallet: publicKey.toBase58() },
-    //     });
-
-    //     if (!userRecord) {
-    //         logger.info(`User ${publicKey.toBase58()} does not have a record yet. Creating`);
-
-    //         userRecord = await db.user.create({
-    //             data: {
-    //                 wallet: publicKey.toBase58(),
-    //                 balance: {
-    //                     create: {
-    //                         amount: 0,
-    //                         type: "solana",
-    //                         updatedAt: new Date(),
-    //                     },
-    //                 },
-    //             },
-    //         });
-    //     }
-
-    //     const accessToken = jwt.sign({ publicKey: publicKey.toBase58() }, JWT_SECRET);
-
-    //     return resp.status(200).json({ accessToken });
-    // } catch (e) {
-    //     logger.error(e);
-    //     return resp.status(500).json({ err: e });
-    // }
 };
 
 const loginDiscord = async (req: Request, resp: Response) => {

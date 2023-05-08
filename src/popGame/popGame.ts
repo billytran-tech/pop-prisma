@@ -27,6 +27,8 @@ import {
     MAX_PLAYER_BALLOON_COUNT,
     BALLOON_COLORS,
 } from "../config";
+import { PERCENT_DENOMINATOR, addGame, addGamePlayer, buy, getConfig, getUser, getUserByAuthority, initPopProgram, loadWalletKey, refund, sendAndConfirmTransaction } from "../integration/pop-integration";
+import * as anchor from "@coral-xyz/anchor"
 
 const getEmptyObjectByKeys = (keys: Array<any>) => {
     let object = {};
@@ -36,6 +38,11 @@ const getEmptyObjectByKeys = (keys: Array<any>) => {
     return object;
 };
 
+const providerKeypair = loadWalletKey(process.env.PROVIDER_SECRET_KEY);
+const connection = new anchor.web3.Connection(process.env.RPC_URL, { commitment: 'confirmed' });
+const programId = new anchor.web3.PublicKey(process.env.POP_PROGRAM);
+
+const popProgram = initPopProgram(connection, new anchor.Wallet(providerKeypair), programId);
 // TODO: Refactor this mess
 // The pop game
 // Includes a reference to the matterjs physics engine and the colyseus room state
@@ -294,7 +301,11 @@ export class PopGame {
                 }
                 // Pause here for the game to show who won
                 // NOOP
-                this.payPlayer(this.gameRecordId, this.state.winningPlayer);
+                // this.payPlayer(this.gameRecordId, this.state.winningPlayer);
+
+                // process game
+                this.processGame(this.state.winningPlayer);
+
             } else if (!this.hasBeenCleared) {
                 this.state.currentGameState = PopGameStates.gameOver;
 
@@ -362,10 +373,58 @@ export class PopGame {
             }
         }
     }
+    async processGame(winningPlayer: string) {
+        if (this.playerAlreadyPaid) return;
+        
+        logger.info(`Paying winning player ${winningPlayer} for game`);
 
+        // Mark that this game has tried to pay the player
+        this.playerAlreadyPaid = true;
+
+        try {
+            const config = await getConfig(popProgram);
+            const gameId = new anchor.BN((new Date()).getTime() / 1000);
+            const roomId = config.rooms.findIndex((r) => {return r.roomName === this.popRoom.roomName});
+            let balloonsCount = [];
+            const users = [];
+            const winner = new anchor.web3.PublicKey(winningPlayer);
+            let winnerRemainingBalloonCount = 0;
+            let totalBalloonsCount = 0;
+            this.state.players.forEach((player, key) => {
+                users.push(new anchor.web3.PublicKey(player.wallet));
+                balloonsCount.push(player.startingBalloons);
+                if (player.wallet === winningPlayer) winnerRemainingBalloonCount = player.remainingBalloons;
+                totalBalloonsCount += player.startingBalloons;
+            });
+            balloonsCount = balloonsCount.concat(Array(10 - balloonsCount.length).fill(0));
+            // console.log(gameId, roomId, balloonsCount, winnerRemainingBalloonCount, users, winner, providerKeypair.publicKey, popProgram);
+            // return;
+            const res = await addGame(gameId, roomId, balloonsCount, winnerRemainingBalloonCount, users, winner, providerKeypair.publicKey, popProgram);
+            if (!res.data || !res.success) return;
+            await sendAndConfirmTransaction(res.data, [providerKeypair], connection);
+
+            // game player add
+            const gamePlayerAddTx = new anchor.web3.Transaction();
+            for (const user of users) {
+                const gamePlayerAddRes = await addGamePlayer(gameId, user, providerKeypair.publicKey, popProgram);
+                if (gamePlayerAddRes.data && gamePlayerAddRes.success) gamePlayerAddTx.add(gamePlayerAddRes.data);
+            }
+            await sendAndConfirmTransaction(gamePlayerAddTx, [providerKeypair], connection);
+
+            // const totalPrice = totalBalloonsCount * this.popRoom.state.balloonPrice * LAMPORTS_PER_SOL;
+            // const houseCut = Math.floor(Number(totalPrice) * (config.feePercent.toNumber() / PERCENT_DENOMINATOR));
+            // const winnerCut = Number(totalPrice) - houseCut;
+
+            const winnerInfo = await getUserByAuthority(winner, popProgram);
+            this.popRoom.broadCastGameWinner(winningPlayer, winnerInfo.balance.toNumber());
+
+        } catch(e) {
+            logger.error(" -> Error:", e);
+        }
+    }
     async payPlayer(gameRecordId: number, winningPlayer: string) {
         if (this.playerAlreadyPaid) return;
-
+        
         logger.info(`Paying winning player ${winningPlayer} for game ${gameRecordId}`);
 
         // Mark that this game has tried to pay the player
@@ -594,8 +653,8 @@ export class PopGame {
     // I guess we're kind of saving seats
     async addPlayer(sessionId: string, walletPubkey: string) {
         try {
-            const userRecord = await Users.getUser(walletPubkey);
-            const userHandle = userRecord?.user.userProfile?.name || walletPubkey;
+            const userInfo = await getUserByAuthority(new anchor.web3.PublicKey(walletPubkey), popProgram);
+            const userHandle = userInfo?.name || walletPubkey;
 
             let oldPlayerInfo: PopPlayer | undefined = undefined;
             // Remove previous player when betting
@@ -742,10 +801,15 @@ export class PopGame {
         const refundBalance = this.balloonPrice * refundingPlayer.remainingBalloons * LAMPORTS_PER_SOL;
 
         try {
-            const refundResult = await Debits.cancelPlayerAllGameDebitsByGameId(refundingPlayer.wallet, refundBalance, this.gameRecordId);
-
+            // const refundResult = await Debits.cancelPlayerAllGameDebitsByGameId(refundingPlayer.wallet, refundBalance, this.gameRecordId);
+            const res = await refund(new anchor.BN(refundBalance), new anchor.web3.PublicKey(refundingPlayer.wallet), providerKeypair.publicKey, popProgram);
+            if (res.data && res.success) {
+                const refundRes = await sendAndConfirmTransaction(res.data, [providerKeypair], connection);
+                if (refundRes.success) {
+                    return refundingPlayer.wallet;
+                }
+            }
             // return refunded wallet if canceled any debits
-            if (refundResult.count > 0) return refundingPlayer.wallet;
         } catch (e) {
             logger.error("Error while refund balloon purchaing", e);
         }
@@ -805,7 +869,10 @@ export class PopGame {
 
             player.startingBalloons += numberOfBalloons;
 
-            const playerBalance = await Credits.getBalance(userWallet);
+            //const playerBalance = await Credits.getBalance(userWallet);
+            const user = await getUserByAuthority(new anchor.web3.PublicKey(userWallet), popProgram);
+            const playerBalance = {balance: user.balance.toNumber()};
+
             const balloonCost = this.balloonPrice * numberOfBalloons * LAMPORTS_PER_SOL;
             if (balloonCost > playerBalance.balance) {
                 player.startingBalloons -= numberOfBalloons;
@@ -815,15 +882,28 @@ export class PopGame {
                 };
             }
 
-            const debitResult = await Debits.debit(userWallet, balloonCost, gameId);
+            // const debitResult = await Debits.debit(userWallet, balloonCost, gameId);
+            const res = await buy(new anchor.BN(balloonCost), new anchor.web3.PublicKey(userWallet), providerKeypair.publicKey, popProgram);
+            if (res.success && res.data) {
+                const buyRes = await sendAndConfirmTransaction(res.data, [providerKeypair], connection);
+                if (buyRes.success) {
+                    player.remainingBalloons += numberOfBalloons;
 
-            player.remainingBalloons += numberOfBalloons;
-
-            return {
-                err: null,
-                msg: `Bought ${numberOfBalloons}`,
-                balance: debitResult.balance,
-            };
+                    return {
+                        err: null,
+                        msg: `Bought ${numberOfBalloons}`,
+                        balance: playerBalance.balance - balloonCost,
+                    };
+                } else {
+                    return {
+                        err: buyRes.msg
+                    }    
+                }
+            } else {
+                return {
+                    err: res.msg
+                }
+            }
         } catch (e) {
             player.startingBalloons -= numberOfBalloons;
 
