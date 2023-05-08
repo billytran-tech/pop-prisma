@@ -24,7 +24,6 @@ export class PopGameRoom extends Room<PopGameState> {
                     err: "Invalid inputs",
                 };
             }
-
             logger.debug("$$ buy-balloons:", `Received Message to buy balloons`);
             // Check if the game is betting right now
             if (this.popGame.state.currentGameState !== PopGameStates.betting) {
@@ -45,7 +44,6 @@ export class PopGameRoom extends Room<PopGameState> {
                 client.send("error", { err: "Could not buy Balloons!" });
             } else {
                 const player: PopPlayer | undefined = this.popGame.state.players.get(client.sessionId);
-
                 if (!player) {
                     logger.error("$$ buy-balloons:", `could not get player from session id`);
                     client.send("error", {
