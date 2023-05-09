@@ -242,14 +242,14 @@ const getAffiliateUserByWallet = async (wallet: string) => {
 const getAffiliatedUsersByWallet = async (wallet: string) => {
     const user = await db.user.findUnique({
         where: { wallet: wallet },
-        include: { userProfile: true, AffiliatedBy: true },
+        include: { userProfile: true, Affiliating: true },
     });
     if (!user) return { err: "Could not find user profile by wallet" };
 
-    if (!user.AffiliatedBy.length) return { err: "No affiliated user" };
+    if (!user.Affiliating.length) return { err: "No affiliated user" };
 
     const affiliatedUsers = await db.user.findMany({
-        where: { id: { in: user.AffiliatedBy.map(affiliatedUser => affiliatedUser.userId) } },
+        where: { id: { in: user.Affiliating.map(affiliatedUser => affiliatedUser.invitedUserId) } },
     });
 
     return affiliatedUsers ? { affiliatedUsers } : { err: "Not found affiliate user from id" };
