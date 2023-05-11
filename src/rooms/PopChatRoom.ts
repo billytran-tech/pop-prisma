@@ -1,15 +1,21 @@
 import { Room } from "colyseus";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import { logger } from "../logger";
-
-import Users from "../database/users";
 import { CHAT_HANDLE_SLICE_COUNT, JWT_SECRET, MAX_CHAT_HISTORY_LEN } from "../config";
+import { getUserByAuthority, loadWalletKey, initPopProgram } from "../integration/pop-integration";
+import * as anchor from "@coral-xyz/anchor";
 
 interface ChatMessage {
     publicKey: string;
     chatHandle: string;
     message: string;
 }
+
+const providerKeypair = loadWalletKey(process.env.PROVIDER_SECRET_KEY);
+const connection = new anchor.web3.Connection(process.env.RPC_URL, { commitment: 'confirmed' });
+const programId = new anchor.web3.PublicKey(process.env.POP_PROGRAM);
+
+const popProgram = initPopProgram(connection, new anchor.Wallet(providerKeypair), programId);
 
 export class PopChatRoom extends Room {
     static chatHistoryMaxLength = MAX_CHAT_HISTORY_LEN; // Maybe less? Maybe more
@@ -32,10 +38,11 @@ export class PopChatRoom extends Room {
 
             let chatHandle = "";
             try {
-                const result = await Users.getUser(decodedJwt.publicKey);
+                // const result = await Users.getUser(decodedJwt.publicKey);
+                const result = await getUserByAuthority(new anchor.web3.PublicKey(decodedJwt.publicKey), popProgram);
 
-                if (result.user) {
-                    chatHandle = result.user.userProfile.name || decodedJwt.publicKey.slice(0, CHAT_HANDLE_SLICE_COUNT); // Maybe should use db record
+                if (result?.name) {
+                    chatHandle = result?.name || decodedJwt.publicKey.slice(0, CHAT_HANDLE_SLICE_COUNT); // Maybe should use db record
                 } else {
                     chatHandle = decodedJwt.publicKey.slice(0, CHAT_HANDLE_SLICE_COUNT);
                 }
@@ -57,33 +64,33 @@ export class PopChatRoom extends Room {
             this.addMessageToHistory(chatMessage);
         });
 
-        // User is attempting to set their global handle
-        this.onMessage("set-handle", async (client, setHandleMsg) => {
-            const messageJwt = setHandleMsg.jwt;
+        // // User is attempting to set their global handle
+        // this.onMessage("set-handle", async (client, setHandleMsg) => {
+        //     const messageJwt = setHandleMsg.jwt;
 
-            let decodedJwt;
-            try {
-                decodedJwt = jwt.verify(messageJwt, JWT_SECRET) as JwtPayload;
-            } catch (e) {
-                logger.error("$$ set-handle:", "jwt verify failed", e);
-                client.send("error", { err: `jwt verify failed: ${e}` });
-                return;
-            }
+        //     let decodedJwt;
+        //     try {
+        //         decodedJwt = jwt.verify(messageJwt, JWT_SECRET) as JwtPayload;
+        //     } catch (e) {
+        //         logger.error("$$ set-handle:", "jwt verify failed", e);
+        //         client.send("error", { err: `jwt verify failed: ${e}` });
+        //         return;
+        //     }
 
-            const userPubKey = decodedJwt.publicKey;
+        //     const userPubKey = decodedJwt.publicKey;
 
-            // If it Checks out
-            const newHandle = setHandleMsg.newHandle;
-            try {
-                const result = await Users.updateUserName(userPubKey, newHandle);
+        //     // If it Checks out
+        //     const newHandle = setHandleMsg.newHandle;
+        //     try {
+        //         const result = await Users.updateUserName(userPubKey, newHandle);
 
-                this.updateUserHandleinHistory(userPubKey, newHandle);
+        //         this.updateUserHandleinHistory(userPubKey, newHandle);
 
-                result.err ? client.send("error", result) : client.send("set-handle-success", result);
-            } catch (e) {
-                client.send("error", { err: e });
-            }
-        });
+        //         result.err ? client.send("error", result) : client.send("set-handle-success", result);
+        //     } catch (e) {
+        //         client.send("error", { err: e });
+        //     }
+        // });
 
         // Client is asking for the chat History
         this.onMessage("history", async (client, historyReqParams) => {

@@ -6,7 +6,6 @@ import nacl from "tweetnacl";
 import { request } from "undici";
 import { logger } from "../../logger";
 import { CLIENT_ID, CLIENT_SECRET, CONNECTION_URL, JWT_SECRET, message, redirect, REDIRECT_URL } from "../../config";
-import db from "../../database";
 
 const doLogin = async (req: Request, resp: Response) => {
     let { publicKey, signature } = req.body;

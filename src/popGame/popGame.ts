@@ -4,11 +4,6 @@ import { random } from "lodash";
 import { logger } from "../logger";
 import _ from "lodash";
 import Matter, { Bodies } from "matter-js";
-import Credits from "../database/credits";
-import Debits from "../database/debits";
-import Games from "../database/games";
-import Users from "../database/users";
-import GamePlays from "../database/gamePlays";
 import DartManager from "./dartManager";
 import { BalloonState, PopGameState, PopGameStates, WorldDimensions, Dart } from "./popGameState";
 import { PopBalloon, PopSpectator, PopPlayer } from "./popPlayer";
@@ -235,19 +230,18 @@ export class PopGame {
         if (!this.playersReady) {
             this.state.currentGameState = PopGameStates.betting;
 
-            // Create the record for this new game
-            if (!this.creatingGameRecord && !this.gameRecordId) {
-                this.creatingGameRecord = true;
-
-                Games.createEmptyGame(Math.floor(this.balloonPrice * LAMPORTS_PER_SOL))
-                    .then(gameRecord => {
-                        this.gameRecordId = gameRecord.id;
-                        this.creatingGameRecord = false;
-                    })
-                    .catch(e => {
-                        logger.warn("Error while create empty game:", e);
-                    });
-            }
+            // // Create the record for this new game
+            // if (!this.creatingGameRecord && !this.gameRecordId) {
+            //     // this.creatingGameRecord = true;
+            //     Games.createEmptyGame(Math.floor(this.balloonPrice * LAMPORTS_PER_SOL))
+            //         .then(gameRecord => {
+            //             this.gameRecordId = gameRecord.id;
+            //             this.creatingGameRecord = false;
+            //         })
+            //         .catch(e => {
+            //             logger.warn("Error while create empty game:", e);
+            //         });
+            // }
 
             this.hasBeenCleared = false; // For when the game is over
         } else if (
@@ -268,10 +262,10 @@ export class PopGame {
                 // Get inactive round players
                 Array.from(this.state.players.keys()).map(async sessionId => {
                     const player = this.state.players.get(sessionId);
-                    self.updateUserPaidStatus(player.wallet, player.remainingBalloons, Math.floor(this.balloonPrice * LAMPORTS_PER_SOL));
+                    // self.updateUserPaidStatus(player.wallet, player.remainingBalloons, Math.floor(this.balloonPrice * LAMPORTS_PER_SOL));
                     if (player.remainingBalloons > 0) {
                         totalBalloonsBought += player.remainingBalloons;
-                        await GamePlays.create(this.gameRecordId, player.wallet, player.remainingBalloons);
+                        // await GamePlays.create(this.gameRecordId, player.wallet, player.remainingBalloons);
 
                         _.range(player.remainingBalloons).forEach(idx => {
                             this.addBalloon(sessionId);
@@ -280,7 +274,7 @@ export class PopGame {
                         logger.debug(`Player did not bet marking as inactive`);
                         player.inactiveRounds = player.inactiveRounds + 1;
                     }
-                    await Games.registerBalloonsInGame(this.gameRecordId, totalBalloonsBought);
+                    // await Games.registerBalloonsInGame(this.gameRecordId, totalBalloonsBought);
                 });
             }
 
@@ -295,14 +289,10 @@ export class PopGame {
                 if (!this.gameHistorySaved) {
                     Array.from(this.state.players.keys()).map(async sessionId => {
                         const player = this.state.players.get(sessionId);
-                        await GamePlays.update(this.gameRecordId, player.wallet, player.remainingBalloons);
+                        // await GamePlays.update(this.gameRecordId, player.wallet, player.remainingBalloons);
                     });
                     this.gameHistorySaved = true;
                 }
-                // Pause here for the game to show who won
-                // NOOP
-                // this.payPlayer(this.gameRecordId, this.state.winningPlayer);
-
                 // process game
                 this.processGame(this.state.winningPlayer);
 
@@ -410,62 +400,10 @@ export class PopGame {
                 if (gamePlayerAddRes.data && gamePlayerAddRes.success) gamePlayerAddTx.add(gamePlayerAddRes.data);
             }
             await sendAndConfirmTransaction(gamePlayerAddTx, [providerKeypair], connection);
-
-            // const totalPrice = totalBalloonsCount * this.popRoom.state.balloonPrice * LAMPORTS_PER_SOL;
-            // const houseCut = Math.floor(Number(totalPrice) * (config.feePercent.toNumber() / PERCENT_DENOMINATOR));
-            // const winnerCut = Number(totalPrice) - houseCut;
-
             const winnerInfo = await getUserByAuthority(winner, popProgram);
             this.popRoom.broadCastGameWinner(winningPlayer, winnerInfo.balance.toNumber());
 
         } catch(e) {
-            logger.error(" -> Error:", e);
-        }
-    }
-    async payPlayer(gameRecordId: number, winningPlayer: string) {
-        if (this.playerAlreadyPaid) return;
-        
-        logger.info(`Paying winning player ${winningPlayer} for game ${gameRecordId}`);
-
-        // Mark that this game has tried to pay the player
-        this.playerAlreadyPaid = true;
-        try {
-            const aggregate = await Debits.getSumAmountByGameId(gameRecordId);
-            // TODO: Research the dangers of casting these number
-            const houseCut = Math.floor(Number(aggregate._sum.amount) * HOUSE_CUT);
-
-            const winnerCut = Number(aggregate._sum.amount) - houseCut;
-
-            await Games.registerGameResult(gameRecordId, houseCut, winnerCut, winningPlayer);
-
-            const creditResult = await Credits.credit(winningPlayer, winnerCut, "winning", gameRecordId);
-            if (creditResult.err) {
-                return;
-            }
-
-            this.popRoom.broadCastGameWinner(winningPlayer, Number(creditResult.balance));
-
-            const updatedWinnerStatus = await Users.updateWinnerStatus(winningPlayer, winnerCut);
-
-            logger.debug(`Crediting user: ${winningPlayer}, totalSolWon: ${updatedWinnerStatus?.totalSolWon}, gamesWon: ${updatedWinnerStatus?.gamesWon}`);
-
-            const affiliateResult = await Users.getAffiliateUserByWallet(winningPlayer);
-            if (affiliateResult.err) return;
-
-            // Send rake amount of house cnt to affliliate user
-            const affiliatePlayer = affiliateResult.affiliatedUser.wallet;
-            const affiliateCut = Math.floor(houseCut * AFFILIATE_RAKE);
-
-            const creditRes = await Credits.credit(affiliatePlayer, affiliateCut, "affiliate", gameRecordId);
-            if (creditRes.err) {
-                return;
-            }
-
-            this.popRoom.updateAffiliateWinner(affiliatePlayer);
-
-            const updatedAffiliateStatus = await Users.updateAffiliateWinnerStatus(affiliatePlayer, affiliateCut);
-            logger.debug(`Crediting affiliate player of winner: ${affiliateCut}, updated RakePaid: ${updatedAffiliateStatus?.rakePaid}`);
-        } catch (e) {
             logger.error(" -> Error:", e);
         }
     }
@@ -742,8 +680,8 @@ export class PopGame {
             const spectator = this.state.spectators.at(i);
 
             try {
-                const userRecord = await Users.getUser(spectator.wallet);
-                const userHandle = userRecord?.user.userProfile?.name || spectator.wallet;
+                const userInfo = await getUserByAuthority(new anchor.web3.PublicKey(spectator.wallet), popProgram);
+                const userHandle = userInfo ? userInfo.name : spectator.wallet;
 
                 let oldPlayerInfo: PopPlayer | undefined = undefined;
                 // Remove previous player when betting
@@ -907,23 +845,6 @@ export class PopGame {
         } catch (e) {
             player.startingBalloons -= numberOfBalloons;
 
-            return {
-                err: e,
-            };
-        }
-    }
-
-    // Attempts to buy balloons for the user
-    async updateUserPaidStatus(userWallet: string, purchasedBalloonsCount: number, balloonPrice: number) {
-        try {
-            const updatedPlayerStatus = await Users.updatePurchasedStatus(userWallet, purchasedBalloonsCount, balloonPrice);
-            if (updatedPlayerStatus.err) throw updatedPlayerStatus.err;
-
-            logger.debug(
-                `Player balloon purchased status updated. ${userWallet}, balloonsBought:${updatedPlayerStatus.balloonsBought}, experience: ${updatedPlayerStatus.experience}, totalSolWagered: ${updatedPlayerStatus.totalSolWagered}`,
-            );
-        } catch (e) {
-            logger.error(`Error to update user balloon purchased status: ${JSON.stringify(e)}`);
             return {
                 err: e,
             };

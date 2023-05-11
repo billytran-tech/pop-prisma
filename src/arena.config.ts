@@ -9,7 +9,7 @@ import serveIndex from "serve-index";
 import { PopChatRoom } from "./rooms/PopChatRoom";
 import { PopGameRoom } from "./rooms/PopGameRoom";
 
-import { AuthController, CreditsController, LeaderboardController, UsersController, BotController } from "./controllers";
+import { AuthController } from "./controllers";
 import { authenticateToken } from "./middleware";
 
 (BigInt.prototype as any).toJSON = function () {
@@ -54,33 +54,8 @@ export default Arena({
 
         /// Signin or Create empty user by wallet address to get authToken
         app.post("/api/doLogin", AuthController.doLogin);
-        app.post("/api/signUp", authenticateToken, UsersController.createMyProfile);
         app.get("/api/discord/login", AuthController.loginDiscord);
         app.get("/api/discord/callback", AuthController.handleDiscordAuth);
-
-        /// Get user profile information
-        app.get("/api/user", authenticateToken, UsersController.getUser);
-        app.get("/api/users", authenticateToken, UsersController.getUsers);
-        app.put("/api/myProfile", authenticateToken, UsersController.updateMyProfile);
-
-        /// Affiliate Endpoints
-        app.post("/api/inviteTo", authenticateToken, UsersController.createUserInvitation);
-        app.delete("/api/inviteTo", authenticateToken, UsersController.removeUserInvitation);
-        app.get("/api/invitesFrom", UsersController.getUserInvitesFrom);
-        app.get("/api/invitesTo", UsersController.getUserInvitesTo);
-
-        // Credit System
-        app.get("/api/credits", CreditsController.get); // Get the credits for signed in user
-        app.post("/api/credits", authenticateToken, CreditsController.deposit);
-        app.post("/api/credits/withdraw", authenticateToken, CreditsController.withdraw);
-        app.get("/api/credits/history", CreditsController.getHistory);
-
-        // Leaderboard
-        app.get("/api/leaderboard", LeaderboardController.getLeaderboard);
-
-        //Bot Config
-        app.get("/api/bot", BotController.get);
-        app.post("/api/bot", BotController.set);
 
         app.use("/", serveIndex(path.join(__dirname, "static"), { icons: true }));
         app.use("/", express.static(path.join(__dirname, "static"))); // Probably should remove this
