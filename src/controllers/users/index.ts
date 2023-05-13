@@ -32,7 +32,11 @@ const getUsers = async (req: any, res: Response) => {
     const { usersPerPage, pageIndex, board } = req.query;
     try {
         const users = await Users.getUsers(usersPerPage, pageIndex, board);
-        const userlist = users.map(user => {
+        if (users.err) {
+            return res.status(500).json({ err: users.err });
+        }
+
+        const userlist = users.users.map(user => {
             return {
                 name: user.userProfile?.name,
                 balance: user.balance?.amount,
@@ -46,7 +50,11 @@ const getUsers = async (req: any, res: Response) => {
 
         let count = userlist.length;
         if (usersPerPage !== undefined && pageIndex !== undefined && board !== undefined) {
-            count = (await Users.getUsers()).length;
+            const users = await Users.getUsers();
+            if (users.err) {
+                return res.status(500).json({ err: users.err });
+            }
+            count = users.users.length;
         }
 
         return res.status(200).json({ count: count, users: userlist });
@@ -79,7 +87,7 @@ const createMyProfile = async (req: any, res: Response) => {
         const wallet = new PublicKey(req.wallet);
         const user = await Users.getUser(wallet.toBase58());
 
-        if (!user) {
+        if (user.err || !user?.user) {
             logger.error(`- @ createMyProfile: Not found the user profile`);
             return res.status(404).json({ err: "Not found the user profile" });
         }
@@ -100,7 +108,7 @@ const createMyProfile = async (req: any, res: Response) => {
 
         if (profile.err) {
             logger.error(`- @ createMyProfile: ${profile}`);
-            return res.status(500).json(profile);
+            return res.status(500).json({ err: profile.err });
         }
 
         if (affiliateCode) {
@@ -142,16 +150,19 @@ const updateMyProfile = async (req: any, res: Response) => {
     try {
         const wallet = new PublicKey(req.wallet);
         const user = await Users.getUser(wallet.toBase58());
-
         if (user.err) {
             logger.error(`- @ updateMyProfile: ${user}`);
-            return res.status(404).json(user);
+            return res.status(404).json({ err: user.err });
         }
 
         const profile = await Users.updateUserProfileById(user?.user?.userProfile?.id, {
             ...user?.user?.userProfile,
             name,
         });
+        if (profile.err) {
+            logger.error(`- @ updateMyProfile: ${profile}`);
+            return res.status(404).json({ err: profile.err });
+        }
 
         return res.status(200).json({
             user: {
@@ -189,20 +200,19 @@ const createUserInvitation = async (req: any, res: Response) => {
         const user = await Users.getUser(wallet.toBase58());
         if (user.err) {
             logger.error(`- @ createUserInvitation: ${user}`);
-            return res.status(404).json(user);
+            return res.status(404).json({ err: user.err });
         }
 
         const inviteUser = await Users.getUser(undefined, undefined, inviteUserId);
         if (inviteUser.err) {
             logger.error(`- @ createUserInvitation: ${inviteUser}`);
-            return res.status(404).json(inviteUser);
+            return res.status(404).json({ err: inviteUser.err });
         }
 
         const link = await Users.createAffiliate(user?.user?.id, inviteUserId);
-
         if (link.err) {
             logger.error(`- @ createUserInvitation: ${link}`);
-            res.status(500).json(link);
+            res.status(500).json({ err: link.err });
             return;
         }
 
@@ -243,20 +253,19 @@ const removeUserInvitation = async (req: any, res: Response) => {
         const user = await Users.getUser(wallet.toBase58());
         if (user.err) {
             logger.error(`- @ removeUserInvitation: ${user}`);
-            return res.status(404).json(user);
+            return res.status(404).json({ err: user.err });
         }
 
         const inviteUser = await Users.getUser(undefined, undefined, inviteUserId);
         if (inviteUser.err) {
             logger.error(`- @ removeUserInvitation: ${inviteUser}`);
-            return res.status(404).json(inviteUser);
+            return res.status(404).json({ err: inviteUser.err });
         }
 
         const status = await Users.removeAffiliate(user?.user?.id, inviteUserId);
-
         if (status.err) {
             logger.error(`- @ removeUserInvitation: ${status}`);
-            res.status(500).json(status);
+            res.status(500).json({ err: status.err });
             return;
         }
 
@@ -288,8 +297,11 @@ const getUserInvitesFrom = async (req: any, res: Response) => {
         }
 
         const invites = await Users.getAffiliatesFrom(user?.user?.id);
+        if (invites.err) {
+            return res.status(404).json({ err: invites.err });
+        }
 
-        return res.status(200).json(invites);
+        return res.status(200).json(invites.inviteRecords);
     } catch (e) {
         logger.error(`- @ getUserInvitationFrom: ${e}`);
         return res.status(500).json({ err: e });
@@ -317,8 +329,11 @@ const getUserInvitesTo = async (req: any, res: Response) => {
         }
 
         const invites = await Users.getAffiliatesTo(user?.user?.id);
+        if (invites.err) {
+            return res.status(404).json({ err: invites.err });
+        }
 
-        return res.status(200).json(invites);
+        return res.status(200).json(invites.inviteRecords);
     } catch (e) {
         logger.error(`- @ getUsernInvitesTo: ${e}`);
         return res.status(500).json({ err: e });

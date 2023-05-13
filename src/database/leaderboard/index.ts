@@ -1,4 +1,5 @@
 import db from "..";
+import { logger } from "../../logger";
 
 const getBalloonsBought = async (usersPerPage: number, pageIndex: number, period: string) => {
     let whereCase = "1";
@@ -41,6 +42,7 @@ const getBalloonsBought = async (usersPerPage: number, pageIndex: number, period
         const users = await db.$queryRawUnsafe(query);
         return users;
     } catch (e: any) {
+        logger.error(e);
         return { err: "Could not find leaderboard", details: e.message };
     }
 };
@@ -84,6 +86,7 @@ const getGamesWon = async (usersPerPage: number, pageIndex: number, period: stri
         const users = await db.$queryRawUnsafe(query);
         return users;
     } catch (e: any) {
+        logger.error(e);
         return { err: "Could not find leaderboard", details: e.message };
     }
 };
@@ -126,6 +129,7 @@ const getSolWagered = async (usersPerPage: number, pageIndex: number, period: st
         const users = await db.$queryRawUnsafe(query);
         return users;
     } catch (e: any) {
+        logger.error(e);
         return { err: "Could not find leaderboard", details: e.message };
     }
 };
@@ -169,6 +173,7 @@ const getSolWon = async (usersPerPage: number, pageIndex: number, period: string
         const users = await db.$queryRawUnsafe(query);
         return users;
     } catch (e: any) {
+        logger.error(e);
         return { err: "Could not find leaderboard", details: e.message };
     }
 };

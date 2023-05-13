@@ -1,4 +1,4 @@
-import { Room } from "colyseus";
+import { Client, Room } from "colyseus";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import { logger } from "../logger";
 
@@ -16,7 +16,7 @@ export class PopChatRoom extends Room {
 
     chatHistory: ChatMessage[] = [];
 
-    onCreate(options) {
+    onCreate(options: any) {
         this.autoDispose = false;
         this.onMessage("message", async (client, message) => {
             logger.info("$$ message:", "ChatRoom received message from", client.sessionId, ":", message);
@@ -31,15 +31,10 @@ export class PopChatRoom extends Room {
             }
 
             let chatHandle = "";
-            try {
-                const result = await Users.getUser(decodedJwt.publicKey);
-
-                if (result.user) {
-                    chatHandle = result.user.userProfile.name || decodedJwt.publicKey.slice(0, CHAT_HANDLE_SLICE_COUNT); // Maybe should use db record
-                } else {
-                    chatHandle = decodedJwt.publicKey.slice(0, CHAT_HANDLE_SLICE_COUNT);
-                }
-            } catch (e) {
+            const result = await Users.getUser(decodedJwt.publicKey);
+            if (result.user) {
+                chatHandle = result.user.userProfile.name || decodedJwt.publicKey.slice(0, CHAT_HANDLE_SLICE_COUNT); // Maybe should use db record
+            } else {
                 chatHandle = decodedJwt.publicKey.slice(0, CHAT_HANDLE_SLICE_COUNT);
             }
 
@@ -61,7 +56,7 @@ export class PopChatRoom extends Room {
         this.onMessage("set-handle", async (client, setHandleMsg) => {
             const messageJwt = setHandleMsg.jwt;
 
-            let decodedJwt;
+            let decodedJwt: any;
             try {
                 decodedJwt = jwt.verify(messageJwt, JWT_SECRET) as JwtPayload;
             } catch (e) {
@@ -91,12 +86,12 @@ export class PopChatRoom extends Room {
         });
     }
 
-    onJoin(client) {
+    onJoin(client: Client) {
         logger.info("$$ onJoin:", "User Joined ChatRoom", client.sessionId);
         this.broadcast("messages", `${client.sessionId} joined.`);
     }
 
-    onLeave(client) {
+    onLeave(client: Client) {
         logger.info("$$ onLeave:", "User Left ChatRoom", client.sessionId);
         this.broadcast("messages", `${client.sessionId} left.`);
     }

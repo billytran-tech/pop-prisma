@@ -3,7 +3,7 @@ import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { random } from "lodash";
 import { logger } from "../logger";
 import _ from "lodash";
-import Matter, { Bodies } from "matter-js";
+import Matter, { Bodies, Pair } from "matter-js";
 import Credits from "../database/credits";
 import Debits from "../database/debits";
 import Games from "../database/games";
@@ -209,7 +209,7 @@ export class PopGame {
         if (this.state.currentGameState === PopGameStates.betting) {
             Array.from(this.state.players.keys()).map(sessionId => {
                 const player = this.state.players.get(sessionId);
-                if (player.remainingBalloons > 0) playersWithStartingBalloons = playersWithStartingBalloons + 1;
+                if (player.remainingBalloons > 0) playersWithStartingBalloons += 1;
             });
         }
 
@@ -277,9 +277,13 @@ export class PopGame {
                 });
             }
 
-            this.dartManager.run(); // Fire darts if its time to. Probably should have this down a level
+            try {
+                this.dartManager.run(); // Fire darts if its time to. Probably should have this down a level
 
-            Matter.Engine.update(this.engine, deltaTime); // This triggers the afterUpdate in the PopGame Class
+                Matter.Engine.update(this.engine, deltaTime); // This triggers the afterUpdate in the PopGame Class
+            } catch (e) {
+                logger.error("onRoomUpdate matter engine update error:", e);
+            }
         } else if (this.state.winningPlayer) {
             if (!this.gameOverAt) this.gameOverAt = new Date().getTime();
 
@@ -342,7 +346,7 @@ export class PopGame {
 
                         // Probably did not need a new player object.
                         // Probably could have just reassigned everything
-                        this.state.players[keys[i]] = new PopPlayer(player.sessionId, player.balloonColor, 0, 0, player.chatHandle, player.inactiveRounds, player.wallet);
+                        this.state.players.set(keys[i], new PopPlayer(player.sessionId, player.balloonColor, 0, 0, player.chatHandle, player.inactiveRounds, player.wallet));
                     }
                 }
 
@@ -372,22 +376,24 @@ export class PopGame {
         // Mark that this game has tried to pay the player
         this.playerAlreadyPaid = true;
         try {
-            const aggregate = await Debits.getSumAmountByGameId(gameRecordId);
+            const sumAmount = await Debits.getSumAmountByGameId(gameRecordId);
+            if (sumAmount.err) return;
+
             // TODO: Research the dangers of casting these number
-            const houseCut = Math.floor(Number(aggregate._sum.amount) * HOUSE_CUT);
+            const houseCut = Math.floor(Number(sumAmount) * HOUSE_CUT);
 
-            const winnerCut = Number(aggregate._sum.amount) - houseCut;
+            const winnerCut = Number(sumAmount) - houseCut;
 
-            await Games.registerGameResult(gameRecordId, houseCut, winnerCut, winningPlayer);
+            const registerResult = await Games.registerGameResult(gameRecordId, houseCut, winnerCut, winningPlayer);
+            if (registerResult.err) return;
 
             const creditResult = await Credits.credit(winningPlayer, winnerCut, "winning", gameRecordId);
-            if (creditResult.err) {
-                return;
-            }
+            if (creditResult.err) return;
 
             this.popRoom.broadCastGameWinner(winningPlayer, Number(creditResult.balance));
 
             const updatedWinnerStatus = await Users.updateWinnerStatus(winningPlayer, winnerCut);
+            if (updatedWinnerStatus.err) return;
 
             logger.debug(`Crediting user: ${winningPlayer}, totalSolWon: ${updatedWinnerStatus?.totalSolWon}, gamesWon: ${updatedWinnerStatus?.gamesWon}`);
 
@@ -426,7 +432,7 @@ export class PopGame {
     updateBalloonPositions() {
         for (const key in this.balloons) {
             const bodyBalloon = this.balloons[key];
-            const stateBalloon = this.state.balloons[bodyBalloon.label];
+            const stateBalloon = this.state.balloons.get(bodyBalloon.label);
 
             // if (stateBalloon.balloonState === BalloonState.popped) return; // Skip this if its popped
 
@@ -471,7 +477,7 @@ export class PopGame {
     updateDartPositions() {
         // this.darts.map((dart, index) => {
         Object.keys(this.darts).map(label => {
-            const stateDart = this.state.darts[label];
+            const stateDart = this.state.darts.get(label);
             const matterDart = this.darts[label];
 
             // Check if the dart is out of bounds to remove
@@ -526,7 +532,7 @@ export class PopGame {
         Matter.Events.on(this.engine, "collisionStart", event => {
             const pairs = event.pairs;
 
-            pairs.forEach(pair => {
+            pairs.forEach((pair: Pair) => {
                 const dartCollision = pair.bodyA.label.startsWith("dart") || pair.bodyB.label.startsWith("dart");
 
                 if (dartCollision) {
@@ -536,7 +542,7 @@ export class PopGame {
                         const balloon = this.state.balloons.get(pair.bodyA.label);
                         if (balloon && balloon.balloonState === BalloonState.unpopped) {
                             balloon.balloonState = BalloonState.popped;
-                            balloon.owner.remainingBalloons = balloon.owner.remainingBalloons - 1;
+                            balloon.owner.remainingBalloons--;
                         }
                     } else {
                         // this.removePlayer(pair.bodyA.label);
@@ -545,7 +551,7 @@ export class PopGame {
                         const balloon = this.state.balloons.get(pair.bodyB.label);
                         if (balloon && balloon.balloonState === BalloonState.unpopped) {
                             balloon.balloonState = BalloonState.popped;
-                            balloon.owner.remainingBalloons = balloon.owner.remainingBalloons - 1;
+                            balloon.owner.remainingBalloons--;
                         }
                     }
 
@@ -553,7 +559,7 @@ export class PopGame {
                     // Prbably should keep a counter. Would be faster than looping
                     const winnerLookup = {};
                     Array.from(this.state.balloons.keys()).map(key => {
-                        const balloon: PopBalloon = this.state.balloons[key];
+                        const balloon: PopBalloon = this.state.balloons.get(key);
                         const owner: PopPlayer = balloon.owner;
 
                         winnerLookup[owner.wallet] = owner.remainingBalloons;
@@ -606,6 +612,7 @@ export class PopGame {
     async addPlayer(sessionId: string, walletPubkey: string) {
         try {
             const userRecord = await Users.getUser(walletPubkey);
+            if (userRecord.err) return;
             const userHandle = userRecord?.user.userProfile?.name || walletPubkey;
 
             let oldPlayerInfo: PopPlayer | undefined = undefined;
@@ -698,6 +705,9 @@ export class PopGame {
 
             try {
                 const userRecord = await Users.getUser(spectator.wallet);
+                if (userRecord.err) {
+                    logger.error(userRecord.err, spectator.wallet);
+                }
                 const userHandle = userRecord?.user.userProfile?.name || spectator.wallet;
 
                 let oldPlayerInfo: PopPlayer | undefined = undefined;
@@ -740,7 +750,6 @@ export class PopGame {
                 logger.info(`addSpectatorAsPlayer: remaining inactive players ${this.state.spectators.length}`);
             } catch (e) {
                 logger.error("Error while adding spectator as player:", e);
-                i++;
             }
         }
     }
@@ -760,9 +769,10 @@ export class PopGame {
 
         try {
             const refundResult = await Debits.cancelPlayerAllGameDebitsByGameId(refundingPlayer.wallet, refundBalance, this.gameRecordId);
+            if (refundResult.err) return { err: refundResult.err };
 
             // return refunded wallet if canceled any debits
-            if (refundResult.count > 0) return refundingPlayer.wallet;
+            if (refundResult.count > 0) return { wallet: refundingPlayer.wallet };
         } catch (e) {
             logger.error("Error while refund balloon purchaing", e);
         }
@@ -810,7 +820,7 @@ export class PopGame {
 
     // Attempts to buy balloons for the user
     async buyBalloons(userWallet: string, sessionId: string, numberOfBalloons: number, gameId: number) {
-        const player = this.state.players[sessionId];
+        const player = this.state.players.get(sessionId);
         if (!player) return { err: "Could not get player from session Id" };
 
         try {
@@ -859,9 +869,7 @@ export class PopGame {
             );
         } catch (e) {
             logger.error(`Error to update user balloon purchased status: ${JSON.stringify(e)}`);
-            return {
-                err: e,
-            };
+            return { err: e };
         }
     }
 }

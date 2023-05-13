@@ -6,7 +6,7 @@ import nacl from "tweetnacl";
 import { request } from "undici";
 import { logger } from "../../logger";
 import { CLIENT_ID, CLIENT_SECRET, CONNECTION_URL, JWT_SECRET, message, redirect, REDIRECT_URL } from "../../config";
-import db from "../../database";
+import Users from "../../database/users";
 
 const doLogin = async (req: Request, resp: Response) => {
     let { publicKey, signature } = req.body;
@@ -26,25 +26,14 @@ const doLogin = async (req: Request, resp: Response) => {
     }
 
     try {
-        let userRecord = await db.user.findFirst({
-            where: { wallet: publicKey.toBase58() },
-        });
-
-        if (!userRecord) {
+        let userRecord = await Users.getUser(publicKey.toBase58());
+        if (userRecord.err) {
             logger.info(`User ${publicKey.toBase58()} does not have a record yet. Creating`);
 
-            userRecord = await db.user.create({
-                data: {
-                    wallet: publicKey.toBase58(),
-                    balance: {
-                        create: {
-                            amount: 0,
-                            type: "solana",
-                            updatedAt: new Date(),
-                        },
-                    },
-                },
-            });
+            userRecord = await Users.createUser(publicKey.toBase58());
+            if (userRecord.err) {
+                return resp.status(500).json({ err: userRecord.err });
+            }
         }
 
         const accessToken = jwt.sign({ publicKey: publicKey.toBase58() }, JWT_SECRET);
