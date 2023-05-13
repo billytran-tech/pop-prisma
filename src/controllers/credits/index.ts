@@ -15,6 +15,9 @@ const get = async (req: APIRequest, resp: Response) => {
 
     try {
         const credits = await Credits.getBalance(wallet as string);
+        if (credits.err) {
+            return resp.status(500).json({ err: credits.err });
+        }
 
         return resp.status(200).json(credits);
     } catch (e) {
@@ -31,6 +34,9 @@ const getHistory = async (req: APIRequest, resp: Response) => {
 
     try {
         const history = await Credits.getHistory(wallet as string);
+        if (history.err) {
+            return resp.status(500).json({ err: history.err });
+        }
 
         return resp.status(200).json({ history: history.history });
     } catch (e) {
@@ -53,7 +59,6 @@ const deposit = async (req: APIRequest, resp: Response) => {
 
     try {
         const result = await Credits.deposit(req.wallet, depositAmount, req.body.tx);
-
         if (result.err) {
             return resp.status(500).json(result);
         }
@@ -87,7 +92,6 @@ const withdraw = async (req: APIRequest, resp: Response) => {
     let response: any;
     try {
         const withdrawResult = await Credits.withdraw(userWallet, Number(withdrawAmount));
-
         if (withdrawResult.err) {
             response = resp.status(500).json(withdrawResult);
         } else {

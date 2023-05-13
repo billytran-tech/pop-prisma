@@ -20,10 +20,14 @@ const getLeaderboard = async (req: Request, res: Response) => {
 
         if (leaderboardResult.err) {
             logger.error(`- @ getLeaderboard: ${leaderboardResult.err}`);
-            return res.status(500).json(leaderboardResult);
+            return res.status(500).json({ err: leaderboardResult.err });
         }
 
-        const count = (await Users.getUsers()).length;
+        const users = await Users.getUsers();
+        if (users.err) {
+            return res.status(500).json({ err: users.err });
+        }
+        const count = users.users.length;
 
         return res.status(200).json({ count: count, users: leaderboardResult });
     } catch (e) {

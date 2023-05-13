@@ -1,3 +1,4 @@
+import http from "http";
 import { Room, Client } from "colyseus";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import _ from "lodash";
@@ -12,7 +13,7 @@ export class PopGameRoom extends Room<PopGameState> {
 
     popGame: PopGame;
 
-    onCreate(options) {
+    onCreate(options: any) {
         this.autoDispose = false; // Rooms don't automatically get destroyed when no one is in them
         this.setState(new PopGameState());
         this.popGame = new PopGame(this.state, GAME_WORLD_WIDTH, GAME_WORLD_HEIGHT, GAME_WALL_WIDTH, options.balloonPrice, this);
@@ -67,7 +68,6 @@ export class PopGameRoom extends Room<PopGameState> {
 
                 // Try to buy balloons
                 const buyBalloonsResult = await this.popGame.buyBalloons(decodedAuthToken.publicKey, client.sessionId, message.balloonCount, this.popGame.gameRecordId);
-
                 if (buyBalloonsResult.err) {
                     client.send("error", buyBalloonsResult);
                 } else {
@@ -99,7 +99,7 @@ export class PopGameRoom extends Room<PopGameState> {
         this.popGame.onRoomUpdate(deltaTime);
     }
 
-    onAuth(client, options, req) {
+    onAuth(client: Client, options: any, request: http.IncomingMessage) {
         try {
             const decodedJwt = jwt.verify(options.accessToken, JWT_SECRET) as JwtPayload;
 
@@ -147,13 +147,16 @@ export class PopGameRoom extends Room<PopGameState> {
 
         try {
             // check if should refund before remove player
-            const wallet = await this.popGame.refundPurchasedBalloons(client.sessionId);
+            const refundResult = await this.popGame.refundPurchasedBalloons(client.sessionId);
+            if (refundResult.err) {
+                client.send("error", { err: refundResult.err });
+            }
             // emit balance updated event if refunded
-            if (wallet) client.send("update-balance", { wallet });
+            if (refundResult.wallet) client.send("update-balance", refundResult);
 
             // Remove client from this game server
             // so that ignore all event from this room
-            await this.popGame.removePlayer(client.sessionId);
+            this.popGame.removePlayer(client.sessionId);
 
             logger.info(`$$ onLeave: [${this.roomName}]`, `A player removed. Current players count ${this.popGame.state.players.size}`);
 
