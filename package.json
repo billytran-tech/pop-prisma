@@ -9,8 +9,7 @@
         "start": "ts-node src/index.ts",
         "build": "tsc && node node_modules/copyfiles/copyfiles package.json ./lib && node node_modules/copyfiles/copyfiles arena.env ./lib && node node_modules/copyfiles/copyfiles -u 1 src/static/* ./lib",
         "clean": "node node_modules/rimraf/bin lib",
-        "test": "echo \"Error: no test specified\" && exit 1",
-        "dev-pop": ""
+        "test": "echo \"Error: no test specified\" && exit 1"
     },
     "engines": {
         "node": ">=14.x <19.x"
