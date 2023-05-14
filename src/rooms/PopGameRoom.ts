@@ -148,11 +148,11 @@ export class PopGameRoom extends Room<PopGameState> {
         try {
             // check if should refund before remove player
             const refundResult = await this.popGame.refundPurchasedBalloons(client.sessionId);
-            if (refundResult.err) {
-                client.send("error", { err: refundResult.err });
+            if (refundResult?.err) {
+                client.send("error", { err: refundResult?.err });
             }
             // emit balance updated event if refunded
-            if (refundResult.wallet) client.send("update-balance", refundResult);
+            if (refundResult?.wallet) client.send("update-balance", refundResult);
 
             // Remove client from this game server
             // so that ignore all event from this room
