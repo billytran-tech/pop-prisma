@@ -380,9 +380,9 @@ export class PopGame {
             if (sumAmount.err) return;
 
             // TODO: Research the dangers of casting these number
-            const houseCut = Math.floor(Number(sumAmount) * HOUSE_CUT);
+            const houseCut = Math.floor(Number(sumAmount.amount) * HOUSE_CUT);
 
-            const winnerCut = Number(sumAmount) - houseCut;
+            const winnerCut = Number(sumAmount.amount) - houseCut;
 
             const registerResult = await Games.registerGameResult(gameRecordId, houseCut, winnerCut, winningPlayer);
             if (registerResult.err) return;

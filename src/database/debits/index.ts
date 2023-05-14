@@ -3,11 +3,11 @@ import { logger } from "../../logger";
 
 const getSumAmountByGameId = async (gameId: number) => {
     try {
-        const aggregate = db.debit.aggregate({
+        const aggregate = await db.debit.aggregate({
             _sum: { amount: true },
             where: { gameId },
         });
-        return { amount: (await aggregate)._sum.amount };
+        return { amount: aggregate._sum.amount };
     } catch (e) {
         logger.error(e);
         return { err: "Debit aggregate error" };
