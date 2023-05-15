@@ -823,39 +823,36 @@ export class PopGame {
         const player = this.state.players.get(sessionId);
         if (!player) return { err: "Could not get player from session Id" };
 
-        try {
-            if (player.startingBalloons + numberOfBalloons > MAX_PLAYER_BALLOON_COUNT) {
-                return {
-                    err: "Too Many balloons for Player",
-                };
-            }
-
-            player.startingBalloons += numberOfBalloons;
-
-            const playerBalance = await Credits.getBalance(userWallet);
-            const balloonCost = numberOfBalloons * Math.floor(this.balloonPrice * LAMPORTS_PER_SOL);
-            if (balloonCost > playerBalance.balance) {
-                player.startingBalloons -= numberOfBalloons;
-                return { err: "Not Enough Credits" };
-            }
-
-            const debitResult = await Debits.debit(userWallet, balloonCost, gameId);
-            if (debitResult.err) {
-                player.startingBalloons -= numberOfBalloons;
-                return { err: "Debit failed" };
-            }
-
-            player.remainingBalloons += numberOfBalloons;
-
-            return {
-                err: null,
-                msg: `Bought ${numberOfBalloons}`,
-                balance: debitResult.balance,
-            };
-        } catch (e) {
-            player.startingBalloons -= numberOfBalloons;
-            return { err: e };
+        if (player.startingBalloons + numberOfBalloons > MAX_PLAYER_BALLOON_COUNT) {
+            return { err: "Too Many balloons for Player" };
         }
+
+        player.startingBalloons += numberOfBalloons;
+
+        const playerBalance = await Credits.getBalance(userWallet);
+        if (playerBalance.err) {
+            player.startingBalloons -= numberOfBalloons;
+            return { err: playerBalance.err };
+        }
+
+        const balloonCost = numberOfBalloons * Math.floor(this.balloonPrice * LAMPORTS_PER_SOL);
+        if (balloonCost > playerBalance.balance) {
+            player.startingBalloons -= numberOfBalloons;
+            return { err: "Not Enough Credits" };
+        }
+
+        const debitResult = await Debits.debit(userWallet, balloonCost, gameId);
+        if (debitResult.err) {
+            player.startingBalloons -= numberOfBalloons;
+            return { err: "Debit failed" };
+        }
+
+        player.remainingBalloons += numberOfBalloons;
+
+        return {
+            msg: `Bought ${numberOfBalloons}`,
+            balance: debitResult.balance,
+        };
     }
 
     // Attempts to buy balloons for the user
