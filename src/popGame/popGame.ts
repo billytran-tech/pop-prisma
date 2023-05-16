@@ -381,10 +381,12 @@ export class PopGame {
             let winnerRemainingBalloonCount = 0;
             let totalBalloonsCount = 0;
             this.state.players.forEach((player, key) => {
-                users.push(new anchor.web3.PublicKey(player.wallet));
-                balloonsCount.push(player.startingBalloons);
-                if (player.wallet === winningPlayer) winnerRemainingBalloonCount = player.remainingBalloons;
-                totalBalloonsCount += player.startingBalloons;
+                if (player.startingBalloons > 0) {
+                    users.push(new anchor.web3.PublicKey(player.wallet));
+                    balloonsCount.push(player.startingBalloons);
+                    if (player.wallet === winningPlayer) winnerRemainingBalloonCount = player.remainingBalloons;
+                    totalBalloonsCount += player.startingBalloons;
+                }
             });
             balloonsCount = balloonsCount.concat(Array(10 - balloonsCount.length).fill(0));
             // console.log(gameId, roomId, balloonsCount, winnerRemainingBalloonCount, users, winner, providerKeypair.publicKey, popProgram);
