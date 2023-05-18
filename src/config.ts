@@ -1,4 +1,5 @@
 import { Keypair } from "@solana/web3.js";
+require('dotenv').config()
 
 export const PORT = process.env.PORT;
 

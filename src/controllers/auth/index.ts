@@ -20,7 +20,7 @@ const doLogin = async (req: Request, resp: Response) => {
             return resp.status(400).json({ err: "Could not login" });
         }
         const accessToken = jwt.sign({ publicKey: publicKey.toBase58() }, JWT_SECRET);
-
+        
         return resp.status(200).json({ accessToken });
     } catch (e) {
         logger.error(e);
