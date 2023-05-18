@@ -1,0 +1,62 @@
+-- CreateTable
+CREATE TABLE `Room` (
+    `roomName` VARCHAR(191) NOT NULL,
+    `balloonPrice` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    `color` VARCHAR(191) NOT NULL,
+
+    PRIMARY KEY (`roomName`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `Game` (
+    `id` INTEGER NOT NULL,
+    `roomName` VARCHAR(191) NOT NULL,
+    `winner` VARCHAR(191) NOT NULL,
+    `winnerProfit` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    `winnerBalloonsRemain` INTEGER UNSIGNED NOT NULL DEFAULT 0,
+    `txHash` VARCHAR(191) NOT NULL,
+    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `GamePlayer` (
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `authority` VARCHAR(191) NOT NULL,
+    `name` VARCHAR(191) NOT NULL,
+    `gameId` INTEGER NOT NULL,
+    `balloonsCount` INTEGER UNSIGNED NOT NULL DEFAULT 0,
+    `balloonsRemain` INTEGER UNSIGNED NOT NULL DEFAULT 0,
+    `profit` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    `lost` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `Fund` (
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `authority` VARCHAR(191) NOT NULL,
+    `amount` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    `type` VARCHAR(191) NOT NULL,
+    `txHash` VARCHAR(191) NOT NULL,
+    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `BotConfig` (
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `isOn` VARCHAR(191) NOT NULL,
+
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- AddForeignKey
+ALTER TABLE `Game` ADD CONSTRAINT `Game_roomName_fkey` FOREIGN KEY (`roomName`) REFERENCES `Room`(`roomName`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `GamePlayer` ADD CONSTRAINT `GamePlayer_gameId_fkey` FOREIGN KEY (`gameId`) REFERENCES `Game`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;

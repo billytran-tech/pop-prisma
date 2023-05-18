@@ -14,10 +14,6 @@ export const REDIRECT_URL = process.env.DISCORD_REDIRECT_URL;
 export const CONNECTION_URL = process.env.DISCORD_SIGNUP_URL;
 export const redirect = encodeURIComponent(REDIRECT_URL);
 
-/// Solana
-export const SOLANA_PRC_URL = process.env.RPC_URL;
-export const DEPOSIT_WALLET = process.env.DEPOSIT_WALLET;
-
 /// Gameconfig record/object
 export const GAME_WORLD_WIDTH = 832;
 export const GAME_WORLD_HEIGHT = 832;
@@ -47,6 +43,5 @@ export const MAX_CHAT_HISTORY_LEN = 20;
 export const CHAT_HANDLE_SLICE_COUNT = 5;
 
 // TODO: Add salt at some point
-export const message = "pop!012345678901234567890123456789";
-
+export const message = "pop!012345678901234567890123456789"
 export const MIN_WITHDRAWAL_AMOUNT = 100000000;

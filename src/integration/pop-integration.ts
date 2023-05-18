@@ -269,37 +269,6 @@ export const addGame = async (
     }
 }
 
-export const addGamePlayer = async (
-    gameId: anchor.BN,
-    playerWallet: anchor.web3.PublicKey,
-    authority: anchor.web3.PublicKey,
-    program: anchor.Program<Pop>,
-): Promise<IResult> => {
-    let result: IResult = { success: false, data: null, msg: "" };
-    try {
-        const config = pda([POP_TAG], program.programId);
-        const game = pda([POP_GAME_TAG, config.toBuffer(), gameId.toArrayLike(Buffer, 'le', 8)], program.programId);
-        const gamePlayer = pda([POP_GAME_PLAYER_TAG, game.toBuffer(), playerWallet.toBuffer()], program.programId);
-        const tx = new anchor.web3.Transaction();
-        const ix = await program.methods.addGamePlayer({
-            gameId,
-        }).accounts({
-            authority,
-            config,
-            playerWallet,
-            game,
-            gamePlayer,
-            ...defaults
-        }).instruction();
-        tx.add(ix);
-        result = { success: true, data: tx, msg: "" };
-    } catch (e:any) {
-        result = { success: false, data: null, msg: e.message };
-    } finally {
-        return result;
-    }
-}
-
 export const withdrawFee = async (
     authority: anchor.web3.PublicKey,
     program: anchor.Program<Pop>,
@@ -680,102 +649,6 @@ export const parseGame = (
     }
 }
 
-export const getGamePlayer = async (
-    gamePlayer: anchor.web3.PublicKey,
-    program: anchor.Program<Pop>
-) => {
-    const gamePlayerData = await program.account.gamePlayer.fetchNullable(gamePlayer);
-    return gamePlayerData;
-}
-
-export const getGamePlayers = async (
-    gamePlayers: anchor.web3.PublicKey[],
-    program: anchor.Program<Pop>
-) => {
-    const gamePlayersData = await program.account.gamePlayer.fetchMultiple(gamePlayers);
-    return gamePlayersData;
-}
-
-export const getGamePlayerByGameIdAndAuthority = async (
-    gameId: anchor.BN,
-    authority: anchor.web3.PublicKey,
-    program: anchor.Program<Pop>
-) => {
-    const config = pda([POP_TAG], program.programId);
-    const game = pda([POP_GAME_TAG, config.toBuffer(), gameId.toArrayLike(Buffer, 'le', 8)], program.programId);
-    const gamePlayer = pda([POP_GAME_PLAYER_TAG, game.toBuffer(), authority.toBuffer()], program.programId);
-    const gamePlayerData = await program.account.gamePlayer.fetchNullable(gamePlayer);
-    return gamePlayerData;
-}
-
-export const getGamePlayersByGameIdAndAuthority = async (
-    data: {gameId: anchor.BN, authority: anchor.web3.PublicKey}[],
-    program: anchor.Program<Pop>,
-) => {
-    const gamePlayers = data.map((d) => {
-        const config = pda([POP_TAG], program.programId);
-        const game = pda([POP_GAME_TAG, config.toBuffer(), d.gameId.toArrayLike(Buffer, 'le', 8)], program.programId);
-        const gamePlayer = pda([POP_GAME_PLAYER_TAG, game.toBuffer(), d.authority.toBuffer()], program.programId);
-        return gamePlayer;
-    });
-
-    const gamePlayersData = await program.account.gamePlayer.fetchMultiple(gamePlayers);
-    return gamePlayers;
-}
-
-export const getGamePlayersFilter = async (
-    authority: anchor.web3.PublicKey,
-    gameId: anchor.BN,
-    roomId: number,
-    program: anchor.Program<Pop>,
-) => {
-    const gamePlayer = "gamePlayer";
-    const discriminator = anchor.BorshAccountsCoder.accountDiscriminator(gamePlayer);
-    const filters: anchor.web3.MemcmpFilter[] = [];
-    if (authority) {
-        filters.push({
-            memcmp: {
-                offset: discriminator.length + 1,
-                bytes: authority.toBase58(),
-            }
-        });
-    }
-    if (gameId) {
-        filters.push({
-            memcmp: {
-                offset: discriminator.length + 1 + 32,
-                bytes: bs58.encode(gameId.toArrayLike(Buffer, 'le', 8)),
-            }
-        });
-    }
-
-    if (roomId) {
-        filters.push({
-            memcmp: {
-                offset: discriminator.length + 1 + 32 + 8,
-                bytes: bs58.encode([roomId]),
-            }
-        });
-    }
-    const gamePlayersData = await program.account.gamePlayer.all(filters);
-    return gamePlayersData;
-}
-
-export const parseGamePlayer = (
-    gamePlayer: any
-) => {
-    return {
-        authority: gamePlayer.authority.toBase58(),
-        gameId: gamePlayer.gameId.toNumber(),
-        roomid: gamePlayer.roomId,
-        balloonsCount: gamePlayer.balloonsCount,
-        balloonsRemain: gamePlayer.balloonsRemain,
-        profit: gamePlayer.profit.toNumber() / anchor.web3.LAMPORTS_PER_SOL,
-        lost: gamePlayer.lost.toNumber() / anchor.web3.LAMPORTS_PER_SOL,
-        createdAt: new Date(gamePlayer.createdAt.toNumber() * 1000),
-    }
-}
-
 // utils
 
 export const loadWalletKey = (secretKey: string): anchor.web3.Keypair => {
@@ -856,3 +729,7 @@ export const signAndSendTransaction = async (
     return txid;
 }
 
+export const providerKeypair = loadWalletKey(process.env.PROVIDER_SECRET_KEY);
+export const connection = new anchor.web3.Connection(process.env.RPC_URL, { commitment: 'confirmed' });
+export const programId = new anchor.web3.PublicKey(process.env.POP_PROGRAM);
+export const popProgram = initPopProgram(connection, new anchor.Wallet(providerKeypair), programId);

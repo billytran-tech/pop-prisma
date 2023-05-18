@@ -22,8 +22,10 @@ import {
     MAX_PLAYER_BALLOON_COUNT,
     BALLOON_COLORS,
 } from "../config";
-import { PERCENT_DENOMINATOR, addGame, addGamePlayer, buy, getConfig, getUser, getUserByAuthority, initPopProgram, loadWalletKey, refund, sendAndConfirmTransaction } from "../integration/pop-integration";
+import { addGame, buy, getConfig, getUserByAuthority, providerKeypair, connection, popProgram, refund, sendAndConfirmTransaction, getGame, getGameByGameId } from "../integration/pop-integration";
 import * as anchor from "@coral-xyz/anchor"
+import Game from "../database/game";
+import GamePlayer from "../database/gamePlayer";
 
 const getEmptyObjectByKeys = (keys: Array<any>) => {
     let object = {};
@@ -33,11 +35,6 @@ const getEmptyObjectByKeys = (keys: Array<any>) => {
     return object;
 };
 
-const providerKeypair = loadWalletKey(process.env.PROVIDER_SECRET_KEY);
-const connection = new anchor.web3.Connection(process.env.RPC_URL, { commitment: 'confirmed' });
-const programId = new anchor.web3.PublicKey(process.env.POP_PROGRAM);
-
-const popProgram = initPopProgram(connection, new anchor.Wallet(providerKeypair), programId);
 // TODO: Refactor this mess
 // The pop game
 // Includes a reference to the matterjs physics engine and the colyseus room state
@@ -390,21 +387,22 @@ export class PopGame {
             });
             balloonsCount = balloonsCount.concat(Array(10 - balloonsCount.length).fill(0));
             // console.log(gameId, roomId, balloonsCount, winnerRemainingBalloonCount, users, winner, providerKeypair.publicKey, popProgram);
-            // return;
+
             const res = await addGame(gameId, roomId, balloonsCount, winnerRemainingBalloonCount, users, winner, providerKeypair.publicKey, popProgram);
             if (!res.data || !res.success) return;
-            await sendAndConfirmTransaction(res.data, [providerKeypair], connection);
+            const addGameRes = await sendAndConfirmTransaction(res.data, [providerKeypair], connection);
+            if (addGameRes.success) {
+                const winnerInfo = await getUserByAuthority(winner, popProgram);
+                this.popRoom.broadCastGameWinner(winningPlayer, winnerInfo.balance.toNumber());
 
-            // game player add
-            const gamePlayerAddTx = new anchor.web3.Transaction();
-            for (const user of users) {
-                const gamePlayerAddRes = await addGamePlayer(gameId, user, providerKeypair.publicKey, popProgram);
-                if (gamePlayerAddRes.data && gamePlayerAddRes.success) gamePlayerAddTx.add(gamePlayerAddRes.data);
+                const gameInfo = await getGameByGameId(gameId, popProgram);
+                await Game.addGame(gameId.toNumber(), this.popRoom.roomName, winner.toBase58(), gameInfo.winnerProfit.toNumber(), winnerRemainingBalloonCount, addGameRes.txHash);
+                this.state.players.forEach(async (player, key) => {
+                    if (player.startingBalloons > 0) {
+                        await GamePlayer.addGamePlayer(player.wallet, player.chatHandle, gameId.toNumber(), player.startingBalloons, player.remainingBalloons, player.wallet === winningPlayer ? gameInfo.winnerProfit.toNumber() : 0, this.balloonPrice * anchor.web3.LAMPORTS_PER_SOL * player.startingBalloons);
+                    }
+                });
             }
-            await sendAndConfirmTransaction(gamePlayerAddTx, [providerKeypair], connection);
-            const winnerInfo = await getUserByAuthority(winner, popProgram);
-            this.popRoom.broadCastGameWinner(winningPlayer, winnerInfo.balance.toNumber());
-
         } catch(e) {
             logger.error(" -> Error:", e);
         }

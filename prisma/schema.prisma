@@ -1,0 +1,58 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["views"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Room {
+  roomName     String   @id @default(uuid())
+  balloonPrice BigInt @default(0) @db.UnsignedBigInt
+  color        String
+  Game         Game[]
+}
+
+model Game {
+  id                     Int          @id
+  room                   Room         @relation(fields: [roomName], references: [roomName])
+  roomName               String
+  GamePlayer             GamePlayer[]
+  winner                 String
+  winnerProfit          BigInt       @default(0) @db.UnsignedBigInt
+  winnerBalloonsRemain Int          @default(0) @db.UnsignedInt
+  txHash                 String
+  createdAt              DateTime     @default(now())
+}
+
+model GamePlayer {
+  id             Int      @id @default(autoincrement())
+  authority      String
+  name           String
+  game           Game     @relation(fields: [gameId], references: [id])
+  gameId         Int
+  balloonsCount  Int      @default(0) @db.UnsignedInt
+  balloonsRemain Int      @default(0) @db.UnsignedInt
+  profit         BigInt   @default(0) @db.UnsignedBigInt
+  lost           BigInt   @default(0) @db.UnsignedBigInt
+  createdAt      DateTime @default(now())
+}
+
+model Fund {
+  id        Int      @id @default(autoincrement())
+  authority String
+  amount    BigInt   @default(0) @db.UnsignedBigInt
+  type      String
+  txHash    String
+  createdAt DateTime @default(now())
+}
+
+model BotConfig {
+  id   Int    @id @default(autoincrement())
+  isOn String
+}
