@@ -185,54 +185,6 @@ export type Pop = {
       ]
     },
     {
-      "name": "addGamePlayer",
-      "accounts": [
-        {
-          "name": "authority",
-          "isMut": true,
-          "isSigner": true
-        },
-        {
-          "name": "config",
-          "isMut": true,
-          "isSigner": false
-        },
-        {
-          "name": "playerWallet",
-          "isMut": true,
-          "isSigner": false
-        },
-        {
-          "name": "game",
-          "isMut": true,
-          "isSigner": false
-        },
-        {
-          "name": "gamePlayer",
-          "isMut": true,
-          "isSigner": false
-        },
-        {
-          "name": "systemProgram",
-          "isMut": false,
-          "isSigner": false
-        },
-        {
-          "name": "clock",
-          "isMut": false,
-          "isSigner": false
-        }
-      ],
-      "args": [
-        {
-          "name": "ix",
-          "type": {
-            "defined": "AddGamePlayerIx"
-          }
-        }
-      ]
-    },
-    {
       "name": "editRoom",
       "accounts": [
         {
@@ -737,59 +689,6 @@ export type Pop = {
       }
     },
     {
-      "name": "gamePlayer",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "bump",
-            "type": "u8"
-          },
-          {
-            "name": "authority",
-            "type": "publicKey"
-          },
-          {
-            "name": "gameId",
-            "type": "u64"
-          },
-          {
-            "name": "roomId",
-            "type": "u8"
-          },
-          {
-            "name": "balloonsCount",
-            "type": "u8"
-          },
-          {
-            "name": "balloonsRemain",
-            "type": "u8"
-          },
-          {
-            "name": "profit",
-            "type": "u64"
-          },
-          {
-            "name": "lost",
-            "type": "u64"
-          },
-          {
-            "name": "createdAt",
-            "type": "u64"
-          },
-          {
-            "name": "reserved",
-            "type": {
-              "array": [
-                "u128",
-                5
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
       "name": "game",
       "type": {
         "kind": "struct",
@@ -842,8 +741,8 @@ export type Pop = {
             "name": "reserved",
             "type": {
               "array": [
-                "u128",
-                5
+                "u64",
+                2
               ]
             }
           }
@@ -921,18 +820,6 @@ export type Pop = {
     }
   ],
   "types": [
-    {
-      "name": "AddGamePlayerIx",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "gameId",
-            "type": "u64"
-          }
-        ]
-      }
-    },
     {
       "name": "AddGameIx",
       "type": {
@@ -1470,54 +1357,6 @@ export const IDL: Pop = {
       ]
     },
     {
-      "name": "addGamePlayer",
-      "accounts": [
-        {
-          "name": "authority",
-          "isMut": true,
-          "isSigner": true
-        },
-        {
-          "name": "config",
-          "isMut": true,
-          "isSigner": false
-        },
-        {
-          "name": "playerWallet",
-          "isMut": true,
-          "isSigner": false
-        },
-        {
-          "name": "game",
-          "isMut": true,
-          "isSigner": false
-        },
-        {
-          "name": "gamePlayer",
-          "isMut": true,
-          "isSigner": false
-        },
-        {
-          "name": "systemProgram",
-          "isMut": false,
-          "isSigner": false
-        },
-        {
-          "name": "clock",
-          "isMut": false,
-          "isSigner": false
-        }
-      ],
-      "args": [
-        {
-          "name": "ix",
-          "type": {
-            "defined": "AddGamePlayerIx"
-          }
-        }
-      ]
-    },
-    {
       "name": "editRoom",
       "accounts": [
         {
@@ -2022,59 +1861,6 @@ export const IDL: Pop = {
       }
     },
     {
-      "name": "gamePlayer",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "bump",
-            "type": "u8"
-          },
-          {
-            "name": "authority",
-            "type": "publicKey"
-          },
-          {
-            "name": "gameId",
-            "type": "u64"
-          },
-          {
-            "name": "roomId",
-            "type": "u8"
-          },
-          {
-            "name": "balloonsCount",
-            "type": "u8"
-          },
-          {
-            "name": "balloonsRemain",
-            "type": "u8"
-          },
-          {
-            "name": "profit",
-            "type": "u64"
-          },
-          {
-            "name": "lost",
-            "type": "u64"
-          },
-          {
-            "name": "createdAt",
-            "type": "u64"
-          },
-          {
-            "name": "reserved",
-            "type": {
-              "array": [
-                "u128",
-                5
-              ]
-            }
-          }
-        ]
-      }
-    },
-    {
       "name": "game",
       "type": {
         "kind": "struct",
@@ -2127,8 +1913,8 @@ export const IDL: Pop = {
             "name": "reserved",
             "type": {
               "array": [
-                "u128",
-                5
+                "u64",
+                2
               ]
             }
           }
@@ -2206,18 +1992,6 @@ export const IDL: Pop = {
     }
   ],
   "types": [
-    {
-      "name": "AddGamePlayerIx",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "gameId",
-            "type": "u64"
-          }
-        ]
-      }
-    },
     {
       "name": "AddGameIx",
       "type": {

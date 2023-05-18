@@ -9,7 +9,7 @@ import serveIndex from "serve-index";
 import { PopChatRoom } from "./rooms/PopChatRoom";
 import { PopGameRoom } from "./rooms/PopGameRoom";
 
-import { AuthController } from "./controllers";
+import { AuthController, FundController, GamePlayerController } from "./controllers";
 import { authenticateToken } from "./middleware";
 
 (BigInt.prototype as any).toJSON = function () {
@@ -56,6 +56,13 @@ export default Arena({
         app.post("/api/doLogin", AuthController.doLogin);
         app.get("/api/discord/login", AuthController.loginDiscord);
         app.get("/api/discord/callback", AuthController.handleDiscordAuth);
+
+        // Fund
+        app.post("/api/fund", authenticateToken, FundController.addfund);
+        app.get("/api/fund", authenticateToken, FundController.getFunds);
+
+        // Game Player
+        app.get("/api/gamePlayer", authenticateToken, GamePlayerController.getGamePlayers);
 
         app.use("/", serveIndex(path.join(__dirname, "static"), { icons: true }));
         app.use("/", express.static(path.join(__dirname, "static"))); // Probably should remove this
