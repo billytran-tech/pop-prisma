@@ -201,7 +201,7 @@ class DartManager {
         // TODO: Combine classes that have a matterjs body
         // and also have a schema
         this.popGame.darts[dart.label] = dart; // These are the Matter JS bodies.
-        this.popGame.state.darts[dart.label] = new Dart(dartLabel, x, y, dart.velocity.x, dart.velocity.y, angle);
+        this.popGame.state.darts.set(dart.label, new Dart(dartLabel, x, y, dart.velocity.x, dart.velocity.y, angle));
 
         this.dartNumber++;
 
@@ -243,7 +243,7 @@ class DartManager {
 
     reset() {
         // logger.info("Resetting dart manager");
-
+        this.dartNumber = 0;
         this.singlesRound = 6;
         this.doublesRound = 4;
         this.tripplesRound = 9999999999;

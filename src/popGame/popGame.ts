@@ -3,7 +3,8 @@ import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { random } from "lodash";
 import { logger } from "../logger";
 import _ from "lodash";
-import Matter, { Bodies } from "matter-js";
+import Matter, { Bodies, Pair } from "matter-js";
+import * as anchor from "@coral-xyz/anchor";
 import DartManager from "./dartManager";
 import { BalloonState, PopGameState, PopGameStates, WorldDimensions, Dart } from "./popGameState";
 import { PopBalloon, PopSpectator, PopPlayer } from "./popPlayer";
@@ -22,8 +23,19 @@ import {
     MAX_PLAYER_BALLOON_COUNT,
     BALLOON_COLORS,
 } from "../config";
-import { addGame, buy, getConfig, getUserByAuthority, providerKeypair, connection, popProgram, refund, sendAndConfirmTransaction, getGame, getGameByGameId } from "../integration/pop-integration";
-import * as anchor from "@coral-xyz/anchor"
+import {
+    addGame,
+    buy,
+    getConfig,
+    getUserByAuthority,
+    providerKeypair,
+    connection,
+    popProgram,
+    refund,
+    sendAndConfirmTransaction,
+    getGame,
+    getGameByGameId,
+} from "../integration/pop-integration";
 import Game from "../database/game";
 import GamePlayer from "../database/gamePlayer";
 
@@ -208,7 +220,7 @@ export class PopGame {
         if (this.state.currentGameState === PopGameStates.betting) {
             Array.from(this.state.players.keys()).map(sessionId => {
                 const player = this.state.players.get(sessionId);
-                if (player.remainingBalloons > 0) playersWithStartingBalloons = playersWithStartingBalloons + 1;
+                if (player.remainingBalloons > 0) playersWithStartingBalloons++;
             });
         }
 
@@ -269,7 +281,7 @@ export class PopGame {
                         });
                     } else {
                         logger.debug(`Player did not bet marking as inactive`);
-                        player.inactiveRounds = player.inactiveRounds + 1;
+                        player.inactiveRounds++;
                     }
                     // await Games.registerBalloonsInGame(this.gameRecordId, totalBalloonsBought);
                 });
@@ -292,7 +304,6 @@ export class PopGame {
                 }
                 // process game
                 this.processGame(this.state.winningPlayer);
-
             } else if (!this.hasBeenCleared) {
                 this.state.currentGameState = PopGameStates.gameOver;
 
@@ -340,7 +351,7 @@ export class PopGame {
 
                         // Probably did not need a new player object.
                         // Probably could have just reassigned everything
-                        this.state.players[keys[i]] = new PopPlayer(player.sessionId, player.balloonColor, 0, 0, player.chatHandle, player.inactiveRounds, player.wallet);
+                        this.state.players.set(keys[i], new PopPlayer(player.sessionId, player.balloonColor, 0, 0, player.chatHandle, player.inactiveRounds, player.wallet));
                     }
                 }
 
@@ -362,7 +373,7 @@ export class PopGame {
     }
     async processGame(winningPlayer: string) {
         if (this.playerAlreadyPaid) return;
-        
+
         logger.info(`Paying winning player ${winningPlayer} for game`);
 
         // Mark that this game has tried to pay the player
@@ -370,8 +381,10 @@ export class PopGame {
 
         try {
             const config = await getConfig(popProgram);
-            const gameId = new anchor.BN((new Date()).getTime() / 1000);
-            const roomId = config.rooms.findIndex((r) => {return r.roomName === this.popRoom.roomName});
+            const gameId = new anchor.BN(new Date().getTime() / 1000);
+            const roomId = config.rooms.findIndex(r => {
+                return r.roomName === this.popRoom.roomName;
+            });
             let balloonsCount = [];
             const users = [];
             const winner = new anchor.web3.PublicKey(winningPlayer);
@@ -399,11 +412,19 @@ export class PopGame {
                 await Game.addGame(gameId.toNumber(), this.popRoom.roomName, winner.toBase58(), gameInfo.winnerProfit.toNumber(), winnerRemainingBalloonCount, addGameRes.txHash);
                 this.state.players.forEach(async (player, key) => {
                     if (player.startingBalloons > 0) {
-                        await GamePlayer.addGamePlayer(player.wallet, player.chatHandle, gameId.toNumber(), player.startingBalloons, player.remainingBalloons, player.wallet === winningPlayer ? gameInfo.winnerProfit.toNumber() : 0, this.balloonPrice * anchor.web3.LAMPORTS_PER_SOL * player.startingBalloons);
+                        await GamePlayer.addGamePlayer(
+                            player.wallet,
+                            player.chatHandle,
+                            gameId.toNumber(),
+                            player.startingBalloons,
+                            player.remainingBalloons,
+                            player.wallet === winningPlayer ? gameInfo.winnerProfit.toNumber() : 0,
+                            this.balloonPrice * anchor.web3.LAMPORTS_PER_SOL * player.startingBalloons,
+                        );
                     }
                 });
             }
-        } catch(e) {
+        } catch (e) {
             logger.error(" -> Error:", e);
         }
     }
@@ -417,7 +438,7 @@ export class PopGame {
     updateBalloonPositions() {
         for (const key in this.balloons) {
             const bodyBalloon = this.balloons[key];
-            const stateBalloon = this.state.balloons[bodyBalloon.label];
+            const stateBalloon = this.state.balloons.get(bodyBalloon.label);
 
             // if (stateBalloon.balloonState === BalloonState.popped) return; // Skip this if its popped
 
@@ -462,7 +483,7 @@ export class PopGame {
     updateDartPositions() {
         // this.darts.map((dart, index) => {
         Object.keys(this.darts).map(label => {
-            const stateDart = this.state.darts[label];
+            const stateDart = this.state.darts.get(label);
             const matterDart = this.darts[label];
 
             // Check if the dart is out of bounds to remove
@@ -517,7 +538,7 @@ export class PopGame {
         Matter.Events.on(this.engine, "collisionStart", event => {
             const pairs = event.pairs;
 
-            pairs.forEach(pair => {
+            pairs.forEach((pair: Pair) => {
                 const dartCollision = pair.bodyA.label.startsWith("dart") || pair.bodyB.label.startsWith("dart");
 
                 if (dartCollision) {
@@ -527,16 +548,15 @@ export class PopGame {
                         const balloon = this.state.balloons.get(pair.bodyA.label);
                         if (balloon && balloon.balloonState === BalloonState.unpopped) {
                             balloon.balloonState = BalloonState.popped;
-                            balloon.owner.remainingBalloons = balloon.owner.remainingBalloons - 1;
+                            balloon.owner.remainingBalloons--;
                         }
                     } else {
-                        // this.removePlayer(pair.bodyA.label);
                         Matter.Composite.remove(this.world, pair.bodyB);
 
                         const balloon = this.state.balloons.get(pair.bodyB.label);
                         if (balloon && balloon.balloonState === BalloonState.unpopped) {
                             balloon.balloonState = BalloonState.popped;
-                            balloon.owner.remainingBalloons = balloon.owner.remainingBalloons - 1;
+                            balloon.owner.remainingBalloons--;
                         }
                     }
 
@@ -544,7 +564,7 @@ export class PopGame {
                     // Prbably should keep a counter. Would be faster than looping
                     const winnerLookup = {};
                     Array.from(this.state.balloons.keys()).map(key => {
-                        const balloon: PopBalloon = this.state.balloons[key];
+                        const balloon: PopBalloon = this.state.balloons.get(key);
                         const owner: PopPlayer = balloon.owner;
 
                         winnerLookup[owner.wallet] = owner.remainingBalloons;
@@ -612,7 +632,10 @@ export class PopGame {
             }
 
             // Check if left balloon colors exist
-            const colorAssignment = this.pickBalloonColor();
+            let colorAssignment = this.pickBalloonColor();
+            if (oldPlayerInfo) {
+                colorAssignment = oldPlayerInfo.balloonColor;
+            }
             if (!colorAssignment) {
                 this.addSpectator(sessionId, walletPubkey);
                 logger.warn(`$$ onJoin: [${this.popRoom.roomName}]`, `Sit down a player as spectator because max balloon colors reached`);
@@ -696,7 +719,10 @@ export class PopGame {
                 if (this.state.players.size >= MAX_PLAYERS_PER_ROOM) return;
 
                 // Check if left balloon colors exist
-                const colorAssignment = this.pickBalloonColor();
+                let colorAssignment = this.pickBalloonColor();
+                if (oldPlayerInfo) {
+                    colorAssignment = oldPlayerInfo.balloonColor;
+                }
                 if (!colorAssignment) return;
 
                 this.availableBalloonColors[colorAssignment] = spectator.sessionId;
@@ -795,29 +821,24 @@ export class PopGame {
 
     // Attempts to buy balloons for the user
     async buyBalloons(userWallet: string, sessionId: string, numberOfBalloons: number, gameId: number) {
-        const player = this.state.players[sessionId];
+        const player = this.state.players.get(sessionId);
         if (!player) return { err: "Could not get player from session Id" };
 
+        if (player.startingBalloons + numberOfBalloons > MAX_PLAYER_BALLOON_COUNT) {
+            return { err: "Too Many balloons for Player" };
+        }
+
+        player.startingBalloons += numberOfBalloons;
+
         try {
-            if (player.startingBalloons + numberOfBalloons > MAX_PLAYER_BALLOON_COUNT) {
-                return {
-                    err: "Too Many balloons for Player",
-                };
-            }
-
-            player.startingBalloons += numberOfBalloons;
-
             //const playerBalance = await Credits.getBalance(userWallet);
             const user = await getUserByAuthority(new anchor.web3.PublicKey(userWallet), popProgram);
-            const playerBalance = {balance: user.balance.toNumber()};
+            const playerBalance = { balance: user.balance.toNumber() };
 
             const balloonCost = this.balloonPrice * numberOfBalloons * LAMPORTS_PER_SOL;
             if (balloonCost > playerBalance.balance) {
                 player.startingBalloons -= numberOfBalloons;
-
-                return {
-                    err: "Not Enough Credits",
-                };
+                return { err: "Not Enough Credits" };
             }
 
             // const debitResult = await Debits.debit(userWallet, balloonCost, gameId);
@@ -833,21 +854,16 @@ export class PopGame {
                         balance: playerBalance.balance - balloonCost,
                     };
                 } else {
-                    return {
-                        err: buyRes.msg
-                    }    
+                    player.startingBalloons -= numberOfBalloons;
+                    return { err: buyRes.msg };
                 }
             } else {
-                return {
-                    err: res.msg
-                }
+                player.startingBalloons -= numberOfBalloons;
+                return { err: res.msg };
             }
         } catch (e) {
             player.startingBalloons -= numberOfBalloons;
-
-            return {
-                err: e,
-            };
+            return { err: e };
         }
     }
 }
