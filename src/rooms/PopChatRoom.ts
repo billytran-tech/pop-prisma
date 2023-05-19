@@ -1,9 +1,9 @@
-import { Room } from "colyseus";
+import { Client, Room } from "colyseus";
 import jwt, { JwtPayload } from "jsonwebtoken";
+import * as anchor from "@coral-xyz/anchor";
 import { logger } from "../logger";
 import { CHAT_HANDLE_SLICE_COUNT, JWT_SECRET, MAX_CHAT_HISTORY_LEN } from "../config";
 import { getUserByAuthority, loadWalletKey, initPopProgram } from "../integration/pop-integration";
-import * as anchor from "@coral-xyz/anchor";
 
 interface ChatMessage {
     publicKey: string;
@@ -12,7 +12,7 @@ interface ChatMessage {
 }
 
 const providerKeypair = loadWalletKey(process.env.PROVIDER_SECRET_KEY);
-const connection = new anchor.web3.Connection(process.env.RPC_URL, { commitment: 'confirmed' });
+const connection = new anchor.web3.Connection(process.env.RPC_URL, { commitment: "confirmed" });
 const programId = new anchor.web3.PublicKey(process.env.POP_PROGRAM);
 
 const popProgram = initPopProgram(connection, new anchor.Wallet(providerKeypair), programId);
@@ -22,13 +22,13 @@ export class PopChatRoom extends Room {
 
     chatHistory: ChatMessage[] = [];
 
-    onCreate(options) {
+    onCreate(options: any) {
         this.autoDispose = false;
-        this.onMessage("message", async (client, message) => {
+        this.onMessage("message", async (client: Client, message: any) => {
             logger.info("$$ message:", "ChatRoom received message from", client.sessionId, ":", message);
             const messageJwt = message.jwt;
 
-            let decodedJwt;
+            let decodedJwt: JwtPayload;
             try {
                 decodedJwt = jwt.verify(messageJwt, JWT_SECRET) as JwtPayload;
             } catch (e) {
@@ -57,9 +57,7 @@ export class PopChatRoom extends Room {
                 message: message.message,
             };
 
-            this.broadcast("chat-messages", {
-                chatMessage,
-            });
+            this.broadcast("chat-messages", { chatMessage });
 
             this.addMessageToHistory(chatMessage);
         });
@@ -98,12 +96,12 @@ export class PopChatRoom extends Room {
         });
     }
 
-    onJoin(client) {
+    onJoin(client: Client, options: any, auth: any) {
         logger.info("$$ onJoin:", "User Joined ChatRoom", client.sessionId);
         this.broadcast("messages", `${client.sessionId} joined.`);
     }
 
-    onLeave(client) {
+    onLeave(client: Client, consented: boolean) {
         logger.info("$$ onLeave:", "User Left ChatRoom", client.sessionId);
         this.broadcast("messages", `${client.sessionId} left.`);
     }
