@@ -10,6 +10,8 @@ import { PopChatRoom } from "./rooms/PopChatRoom";
 import { PopGameRoom } from "./rooms/PopGameRoom";
 
 import { AuthController, FundController, GamePlayerController, BotController } from "./controllers";
+import { LAMPORTS_PER_SOL } from "@solana/web3.js";
+import Room from "./database/room"
 import { authenticateToken } from "./middleware";
 
 (BigInt.prototype as any).toJSON = function () {
@@ -27,16 +29,13 @@ export default Arena({
         gameServer.define("pop-global", PopChatRoom).enableRealtimeListing();
 
         // Different Pop Game rooms
-        // TODO: Make some kind of game config records
-        gameServer.define("pop_0_05", PopGameRoom, { balloonPrice: 0.05 }).enableRealtimeListing();
-        gameServer.define("pop_0_1a", PopGameRoom, { balloonPrice: 0.1 }).enableRealtimeListing();
-        gameServer.define("pop_0_1b", PopGameRoom, { balloonPrice: 0.1 }).enableRealtimeListing();
-        gameServer.define("pop_0_25", PopGameRoom, { balloonPrice: 0.25 }).enableRealtimeListing();
-        gameServer.define("pop_0_5", PopGameRoom, { balloonPrice: 0.5 }).enableRealtimeListing();
-        gameServer.define("pop_1_0", PopGameRoom, { balloonPrice: 1.0 }).enableRealtimeListing();
-        gameServer.define("pop_2_0", PopGameRoom, { balloonPrice: 2.0 }).enableRealtimeListing();
-        gameServer.define("pop_5_0", PopGameRoom, { balloonPrice: 5.0 }).enableRealtimeListing();
-        gameServer.define("pop_10_0", PopGameRoom, { balloonPrice: 10.0 }).enableRealtimeListing();
+        Room.getRooms().then((rooms) => {
+            if (rooms.success && rooms.data) {
+                rooms.data.map((r) => {
+                    gameServer.define(r.roomName, PopGameRoom, { balloonPrice: Number(r.balloonPrice) / LAMPORTS_PER_SOL }).enableRealtimeListing();
+                })
+            }
+        })
 
         gameServer.onShutdown(function () {
             logger.warn(`🧨 Game Server is Going down.`);
