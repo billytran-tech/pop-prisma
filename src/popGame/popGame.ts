@@ -467,7 +467,8 @@ export class PopGame {
             const maxY = this.wallWidth + this.worldDimensions.height;
             const { x, y } = bodyBalloon.position;
             if (x < minX || x > maxX || y < minY || y > maxY) {
-                console.log(x, y);
+                logger.warn(`${bodyBalloon.label} [${x}, ${y}] out of walls`);
+
                 // Teleport the body back inside the boundaries
                 const newX = Math.max(minX, Math.min(x, maxX));
                 const newY = Math.max(minY, Math.min(y, maxY));
@@ -483,18 +484,11 @@ export class PopGame {
             }
 
             const { x: vx, y: vy } = bodyBalloon.velocity;
-            if (vx > 0) {
+            if (vx !== 0) {
                 const velocityAngle = Math.atan(vy / vx);
 
-                const newY = Math.sin(velocityAngle) * BALLOON_SPEED;
-                const newX = Math.cos(velocityAngle) * BALLOON_SPEED;
-
-                Body.setVelocity(bodyBalloon, { x: newX, y: newY });
-            } else if (vx < 0) {
-                const velocityAngle = Math.atan(vy / vx);
-
-                const newY = Math.sin(velocityAngle + Math.PI) * BALLOON_SPEED;
-                const newX = Math.cos(velocityAngle + Math.PI) * BALLOON_SPEED;
+                const newY = Math.sign(vx) * Math.sin(velocityAngle) * BALLOON_SPEED;
+                const newX = Math.sign(vx) * Math.cos(velocityAngle) * BALLOON_SPEED;
 
                 Body.setVelocity(bodyBalloon, { x: newX, y: newY });
             } else {
@@ -524,22 +518,16 @@ export class PopGame {
                 return;
             }
 
-            if (matterDart.velocity.x > 0) {
-                const velocityAngle = Math.atan(matterDart.velocity.y / matterDart.velocity.x);
+            const { x: vx, y: vy } = matterDart.velocity;
+            if (vx !== 0) {
+                const velocityAngle = Math.atan(vy / vx);
 
-                const newY = Math.sin(velocityAngle) * BALLOON_SPEED;
-                const newX = Math.cos(velocityAngle) * BALLOON_SPEED;
-
-                Body.setVelocity(matterDart, { x: newX, y: newY });
-            } else if (matterDart.velocity.x < 0) {
-                const velocityAngle = Math.atan(matterDart.velocity.y / matterDart.velocity.x);
-
-                const newY = Math.sin(velocityAngle + Math.PI) * BALLOON_SPEED;
-                const newX = Math.cos(velocityAngle + Math.PI) * BALLOON_SPEED;
+                const newY = Math.sign(vx) * Math.sin(velocityAngle) * BALLOON_SPEED;
+                const newX = Math.sign(vx) * Math.cos(velocityAngle) * BALLOON_SPEED;
 
                 Body.setVelocity(matterDart, { x: newX, y: newY });
             } else {
-                Body.setVelocity(matterDart, { x: 0, y: Math.sign(matterDart.velocity.y) * BALLOON_SPEED });
+                Body.setVelocity(matterDart, { x: 0, y: Math.sign(vy) * BALLOON_SPEED });
             }
 
             stateDart.x = matterDart.position.x;
