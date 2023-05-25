@@ -3,7 +3,7 @@ import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { random } from "lodash";
 import { logger } from "../logger";
 import _ from "lodash";
-import Matter, { Bodies, Pair } from "matter-js";
+import { Engine, Events, Composite, Bodies, Body, Pair } from "matter-js";
 import * as anchor from "@coral-xyz/anchor";
 import DartManager from "./dartManager";
 import { BalloonState, PopGameState, PopGameStates, WorldDimensions, Dart } from "./popGameState";
@@ -60,17 +60,17 @@ export class PopGame {
     state: PopGameState = null;
     worldDimensions: WorldDimensions;
     wallWidth: number;
-    topWall: Matter.Body;
-    rightWall: Matter.Body;
-    bottomWall: Matter.Body;
-    leftWall: Matter.Body;
-    topRightBallista: Matter.Body;
-    topLeftBallista: Matter.Body;
-    bottomRightBallista: Matter.Body;
-    bottomLeftBallista: Matter.Body;
-    balloons: { [key: string]: Matter.Body } = {};
+    topWall: Body;
+    rightWall: Body;
+    bottomWall: Body;
+    leftWall: Body;
+    topRightBallista: Body;
+    topLeftBallista: Body;
+    bottomRightBallista: Body;
+    bottomLeftBallista: Body;
+    balloons: { [key: string]: Body } = {};
     dartManager: DartManager;
-    darts: { [key: string]: Matter.Body } = {};
+    darts: { [key: string]: Body } = {};
     pauseGame = false;
 
     // TODO: Switch to basing things off of the rooms delta time
@@ -100,7 +100,7 @@ export class PopGame {
         this.worldDimensions = new WorldDimensions(worldWidth, worldHeight);
         this.state.worldDimensions = this.worldDimensions;
 
-        this.engine = Matter.Engine.create({ gravity: { scale: 0 } });
+        this.engine = Engine.create({ gravity: { scale: 0 } });
         this.world = this.engine.world;
         this.wallWidth = wallWidth;
         this.init(this.worldDimensions.width, this.worldDimensions.height);
@@ -117,86 +117,110 @@ export class PopGame {
     init(worldWidth: number, worldHeight: number) {
         // Add some boundary in our world
         this.topWall = Bodies.rectangle(this.wallWidth + worldWidth / 2, this.wallWidth / 2, worldWidth, this.wallWidth, {
-            isStatic: true,
             label: "wall-top",
             collisionFilter: {
                 category: 0b10,
                 group: 0,
             },
-            restitution: 0.9,
+            isStatic: true,
+            friction: 0,
+            frictionAir: 0,
+            frictionStatic: 0,
+            restitution: 1,
         });
 
         this.rightWall = Bodies.rectangle(this.wallWidth + worldWidth + this.wallWidth / 2, this.wallWidth + worldHeight / 2, this.wallWidth, worldHeight, {
-            isStatic: true,
-            label: "wall-left",
+            label: "wall-right",
             collisionFilter: {
                 category: 0b10,
                 group: 0,
             },
-            restitution: 0.9,
+            isStatic: true,
+            friction: 0,
+            frictionAir: 0,
+            frictionStatic: 0,
+            restitution: 1,
         });
 
         this.bottomWall = Bodies.rectangle(this.wallWidth + worldWidth / 2, this.wallWidth + worldHeight + this.wallWidth / 2, worldWidth, this.wallWidth, {
-            isStatic: true,
             label: "wall-bottom",
             collisionFilter: {
                 category: 0b10,
                 group: 0,
             },
-            restitution: 0.9,
+            isStatic: true,
+            friction: 0,
+            frictionAir: 0,
+            frictionStatic: 0,
+            restitution: 1,
         });
 
         this.leftWall = Bodies.rectangle(this.wallWidth / 2, this.wallWidth + worldHeight / 2, this.wallWidth, worldHeight, {
-            isStatic: true,
             label: "wall-left",
             collisionFilter: {
                 category: 0b10,
                 group: 0,
             },
-            restitution: 0.9,
+            isStatic: true,
+            friction: 0,
+            frictionAir: 0,
+            frictionStatic: 0,
+            restitution: 1,
         });
 
-        this.topRightBallista = Bodies.circle(this.wallWidth + worldWidth + this.wallWidth / 2, this.wallWidth / 2, 34, {
-            isStatic: true,
+        this.topRightBallista = Bodies.circle(this.wallWidth + worldWidth + this.wallWidth / 2, this.wallWidth / 2, this.wallWidth / 2, {
             label: "top-right-ballista",
             collisionFilter: {
                 category: 0b10,
                 group: 0,
             },
-            restitution: 0.9,
+            isStatic: true,
+            friction: 0,
+            frictionAir: 0,
+            frictionStatic: 0,
+            restitution: 1,
         });
 
-        this.topLeftBallista = Bodies.circle(this.wallWidth / 2, this.wallWidth / 2, 34, {
-            isStatic: true,
+        this.topLeftBallista = Bodies.circle(this.wallWidth / 2, this.wallWidth / 2, this.wallWidth / 2, {
             label: "top-left-ballista",
             collisionFilter: {
                 category: 0b10,
                 group: 0,
             },
-            restitution: 0.9,
+            isStatic: true,
+            friction: 0,
+            frictionAir: 0,
+            frictionStatic: 0,
+            restitution: 1,
         });
 
-        this.bottomLeftBallista = Bodies.circle(this.wallWidth / 2, this.wallWidth / 2 + worldHeight + this.wallWidth / 2, 34, {
-            isStatic: true,
+        this.bottomLeftBallista = Bodies.circle(this.wallWidth / 2, this.wallWidth / 2 + worldHeight + this.wallWidth / 2, this.wallWidth / 2, {
             label: "bottom-left-ballista",
             collisionFilter: {
                 category: 0b10,
                 group: 0,
             },
-            restitution: 0.9,
+            isStatic: true,
+            friction: 0,
+            frictionAir: 0,
+            frictionStatic: 0,
+            restitution: 1,
         });
 
-        this.bottomRightBallista = Bodies.circle(this.wallWidth + worldWidth + this.wallWidth / 2, this.wallWidth + worldHeight + this.wallWidth / 2, 34, {
-            isStatic: true,
+        this.bottomRightBallista = Bodies.circle(this.wallWidth + worldWidth + this.wallWidth / 2, this.wallWidth + worldHeight + this.wallWidth / 2, this.wallWidth / 2, {
             label: "bottom-right-ballista",
             collisionFilter: {
                 category: 0b10,
                 group: 0,
             },
-            restitution: 0.9,
+            isStatic: true,
+            friction: 0,
+            frictionAir: 0,
+            frictionStatic: 0,
+            restitution: 1,
         });
 
-        Matter.Composite.add(this.world, [
+        Composite.add(this.world, [
             this.topWall,
             this.rightWall,
             this.bottomWall,
@@ -289,7 +313,7 @@ export class PopGame {
 
             this.dartManager.run(); // Fire darts if its time to. Probably should have this down a level
 
-            Matter.Engine.update(this.engine, deltaTime); // This triggers the afterUpdate in the PopGame Class
+            Engine.update(this.engine, deltaTime); // This triggers the afterUpdate in the PopGame Class
         } else if (this.state.winningPlayer) {
             if (!this.gameOverAt) this.gameOverAt = new Date().getTime();
 
@@ -313,13 +337,13 @@ export class PopGame {
                 // Clear the board
                 // Balloons
                 Object.entries(this.balloons).map(keyValue => {
-                    Matter.Composite.remove(this.world, keyValue[1]);
+                    Composite.remove(this.world, keyValue[1]);
                 });
                 this.balloons = {};
                 this.state.balloons = new MapSchema<PopBalloon>();
 
                 // Darts
-                Object.values(this.darts).map(dart => Matter.Composite.remove(this.world, dart));
+                Object.values(this.darts).map(dart => Composite.remove(this.world, dart));
 
                 // Reset Objects
                 this.darts = {};
@@ -440,38 +464,39 @@ export class PopGame {
             const bodyBalloon = this.balloons[key];
             const stateBalloon = this.state.balloons.get(bodyBalloon.label);
 
-            // if (stateBalloon.balloonState === BalloonState.popped) return; // Skip this if its popped
-
             // Check if the balloon is out of bounds for some reason?
-            const xLimit = this.wallWidth + this.worldDimensions.height + this.wallWidth;
-            const yLimit = this.wallWidth + this.worldDimensions.height + this.wallWidth;
-            if (bodyBalloon.position.x >= xLimit) {
-                bodyBalloon.position.x = xLimit - this.wallWidth * 2;
-            } else if (bodyBalloon.position.x < 0) {
-                bodyBalloon.position.x = xLimit + this.wallWidth * 2;
+            const minX = this.wallWidth;
+            const minY = this.wallWidth;
+            const maxX = this.wallWidth + this.worldDimensions.width;
+            const maxY = this.wallWidth + this.worldDimensions.height;
+            const { x, y } = bodyBalloon.position;
+            if (x < minX || x > maxX || y < minY || y > maxY) {
+                logger.warn(`${bodyBalloon.label} [${x}, ${y}] out of walls`);
+
+                // Teleport the body back inside the boundaries
+                const newX = Math.max(minX, Math.min(x, maxX));
+                const newY = Math.max(minY, Math.min(y, maxY));
+
+                Body.setPosition(bodyBalloon, { x: newX, y: newY });
+
+                const { x: vx, y: vy } = bodyBalloon.velocity;
+                if (x < minX || x > maxX) {
+                    Body.setVelocity(bodyBalloon, { x: -vx, y: vy });
+                } else {
+                    Body.setVelocity(bodyBalloon, { x: vx, y: -vy });
+                }
             }
 
-            if (bodyBalloon.position.y >= yLimit) {
-                bodyBalloon.position.y = yLimit - this.wallWidth * 2;
-            } else if (bodyBalloon.position.y < 0) {
-                bodyBalloon.position.y = yLimit + this.wallWidth * 2;
-            }
+            const { x: vx, y: vy } = bodyBalloon.velocity;
+            if (vx !== 0) {
+                const velocityAngle = Math.atan(vy / vx);
 
-            let velocityAngle = 0;
-            if (bodyBalloon.velocity.x > 0) {
-                velocityAngle = Math.atan(bodyBalloon.velocity.y / bodyBalloon.velocity.x);
+                const newY = Math.sign(vx) * Math.sin(velocityAngle) * BALLOON_SPEED;
+                const newX = Math.sign(vx) * Math.cos(velocityAngle) * BALLOON_SPEED;
 
-                const newY = Math.sin(velocityAngle) * BALLOON_SPEED;
-                const newX = Math.cos(velocityAngle) * BALLOON_SPEED;
-
-                Matter.Body.setVelocity(bodyBalloon, { x: newX, y: newY });
-            } else if (bodyBalloon.velocity.x < 0) {
-                velocityAngle = Math.atan(bodyBalloon.velocity.y / bodyBalloon.velocity.x);
-
-                const newY = Math.sin(velocityAngle + Math.PI) * BALLOON_SPEED;
-                const newX = Math.cos(velocityAngle + Math.PI) * BALLOON_SPEED;
-
-                Matter.Body.setVelocity(bodyBalloon, { x: newX, y: newY });
+                Body.setVelocity(bodyBalloon, { x: newX, y: newY });
+            } else {
+                Body.setVelocity(bodyBalloon, { x: 0, y: Math.sign(vy) * BALLOON_SPEED });
             }
 
             stateBalloon.x = bodyBalloon.position.x;
@@ -487,36 +512,28 @@ export class PopGame {
             const matterDart = this.darts[label];
 
             // Check if the dart is out of bounds to remove
-            const xLimit = this.wallWidth + this.worldDimensions.height + this.wallWidth;
-            const yLimit = this.wallWidth + this.worldDimensions.height + this.wallWidth;
-            if (matterDart.position.x >= xLimit) {
+            const minX = 0;
+            const minY = 0;
+            const maxX = this.wallWidth + this.worldDimensions.width + this.wallWidth;
+            const maxY = this.wallWidth + this.worldDimensions.height + this.wallWidth;
+            const { x, y } = matterDart.position;
+            if (x < minX || x > maxX || y < minY || y > maxY) {
                 this.dartManager.removeDart(label);
-            } else if (matterDart.position.x < 0) {
-                this.dartManager.removeDart(label);
+                return;
             }
 
-            if (matterDart.position.y >= yLimit) {
-                this.dartManager.removeDart(label);
-            } else if (matterDart.position.y < 0) {
-                this.dartManager.removeDart(label);
+            const { x: vx, y: vy } = matterDart.velocity;
+            if (vx !== 0) {
+                const velocityAngle = Math.atan(vy / vx);
+
+                const newY = Math.sign(vx) * Math.sin(velocityAngle) * BALLOON_SPEED;
+                const newX = Math.sign(vx) * Math.cos(velocityAngle) * BALLOON_SPEED;
+
+                Body.setVelocity(matterDart, { x: newX, y: newY });
+            } else {
+                Body.setVelocity(matterDart, { x: 0, y: Math.sign(vy) * BALLOON_SPEED });
             }
 
-            let velocityAngle = 0;
-            if (matterDart.velocity.x > 0) {
-                velocityAngle = Math.atan(matterDart.velocity.y / matterDart.velocity.x);
-
-                const newY = Math.sin(velocityAngle) * BALLOON_SPEED;
-                const newX = Math.cos(velocityAngle) * BALLOON_SPEED;
-
-                Matter.Body.setVelocity(matterDart, { x: newX, y: newY });
-            } else if (matterDart.velocity.x < 0) {
-                velocityAngle = Math.atan(matterDart.velocity.y / matterDart.velocity.x);
-
-                const newY = Math.sin(velocityAngle + Math.PI) * BALLOON_SPEED;
-                const newX = Math.cos(velocityAngle + Math.PI) * BALLOON_SPEED;
-
-                Matter.Body.setVelocity(matterDart, { x: newX, y: newY });
-            }
             stateDart.x = matterDart.position.x;
             stateDart.y = matterDart.position.y;
 
@@ -527,7 +544,7 @@ export class PopGame {
 
     initUpdateEvents() {
         // Update events to sync bodies in the world to the state.
-        Matter.Events.on(this.engine, "afterUpdate", () => {
+        Events.on(this.engine, "afterUpdate", () => {
             this.updateBalloonPositions();
             this.updateDartPositions();
         });
@@ -535,25 +552,39 @@ export class PopGame {
 
     initCollisionEvents() {
         // The collision events
-        Matter.Events.on(this.engine, "collisionStart", event => {
+        Events.on(this.engine, "collisionStart", event => {
             const pairs = event.pairs;
 
             pairs.forEach((pair: Pair) => {
-                const dartCollision = pair.bodyA.label.startsWith("dart") || pair.bodyB.label.startsWith("dart");
+                const { bodyA, bodyB } = pair;
+                const dartBalloonCollision =
+                    (bodyA.label.startsWith("dart") && bodyB.label.startsWith("balloon")) || (bodyA.label.startsWith("balloon") && bodyB.label.startsWith("dart"));
+                const wallBalloonCollision =
+                    (bodyA.label.startsWith("wall") && bodyB.label.startsWith("balloon")) || (bodyA.label.startsWith("balloon") && bodyB.label.startsWith("wall"));
 
-                if (dartCollision) {
-                    if (pair.bodyA.label.startsWith("balloon")) {
-                        Matter.Composite.remove(this.world, pair.bodyA);
+                if (wallBalloonCollision) {
+                    if (bodyA.label === "wall-top" || bodyA.label === "wall-bottom") {
+                        Body.setVelocity(bodyB, { x: bodyB.velocity.x, y: -bodyB.velocity.y }); //Horizontal wall collision
+                    } else if (bodyB.label === "wall-top" || bodyB.label === "wall-bottom") {
+                        Body.setVelocity(bodyA, { x: bodyA.velocity.x, y: -bodyA.velocity.y }); //Horizontal wall collision
+                    } else if (bodyA.label === "wall-left" || bodyA.label === "wall-right") {
+                        Body.setVelocity(bodyB, { x: -bodyB.velocity.x, y: bodyB.velocity.y }); //Vertical wall collision
+                    } else if (bodyB.label === "wall-left" || bodyB.label === "wall-right") {
+                        Body.setVelocity(bodyA, { x: -bodyA.velocity.x, y: bodyA.velocity.y }); //Vertical wall collision
+                    }
+                } else if (dartBalloonCollision) {
+                    if (bodyA.label.startsWith("balloon")) {
+                        Composite.remove(this.world, bodyA);
 
-                        const balloon = this.state.balloons.get(pair.bodyA.label);
+                        const balloon = this.state.balloons.get(bodyA.label);
                         if (balloon && balloon.balloonState === BalloonState.unpopped) {
                             balloon.balloonState = BalloonState.popped;
                             balloon.owner.remainingBalloons--;
                         }
                     } else {
-                        Matter.Composite.remove(this.world, pair.bodyB);
+                        Composite.remove(this.world, bodyB);
 
-                        const balloon = this.state.balloons.get(pair.bodyB.label);
+                        const balloon = this.state.balloons.get(bodyB.label);
                         if (balloon && balloon.balloonState === BalloonState.unpopped) {
                             balloon.balloonState = BalloonState.popped;
                             balloon.owner.remainingBalloons--;
@@ -795,23 +826,23 @@ export class PopGame {
         const startingDirectionX = random(-0.005, 0.005, true);
         const startyingDirectionY = random(-0.005, 0.005, true);
 
-        const newBalloon = Matter.Bodies.circle(startX, startY, BALLOON_COLLISION_RADIUS, {
-            isStatic: false,
-            restitution: 0.95,
-            force: { x: startingDirectionX, y: startyingDirectionY },
-            // velocity: { x: -1, y: -1 },
-            friction: 0,
-            frictionAir: 0,
-            frictionStatic: 0,
+        const newBalloon = Bodies.circle(startX, startY, BALLOON_COLLISION_RADIUS, {
             label: balloonLabel,
             collisionFilter: {
                 category: 0b1,
                 group: 0,
             },
+            force: { x: startingDirectionX, y: startyingDirectionY },
+            isStatic: false,
+            friction: 0,
+            frictionAir: 0,
+            frictionStatic: 0,
+            inertia: Infinity,
+            restitution: 1,
         });
 
         // Add to world
-        Matter.Composite.add(this.world, newBalloon);
+        Composite.add(this.world, newBalloon);
 
         // Update the bookkeeping bits
         this.balloons[balloonLabel] = newBalloon;
