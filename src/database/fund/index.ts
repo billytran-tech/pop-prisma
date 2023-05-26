@@ -30,7 +30,8 @@ const getFunds = async (
     let result = {success: false, data: null, msg: ""};
     try {
         const funds = await db.fund.findMany({
-            where: {authority: authority}
+            where: {authority: authority},
+            orderBy: {createdAt: "desc"}
         })
         result = {success: true, data: funds, msg: ""}
     } catch(e) {
