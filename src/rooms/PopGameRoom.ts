@@ -90,7 +90,7 @@ export class PopGameRoom extends Room<PopGameState> {
     }
 
     update(deltaTime: number) {
-        this.popGame.onRoomUpdate(deltaTime);
+        this.popGame.onRoomUpdate(16.6);
     }
 
     onAuth(client: Client, options: any, request: http.IncomingMessage) {
