@@ -51,7 +51,7 @@ export class PopGameRoom extends Room<PopGameState> {
                 return;
             }
 
-            if (this.popGame.state.bettingEndsAt && new Date().getTime() >= this.popGame.state.bettingEndsAt - 1000) {
+            if (this.popGame.state.bettingEndsAt && new Date().getTime() >= this.popGame.state.bettingEndsAt - 5000) {
                 client.send("error", { err: "betting time expired" });
                 return;
             }
