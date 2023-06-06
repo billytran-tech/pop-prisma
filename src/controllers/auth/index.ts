@@ -6,6 +6,7 @@ import nacl from "tweetnacl";
 import { request } from "undici";
 import { logger } from "../../logger";
 import { CLIENT_ID, CLIENT_SECRET, CONNECTION_URL, JWT_SECRET, message, redirect, REDIRECT_URL } from "../../config";
+import Users from "../../database/users";
 
 const doLogin = async (req: Request, resp: Response) => {
     let { publicKey, signature } = req.body;
@@ -13,6 +14,12 @@ const doLogin = async (req: Request, resp: Response) => {
         return resp.status(400).json({ err: "wallet or signature not provided" });
     }
 
+    const res = await Users.getUserStatus(publicKey);
+
+    if (res.data[0].status == 1) {
+        return resp.status(400).json({ err: "You cannot use your wallet." });
+    }
+    
     try {
         publicKey = new PublicKey(publicKey);
         const verified = nacl.sign.detached.verify(new TextEncoder().encode(message), bs58.decode(signature), publicKey.toBytes());

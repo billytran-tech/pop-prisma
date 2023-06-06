@@ -8,6 +8,9 @@ import { PopGameState, PopGameStates } from "../popGame/popGameState";
 import { PopPlayer } from "../popGame/popPlayer";
 import { GAME_PATCH_RATE, GAME_WALL_WIDTH, GAME_WORLD_HEIGHT, GAME_WORLD_WIDTH, INCREASING_TIME, JWT_SECRET, MAX_INACTIVE_ROUNDS_FOR_PLAYER } from "../config";
 
+let bettingList = [];
+let leavingList = [];
+
 export class PopGameRoom extends Room<PopGameState> {
     // maxClients = 2; // Change this
 
@@ -20,13 +23,27 @@ export class PopGameRoom extends Room<PopGameState> {
 
         // Register user interactions here
         this.onMessage("buy-balloons", async (client: Client, message: { balloonCount: number; authToken: string }) => {
+            if (bettingList.includes(client.sessionId)) {
+                logger.warn("$$ buy-balloons:", `Not finished betting for ${client.sessionId}`);
+                client.send("error", { err: `Not finished betting for ${client.sessionId}` });
+                return;
+            }
+
+            bettingList.push(client.sessionId);
+
             if (!message.authToken || !message.balloonCount || isNaN(Number(message.balloonCount)) || Number(message.balloonCount) < 0) {
+                bettingList.splice(bettingList.indexOf(client.sessionId), 1);
+                logger.warn("$$ buy-balloons:", "Invalid inputs");
                 client.send("error", { err: "Invalid inputs" });
                 return;
             }
+
             logger.debug("$$ buy-balloons:", `Received Message to buy balloons`);
+
             // Check if the game is betting right now
             if (this.popGame.state.currentGameState !== PopGameStates.betting) {
+                bettingList.splice(bettingList.indexOf(client.sessionId), 1);
+                logger.warn("$$ buy-balloons:", "Game is currently not betting");
                 client.send("error", { err: "Game is currently not betting" });
                 return;
             }
@@ -35,10 +52,15 @@ export class PopGameRoom extends Room<PopGameState> {
             try {
                 // Check if the JWT is valid
                 decodedAuthToken = jwt.verify(message.authToken, JWT_SECRET);
-            } catch (e) {}
+            } catch (e) {
+                bettingList.splice(bettingList.indexOf(client.sessionId), 1);
+                logger.error("$$ buy-balloons:", "Could not verify auth");
+                client.send("error", { err: "Could not verify auth" });
+                return;
+            }
 
             if (!decodedAuthToken || typeof decodedAuthToken === "string") {
-                // Notify client
+                bettingList.splice(bettingList.indexOf(client.sessionId), 1);
                 logger.warn("$$ buy-balloons:", `Buy balloon request with no verified jwt`);
                 client.send("error", { err: "Could not buy Balloons!" });
                 return;
@@ -46,12 +68,15 @@ export class PopGameRoom extends Room<PopGameState> {
 
             const player: PopPlayer | undefined = this.popGame.state.players.get(client.sessionId);
             if (!player) {
+                bettingList.splice(bettingList.indexOf(client.sessionId), 1);
                 logger.error("$$ buy-balloons:", `could not get player from session id`);
                 client.send("error", { err: "could not get player from session id" });
                 return;
             }
 
             if (this.popGame.state.bettingEndsAt && new Date().getTime() >= this.popGame.state.bettingEndsAt - 5000) {
+                bettingList.splice(bettingList.indexOf(client.sessionId), 1);
+                logger.warn("$$ buy-balloons:", "Betting time expired");
                 client.send("error", { err: "betting time expired" });
                 return;
             }
@@ -63,6 +88,8 @@ export class PopGameRoom extends Room<PopGameState> {
             // Try to buy balloons
             const buyBalloonsResult = await this.popGame.buyBalloons(decodedAuthToken.publicKey, client.sessionId, message.balloonCount, this.popGame.gameRecordId);
             if (buyBalloonsResult.err) {
+                bettingList.splice(bettingList.indexOf(client.sessionId), 1);
+                logger.warn("$$ buy-balloons:", buyBalloonsResult.err);
                 client.send("error", buyBalloonsResult);
                 return;
             }
@@ -78,6 +105,8 @@ export class PopGameRoom extends Room<PopGameState> {
             if (playersWithStartingBalloons > 1 && this.popGame.state.bettingEndsAt) {
                 this.popGame.state.bettingEndsAt += INCREASING_TIME; // Add more seconds everytime somebody bets
             }
+
+            bettingList.splice(bettingList.indexOf(client.sessionId), 1);
 
             client.send("buy-balloon-success", {
                 ...buyBalloonsResult,
@@ -125,6 +154,14 @@ export class PopGameRoom extends Room<PopGameState> {
     // We don't want to remove the player entirely
     // Results in the player's balloons being removed
     async onLeave(client: Client, consented: boolean) {
+        if (leavingList.includes(client.sessionId)) {
+            logger.warn("$$ onLeave:", `Not finished leaving for ${client.sessionId}`);
+            client.send("error", { err: `Not finished leaving for ${client.sessionId}` });
+            return;
+        }
+
+        leavingList.push(client.sessionId);
+
         // Try remove spectator
         this.popGame.removeSpectator(client.sessionId);
 
@@ -132,8 +169,10 @@ export class PopGameRoom extends Room<PopGameState> {
         if ((this.popGame.state.currentGameState !== PopGameStates.betting || this.popGame.state.bettingEndsAt) && player?.remainingBalloons) {
             // Mark leaving player while playing as max inactive rounds
             // To make leave after game ended
-
             player.inactiveRounds = MAX_INACTIVE_ROUNDS_FOR_PLAYER;
+
+            leavingList.splice(leavingList.indexOf(client.sessionId), 1);
+            logger.warn("$$ onLeave:", `Inactive ${client.sessionId}`);
             return;
         }
 
@@ -156,6 +195,10 @@ export class PopGameRoom extends Room<PopGameState> {
             client.leave();
         } catch (e) {
             logger.error(`$$ onLeave: [${this.roomName}]`, e);
+            console.error(`$$ onLeave: [${this.roomName}]`, e);
+            client.send("error", { err: `Error while leaving of ${client.sessionId}` });
+        } finally {
+            leavingList.splice(leavingList.indexOf(client.sessionId), 1);
         }
     }
 

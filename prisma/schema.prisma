@@ -56,3 +56,10 @@ model BotConfig {
   id   Int    @id @default(autoincrement())
   isOn String
 }
+
+model Users {
+  id             Int      @id @default(autoincrement())
+  authority      String
+  name           String
+  status         Int      @default(1) @db.UnsignedInt
+}
