@@ -460,7 +460,7 @@ export type Pop = {
         },
         {
           "name": "cosigner",
-          "isMut": false,
+          "isMut": true,
           "isSigner": true
         },
         {
@@ -596,6 +596,11 @@ export type Pop = {
           "name": "treasury",
           "isMut": true,
           "isSigner": false
+        },
+        {
+          "name": "cosigner",
+          "isMut": true,
+          "isSigner": true
         },
         {
           "name": "systemProgram",
@@ -1634,6 +1639,11 @@ export const IDL: Pop = {
           "name": "treasury",
           "isMut": true,
           "isSigner": false
+        },
+        {
+          "name": "cosigner",
+          "isMut": true,
+          "isSigner": true
         },
         {
           "name": "systemProgram",
