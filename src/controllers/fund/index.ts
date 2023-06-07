@@ -38,7 +38,7 @@ const addfund = async (req: APIRequest, resp: Response) => {
     };
     // Confirm the transaction
     const signature = await connection.sendRawTransaction(sTx, options);
-    await connection.confirmTransaction(signature);
+    await connection.confirmTransaction(signature, "finalized");
 
     
     const config = pda([POP_TAG], popProgram.programId);
@@ -53,10 +53,10 @@ const addfund = async (req: APIRequest, resp: Response) => {
         } else {
             const solTransferTx = parsedTxInfo.meta.innerInstructions[0].instructions[0] as any;
             if (solTransferTx.parsed.info.destination == treasury.toBase58() && solTransferTx.parsed.info.source == wallet) {
-                const res = await Fund.addFund(wallet, solTransferTx.parsed.info.lamports, "deposit", txHash);
+                const res = await Fund.addFund(wallet, solTransferTx.parsed.info.lamports, "deposit", signature);
                 return resp.status(200).json(res);
             } else if (solTransferTx.parsed.info.source == treasury.toBase58() && solTransferTx.parsed.info.destination == wallet) { 
-                const res = await Fund.addFund(wallet, solTransferTx.parsed.info.lamports, "withdraw", txHash);
+                const res = await Fund.addFund(wallet, solTransferTx.parsed.info.lamports, "withdraw", signature);
                 return resp.status(200).json(res);
             }
         }
