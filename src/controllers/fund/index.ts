@@ -17,7 +17,7 @@ const addfund = async (req: APIRequest, resp: Response) => {
 
     const res = await Users.getUserStatus(wallet);
 
-    if (res.data[0].status == 1) {
+    if (res.data[0]?.status == 1) {
         return resp.status(400).json({ err: "You cannot use your wallet." });
     }
     
