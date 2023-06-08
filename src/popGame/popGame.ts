@@ -679,7 +679,7 @@ export class PopGame {
             // New just create a new player
             this.state.players.set(
                 sessionId,
-                new PopPlayer(sessionId, colorAssignment, 0, 0, userHandle, 0, walletPubkey), // lots of arguments like is is a code smell.
+                new PopPlayer(sessionId, colorAssignment, oldPlayerInfo?.startingBalloons ?? 0, oldPlayerInfo?.remainingBalloons ?? 0, userHandle, 0, walletPubkey), // lots of arguments like is is a code smell.
             );
             logger.info(`$$ onJoin: [${this.popRoom.roomName}]`, `New player added. Current players count ${this.popRoom.popGame.state.players.size}`);
         } catch (e) {
@@ -796,6 +796,8 @@ export class PopGame {
         if (refundingPlayer.remainingBalloons === 0) return;
 
         const refundBalance = this.balloonPrice * refundingPlayer.remainingBalloons * LAMPORTS_PER_SOL;
+        refundingPlayer.startingBalloons = refundingPlayer.remainingBalloons = 0;
+        this.state.players.set(sessionId, refundingPlayer);
 
         try {
             // const refundResult = await Debits.cancelPlayerAllGameDebitsByGameId(refundingPlayer.wallet, refundBalance, this.gameRecordId);
