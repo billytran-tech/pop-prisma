@@ -679,7 +679,7 @@ export class PopGame {
             // New just create a new player
             this.state.players.set(
                 sessionId,
-                new PopPlayer(sessionId, colorAssignment, oldPlayerInfo?.startingBalloons ?? 0, oldPlayerInfo?.remainingBalloons ?? 0, userHandle, 0, walletPubkey), // lots of arguments like is is a code smell.
+                new PopPlayer(sessionId, colorAssignment, 0, 0, userHandle, 0, walletPubkey), // lots of arguments like is is a code smell.
             );
             logger.info(`$$ onJoin: [${this.popRoom.roomName}]`, `New player added. Current players count ${this.popRoom.popGame.state.players.size}`);
         } catch (e) {
@@ -688,8 +688,9 @@ export class PopGame {
     }
 
     removePlayer(sessionId: string) {
+        if (!this.state.players.has(sessionId)) return { err: "Could not find player from client Id" };
+
         const removingPlayer = this.state.players.get(sessionId);
-        if (!removingPlayer) return { err: "Could not find player from client Id" };
 
         // If no current game remove player
 
@@ -783,9 +784,10 @@ export class PopGame {
     }
 
     async refundPurchasedBalloons(sessionId: string) {
-        const refundingPlayer = this.state.players.get(sessionId);
         // return if no player with the sessionId
-        if (!refundingPlayer) return;
+        if (!this.state.players.has(sessionId)) return;
+
+        const refundingPlayer = this.state.players.get(sessionId);
 
         // refund only waiting alone case
         if (this.playersReady || this.state.currentGameState !== PopGameStates.betting) return;

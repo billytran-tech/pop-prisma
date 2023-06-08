@@ -453,6 +453,7 @@ export const deposit = async (
     name: string,
     amount: anchor.BN,
     authority: anchor.web3.PublicKey,
+    cosigner: anchor.web3.PublicKey,
     program: anchor.Program<Pop>,
 ): Promise<IResult> => {
     if(name.length > PLAYER_NAME_LEN) return {success: false, data: null, msg:"Invalid Parameter."}
@@ -470,6 +471,7 @@ export const deposit = async (
             config,
             user,
             treasury,
+            cosigner,
             ...defaults
         }).instruction();
         tx.add(ix);
@@ -485,6 +487,7 @@ export const withdraw = async (
     name: string,
     amount: anchor.BN,
     authority: anchor.web3.PublicKey,
+    cosigner: anchor.web3.PublicKey,
     program: anchor.Program<Pop>,
 ): Promise<IResult> => {
     if(name.length > PLAYER_NAME_LEN) return {success: false, data: null, msg: "Invalid Parameter."}
@@ -502,6 +505,7 @@ export const withdraw = async (
             config,
             user,
             treasury,
+            cosigner,
             ...defaults
         }).instruction();
         tx.add(ix);
