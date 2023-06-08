@@ -176,6 +176,12 @@ export class PopGameRoom extends Room<PopGameState> {
             return;
         }
 
+        if (this.popGame.state.currentGameState !== PopGameStates.running && (player?.startingBalloons === 0 || player?.startingBalloons !== player?.remainingBalloons)) {
+            leavingList.splice(leavingList.indexOf(client.sessionId), 1);
+            logger.warn("$$ onLeave:", `Betting ${client.sessionId}`);
+            return;
+        }
+
         logger.info("$$ onLeave:", `Client`, client.sessionId, `is leaving the ${this.popGame.balloonPrice} game`);
 
         try {
@@ -191,14 +197,13 @@ export class PopGameRoom extends Room<PopGameState> {
             logger.info(`$$ onLeave: [${this.roomName}]`, `A player removed. Current players count ${this.popGame.state.players.size}`);
 
             await this.popGame.tryJoinSpectatorAsPlayer();
-
-            client.leave();
         } catch (e) {
             logger.error(`$$ onLeave: [${this.roomName}]`, e);
             console.error(`$$ onLeave: [${this.roomName}]`, e);
             client.send("error", { err: `Error while leaving of ${client.sessionId}` });
         } finally {
             leavingList.splice(leavingList.indexOf(client.sessionId), 1);
+            client.leave();
         }
     }
 
