@@ -154,7 +154,14 @@ export class PopGameRoom extends Room<PopGameState> {
     // We don't want to remove the player entirely
     // Results in the player's balloons being removed
     async onLeave(client: Client, consented: boolean) {
+        // Try remove spectator
+        this.popGame.removeSpectator(client.sessionId);
+
+        client.leave();
+
         if (leavingList.includes(client.sessionId)) {
+            console.log("leaving list")            
+            this.popGame.removePlayer(client.sessionId);
             logger.warn("$$ onLeave:", `Not finished leaving for ${client.sessionId}`);
             client.send("error", { err: `Not finished leaving for ${client.sessionId}` });
             return;
@@ -162,23 +169,25 @@ export class PopGameRoom extends Room<PopGameState> {
 
         leavingList.push(client.sessionId);
 
-        // Try remove spectator
-        this.popGame.removeSpectator(client.sessionId);
-
         const player = this.popGame.state.players.get(client.sessionId);
         if ((this.popGame.state.currentGameState !== PopGameStates.betting || this.popGame.state.bettingEndsAt) && player?.remainingBalloons) {
             // Mark leaving player while playing as max inactive rounds
             // To make leave after game ended
             player.inactiveRounds = MAX_INACTIVE_ROUNDS_FOR_PLAYER;
-
+            console.log("after game end");
             leavingList.splice(leavingList.indexOf(client.sessionId), 1);
             logger.warn("$$ onLeave:", `Inactive ${client.sessionId}`);
             return;
         }
 
         if (this.popGame.state.currentGameState !== PopGameStates.running && (player?.startingBalloons === 0 || player?.startingBalloons !== player?.remainingBalloons)) {
+            console.log("leave")            
             leavingList.splice(leavingList.indexOf(client.sessionId), 1);
             logger.warn("$$ onLeave:", `Betting ${client.sessionId}`);
+            if (player?.startingBalloons === 0) {
+                console.log("log")
+                this.popGame.removePlayer(client.sessionId);
+            }
             return;
         }
 
@@ -197,12 +206,15 @@ export class PopGameRoom extends Room<PopGameState> {
             logger.info(`$$ onLeave: [${this.roomName}]`, `A player removed. Current players count ${this.popGame.state.players.size}`);
 
             await this.popGame.tryJoinSpectatorAsPlayer();
+            console.log("try")
         } catch (e) {
             logger.error(`$$ onLeave: [${this.roomName}]`, e);
             console.error(`$$ onLeave: [${this.roomName}]`, e);
             client.send("error", { err: `Error while leaving of ${client.sessionId}` });
+            console.log("catch")
         } finally {
             leavingList.splice(leavingList.indexOf(client.sessionId), 1);
+            console.log("finally")
             client.leave();
         }
     }
