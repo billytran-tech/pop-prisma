@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider        = "prisma-client-js"
   previewFeatures = ["views"]
@@ -12,35 +9,39 @@ datasource db {
 }
 
 model Room {
-  roomName     String   @id @default(uuid())
+  roomName     String @id @default(uuid())
   balloonPrice BigInt @default(0) @db.UnsignedBigInt
   color        String
   Game         Game[]
 }
 
 model Game {
-  id                     Int          @id
-  room                   Room         @relation(fields: [roomName], references: [roomName])
-  roomName               String
-  GamePlayer             GamePlayer[]
-  winner                 String
-  winnerProfit          BigInt       @default(0) @db.UnsignedBigInt
+  id                   Int          @id
+  roomName             String
+  winner               String
+  winnerProfit         BigInt       @default(0) @db.UnsignedBigInt
   winnerBalloonsRemain Int          @default(0) @db.UnsignedInt
-  txHash                 String
-  createdAt              DateTime     @default(now())
+  txHash               String
+  createdAt            DateTime     @default(now())
+  room                 Room         @relation(fields: [roomName], references: [roomName])
+  GamePlayer           GamePlayer[]
+
+  @@index([roomName], map: "Game_roomName_fkey")
 }
 
 model GamePlayer {
   id             Int      @id @default(autoincrement())
   authority      String
   name           String
-  game           Game     @relation(fields: [gameId], references: [id])
   gameId         Int
   balloonsCount  Int      @default(0) @db.UnsignedInt
   balloonsRemain Int      @default(0) @db.UnsignedInt
   profit         BigInt   @default(0) @db.UnsignedBigInt
   lost           BigInt   @default(0) @db.UnsignedBigInt
   createdAt      DateTime @default(now())
+  game           Game     @relation(fields: [gameId], references: [id])
+
+  @@index([gameId], map: "GamePlayer_gameId_fkey")
 }
 
 model Fund {
@@ -58,8 +59,8 @@ model BotConfig {
 }
 
 model Users {
-  id             Int      @id @default(autoincrement())
-  authority      String
-  name           String
-  status         Int      @default(1) @db.UnsignedInt
+  id        Int    @id @default(autoincrement())
+  authority String
+  name      String
+  status    Int    @default(1) @db.UnsignedInt
 }
