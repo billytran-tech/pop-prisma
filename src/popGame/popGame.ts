@@ -868,10 +868,10 @@ export class PopGame {
         try {
             //const playerBalance = await Credits.getBalance(userWallet);
             const user = await getUserByAuthority(new anchor.web3.PublicKey(userWallet), popProgram);
-            const playerBalance = { balance: user.balance.toNumber() };
+            const playerBalance = { balance: user.balance.toNumber(), promoBalance: user.promoBalance.toNumber() };
 
             const balloonCost = this.balloonPrice * numberOfBalloons * LAMPORTS_PER_SOL;
-            if (balloonCost > playerBalance.balance) {
+            if (balloonCost > playerBalance.balance + playerBalance.promoBalance) {
                 player.startingBalloons -= numberOfBalloons;
                 return { err: "Not Enough Credits" };
             }
