@@ -703,7 +703,7 @@ export type Pop = {
     ];
     accounts: [
         {
-            name: "Config";
+            name: "config";
             type: {
                 kind: "struct";
                 fields: [
@@ -779,7 +779,7 @@ export type Pop = {
             };
         },
         {
-            name: "Game";
+            name: "game";
             type: {
                 kind: "struct";
                 fields: [
@@ -837,7 +837,7 @@ export type Pop = {
             };
         },
         {
-            name: "User";
+            name: "user";
             type: {
                 kind: "struct";
                 fields: [
@@ -1280,7 +1280,1288 @@ export type Pop = {
             msg: "Wrong Token.";
         },
     ];
-    metadata: {
-        address: "36fu4uRm3LPTqjHCmeuJguhj15duYib8DHotEvniEU8A";
-    };
+};
+
+export const IDL: Pop = {
+    version: "0.1.0",
+    name: "pop",
+    instructions: [
+        {
+            name: "initConfig",
+            accounts: [
+                {
+                    name: "authority",
+                    isMut: true,
+                    isSigner: true,
+                },
+                {
+                    name: "config",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "treasury",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "feeVault",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "systemProgram",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "rent",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "clock",
+                    isMut: false,
+                    isSigner: false,
+                },
+            ],
+            args: [
+                {
+                    name: "ix",
+                    type: {
+                        defined: "InitConfigIx",
+                    },
+                },
+            ],
+        },
+        {
+            name: "updateConfig",
+            accounts: [
+                {
+                    name: "authority",
+                    isMut: true,
+                    isSigner: true,
+                },
+                {
+                    name: "config",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "systemProgram",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "rent",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "clock",
+                    isMut: false,
+                    isSigner: false,
+                },
+            ],
+            args: [
+                {
+                    name: "ix",
+                    type: {
+                        defined: "UpdateConfigIx",
+                    },
+                },
+            ],
+        },
+        {
+            name: "addRoom",
+            accounts: [
+                {
+                    name: "authority",
+                    isMut: true,
+                    isSigner: true,
+                },
+                {
+                    name: "config",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "systemProgram",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "rent",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "clock",
+                    isMut: false,
+                    isSigner: false,
+                },
+            ],
+            args: [
+                {
+                    name: "ix",
+                    type: {
+                        defined: "AddRoomIx",
+                    },
+                },
+            ],
+        },
+        {
+            name: "addGame",
+            accounts: [
+                {
+                    name: "authority",
+                    isMut: true,
+                    isSigner: true,
+                },
+                {
+                    name: "config",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "game",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "treasury",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "feeVault",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "winner",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "systemProgram",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "rent",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "clock",
+                    isMut: false,
+                    isSigner: false,
+                },
+            ],
+            args: [
+                {
+                    name: "ix",
+                    type: {
+                        defined: "AddGameIx",
+                    },
+                },
+            ],
+        },
+        {
+            name: "editRoom",
+            accounts: [
+                {
+                    name: "authority",
+                    isMut: true,
+                    isSigner: true,
+                },
+                {
+                    name: "config",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "systemProgram",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "rent",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "clock",
+                    isMut: false,
+                    isSigner: false,
+                },
+            ],
+            args: [
+                {
+                    name: "ix",
+                    type: {
+                        defined: "EditRoomIx",
+                    },
+                },
+            ],
+        },
+        {
+            name: "removeRoom",
+            accounts: [
+                {
+                    name: "authority",
+                    isMut: true,
+                    isSigner: true,
+                },
+                {
+                    name: "config",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "systemProgram",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "rent",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "clock",
+                    isMut: false,
+                    isSigner: false,
+                },
+            ],
+            args: [
+                {
+                    name: "ix",
+                    type: {
+                        defined: "RemoveRoomIx",
+                    },
+                },
+            ],
+        },
+        {
+            name: "withdrawFee",
+            accounts: [
+                {
+                    name: "authority",
+                    isMut: true,
+                    isSigner: true,
+                },
+                {
+                    name: "config",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "feeVault",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "systemProgram",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "rent",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "clock",
+                    isMut: false,
+                    isSigner: false,
+                },
+            ],
+            args: [],
+        },
+        {
+            name: "buy",
+            accounts: [
+                {
+                    name: "authority",
+                    isMut: true,
+                    isSigner: true,
+                },
+                {
+                    name: "config",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "userWallet",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "user",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "systemProgram",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "rent",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "clock",
+                    isMut: false,
+                    isSigner: false,
+                },
+            ],
+            args: [
+                {
+                    name: "ix",
+                    type: {
+                        defined: "BuyIx",
+                    },
+                },
+            ],
+        },
+        {
+            name: "refund",
+            accounts: [
+                {
+                    name: "authority",
+                    isMut: true,
+                    isSigner: true,
+                },
+                {
+                    name: "config",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "userWallet",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "user",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "systemProgram",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "rent",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "clock",
+                    isMut: false,
+                    isSigner: false,
+                },
+            ],
+            args: [
+                {
+                    name: "ix",
+                    type: {
+                        defined: "RefundIx",
+                    },
+                },
+            ],
+        },
+        {
+            name: "createUser",
+            accounts: [
+                {
+                    name: "authority",
+                    isMut: true,
+                    isSigner: true,
+                },
+                {
+                    name: "config",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "user",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "systemProgram",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "rent",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "clock",
+                    isMut: false,
+                    isSigner: false,
+                },
+            ],
+            args: [
+                {
+                    name: "ix",
+                    type: {
+                        defined: "CreateUserIx",
+                    },
+                },
+            ],
+        },
+        {
+            name: "deposit",
+            accounts: [
+                {
+                    name: "authority",
+                    isMut: true,
+                    isSigner: true,
+                },
+                {
+                    name: "config",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "user",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "treasury",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "cosigner",
+                    isMut: false,
+                    isSigner: true,
+                },
+                {
+                    name: "systemProgram",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "rent",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "clock",
+                    isMut: false,
+                    isSigner: false,
+                },
+            ],
+            args: [
+                {
+                    name: "ix",
+                    type: {
+                        defined: "DepositIx",
+                    },
+                },
+            ],
+        },
+        {
+            name: "promoDeposit",
+            accounts: [
+                {
+                    name: "authority",
+                    isMut: true,
+                    isSigner: true,
+                },
+                {
+                    name: "config",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "user",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "treasury",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "cosigner",
+                    isMut: false,
+                    isSigner: true,
+                },
+                {
+                    name: "ataPopUser",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "ataPopTreasury",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "popTokenMint",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "tokenProgram",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "systemProgram",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "rent",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "clock",
+                    isMut: false,
+                    isSigner: false,
+                },
+            ],
+            args: [
+                {
+                    name: "ix",
+                    type: {
+                        defined: "PromoDepositIx",
+                    },
+                },
+            ],
+        },
+        {
+            name: "editUser",
+            accounts: [
+                {
+                    name: "authority",
+                    isMut: true,
+                    isSigner: true,
+                },
+                {
+                    name: "config",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "user",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "systemProgram",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "rent",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "clock",
+                    isMut: false,
+                    isSigner: false,
+                },
+            ],
+            args: [
+                {
+                    name: "ix",
+                    type: {
+                        defined: "EditUserIx",
+                    },
+                },
+            ],
+        },
+        {
+            name: "removeUser",
+            accounts: [
+                {
+                    name: "authority",
+                    isMut: true,
+                    isSigner: true,
+                },
+                {
+                    name: "config",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "user",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "systemProgram",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "rent",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "clock",
+                    isMut: false,
+                    isSigner: false,
+                },
+            ],
+            args: [
+                {
+                    name: "ix",
+                    type: {
+                        defined: "RemoveUserIx",
+                    },
+                },
+            ],
+        },
+        {
+            name: "withdraw",
+            accounts: [
+                {
+                    name: "authority",
+                    isMut: true,
+                    isSigner: true,
+                },
+                {
+                    name: "config",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "user",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "treasury",
+                    isMut: true,
+                    isSigner: false,
+                },
+                {
+                    name: "cosigner",
+                    isMut: false,
+                    isSigner: true,
+                },
+                {
+                    name: "systemProgram",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "rent",
+                    isMut: false,
+                    isSigner: false,
+                },
+                {
+                    name: "clock",
+                    isMut: false,
+                    isSigner: false,
+                },
+            ],
+            args: [
+                {
+                    name: "ix",
+                    type: {
+                        defined: "WithdrawIx",
+                    },
+                },
+            ],
+        },
+    ],
+    accounts: [
+        {
+            name: "config",
+            type: {
+                kind: "struct",
+                fields: [
+                    {
+                        name: "bump",
+                        type: "u8",
+                    },
+                    {
+                        name: "authority",
+                        type: "publicKey",
+                    },
+                    {
+                        name: "rooms",
+                        type: {
+                            vec: {
+                                defined: "Room",
+                            },
+                        },
+                    },
+                    {
+                        name: "totalGames",
+                        type: "u64",
+                    },
+                    {
+                        name: "treasury",
+                        type: "publicKey",
+                    },
+                    {
+                        name: "balance",
+                        type: "u64",
+                    },
+                    {
+                        name: "feeVault",
+                        type: "publicKey",
+                    },
+                    {
+                        name: "feeBalance",
+                        type: "u64",
+                    },
+                    {
+                        name: "feePercent",
+                        type: "u64",
+                    },
+                    {
+                        name: "referredPercent",
+                        type: "u64",
+                    },
+                    {
+                        name: "createdAt",
+                        type: "u64",
+                    },
+                    {
+                        name: "updatedAt",
+                        type: "u64",
+                    },
+                    {
+                        name: "promoBalance",
+                        type: "u64",
+                    },
+                    {
+                        name: "reserved",
+                        type: {
+                            array: ["u128", 4],
+                        },
+                    },
+                    {
+                        name: "reservedU64",
+                        type: {
+                            array: ["u64", 1],
+                        },
+                    },
+                ],
+            },
+        },
+        {
+            name: "game",
+            type: {
+                kind: "struct",
+                fields: [
+                    {
+                        name: "bump",
+                        type: "u8",
+                    },
+                    {
+                        name: "gameId",
+                        type: "u64",
+                    },
+                    {
+                        name: "roomId",
+                        type: "u8",
+                    },
+                    {
+                        name: "roomName",
+                        type: "string",
+                    },
+                    {
+                        name: "balloonPrice",
+                        type: "u64",
+                    },
+                    {
+                        name: "players",
+                        type: {
+                            vec: {
+                                defined: "Player",
+                            },
+                        },
+                    },
+                    {
+                        name: "winner",
+                        type: "publicKey",
+                    },
+                    {
+                        name: "winnerProfit",
+                        type: "u64",
+                    },
+                    {
+                        name: "winnerBalloonsRemain",
+                        type: "u8",
+                    },
+                    {
+                        name: "createdAt",
+                        type: "u64",
+                    },
+                    {
+                        name: "reserved",
+                        type: {
+                            array: ["u64", 2],
+                        },
+                    },
+                ],
+            },
+        },
+        {
+            name: "user",
+            type: {
+                kind: "struct",
+                fields: [
+                    {
+                        name: "bump",
+                        type: "u8",
+                    },
+                    {
+                        name: "authority",
+                        type: "publicKey",
+                    },
+                    {
+                        name: "referrer",
+                        type: "publicKey",
+                    },
+                    {
+                        name: "balance",
+                        type: "u64",
+                    },
+                    {
+                        name: "solWagered",
+                        type: "u64",
+                    },
+                    {
+                        name: "balloonsBought",
+                        type: "u64",
+                    },
+                    {
+                        name: "wonGames",
+                        type: "u64",
+                    },
+                    {
+                        name: "solWon",
+                        type: "u64",
+                    },
+                    {
+                        name: "name",
+                        type: "string",
+                    },
+                    {
+                        name: "twitter",
+                        type: "string",
+                    },
+                    {
+                        name: "discord",
+                        type: "string",
+                    },
+                    {
+                        name: "createdAt",
+                        type: "u64",
+                    },
+                    {
+                        name: "updatedAt",
+                        type: "u64",
+                    },
+                    {
+                        name: "promoBalance",
+                        type: "u64",
+                    },
+                    {
+                        name: "reserved",
+                        type: {
+                            array: ["u128", 4],
+                        },
+                    },
+                    {
+                        name: "reservedU64",
+                        type: {
+                            array: ["u64", 1],
+                        },
+                    },
+                ],
+            },
+        },
+    ],
+    types: [
+        {
+            name: "AddGameIx",
+            type: {
+                kind: "struct",
+                fields: [
+                    {
+                        name: "gameId",
+                        type: "u64",
+                    },
+                    {
+                        name: "roomId",
+                        type: "u8",
+                    },
+                    {
+                        name: "balloonsCount",
+                        type: {
+                            array: ["u8", 10],
+                        },
+                    },
+                    {
+                        name: "winnerRemainingBalloonCount",
+                        type: "u8",
+                    },
+                ],
+            },
+        },
+        {
+            name: "AddRoomIx",
+            type: {
+                kind: "struct",
+                fields: [
+                    {
+                        name: "roomName",
+                        type: "string",
+                    },
+                    {
+                        name: "color",
+                        type: "string",
+                    },
+                    {
+                        name: "balloonPrice",
+                        type: "u64",
+                    },
+                ],
+            },
+        },
+        {
+            name: "BuyIx",
+            type: {
+                kind: "struct",
+                fields: [
+                    {
+                        name: "amount",
+                        type: "u64",
+                    },
+                ],
+            },
+        },
+        {
+            name: "EditRoomIx",
+            type: {
+                kind: "struct",
+                fields: [
+                    {
+                        name: "roomName",
+                        type: "string",
+                    },
+                    {
+                        name: "color",
+                        type: "string",
+                    },
+                    {
+                        name: "balloonPrice",
+                        type: "u64",
+                    },
+                ],
+            },
+        },
+        {
+            name: "InitConfigIx",
+            type: {
+                kind: "struct",
+                fields: [
+                    {
+                        name: "feePercent",
+                        type: "u64",
+                    },
+                    {
+                        name: "referredPercent",
+                        type: "u64",
+                    },
+                ],
+            },
+        },
+        {
+            name: "RefundIx",
+            type: {
+                kind: "struct",
+                fields: [
+                    {
+                        name: "amount",
+                        type: "u64",
+                    },
+                ],
+            },
+        },
+        {
+            name: "RemoveRoomIx",
+            type: {
+                kind: "struct",
+                fields: [
+                    {
+                        name: "roomName",
+                        type: "string",
+                    },
+                ],
+            },
+        },
+        {
+            name: "UpdateConfigIx",
+            type: {
+                kind: "struct",
+                fields: [
+                    {
+                        name: "feePercent",
+                        type: "u64",
+                    },
+                    {
+                        name: "referredPercent",
+                        type: "u64",
+                    },
+                ],
+            },
+        },
+        {
+            name: "CreateUserIx",
+            type: {
+                kind: "struct",
+                fields: [
+                    {
+                        name: "name",
+                        type: "string",
+                    },
+                    {
+                        name: "discord",
+                        type: "string",
+                    },
+                    {
+                        name: "twitter",
+                        type: "string",
+                    },
+                    {
+                        name: "referrer",
+                        type: "publicKey",
+                    },
+                ],
+            },
+        },
+        {
+            name: "DepositIx",
+            type: {
+                kind: "struct",
+                fields: [
+                    {
+                        name: "name",
+                        type: "string",
+                    },
+                    {
+                        name: "amount",
+                        type: "u64",
+                    },
+                ],
+            },
+        },
+        {
+            name: "EditUserIx",
+            type: {
+                kind: "struct",
+                fields: [
+                    {
+                        name: "name",
+                        type: "string",
+                    },
+                    {
+                        name: "discord",
+                        type: "string",
+                    },
+                    {
+                        name: "twitter",
+                        type: "string",
+                    },
+                ],
+            },
+        },
+        {
+            name: "PromoDepositIx",
+            type: {
+                kind: "struct",
+                fields: [
+                    {
+                        name: "name",
+                        type: "string",
+                    },
+                    {
+                        name: "amount",
+                        type: "u64",
+                    },
+                ],
+            },
+        },
+        {
+            name: "RemoveUserIx",
+            type: {
+                kind: "struct",
+                fields: [
+                    {
+                        name: "name",
+                        type: "string",
+                    },
+                ],
+            },
+        },
+        {
+            name: "WithdrawIx",
+            type: {
+                kind: "struct",
+                fields: [
+                    {
+                        name: "name",
+                        type: "string",
+                    },
+                    {
+                        name: "amount",
+                        type: "u64",
+                    },
+                ],
+            },
+        },
+        {
+            name: "Room",
+            type: {
+                kind: "struct",
+                fields: [
+                    {
+                        name: "roomName",
+                        type: "string",
+                    },
+                    {
+                        name: "color",
+                        type: "string",
+                    },
+                    {
+                        name: "balloonPrice",
+                        type: "u64",
+                    },
+                ],
+            },
+        },
+        {
+            name: "Player",
+            type: {
+                kind: "struct",
+                fields: [
+                    {
+                        name: "authority",
+                        type: "publicKey",
+                    },
+                    {
+                        name: "name",
+                        type: "string",
+                    },
+                    {
+                        name: "balloonsCount",
+                        type: "u8",
+                    },
+                ],
+            },
+        },
+    ],
+    errors: [
+        {
+            code: 6000,
+            name: "RoomNameLenOverflow",
+            msg: "Room name length is overflow.",
+        },
+        {
+            code: 6001,
+            name: "RoomNameCountOverflow",
+            msg: "Room count is overflow.",
+        },
+        {
+            code: 6002,
+            name: "RoomAlreadyExist",
+            msg: "Room is already exist.",
+        },
+        {
+            code: 6003,
+            name: "RoomIsNotExist",
+            msg: "Room is not exist.",
+        },
+        {
+            code: 6004,
+            name: "UserNameLenOverflow",
+            msg: "user name length is overflow.",
+        },
+        {
+            code: 6005,
+            name: "TwitterLenOverflow",
+            msg: "twitter length is overflow.",
+        },
+        {
+            code: 6006,
+            name: "DiscordLenOverflow",
+            msg: "discord length is overflow.",
+        },
+        {
+            code: 6007,
+            name: "InvalidAddress",
+            msg: "Invalid address.",
+        },
+        {
+            code: 6008,
+            name: "InvalidAuthority",
+            msg: "Invalid authority.",
+        },
+        {
+            code: 6009,
+            name: "InvalidPlayersCount",
+            msg: "Invalid Players Count.",
+        },
+        {
+            code: 6010,
+            name: "InvalidBalloonsCount",
+            msg: "Invalid Balloons Count.",
+        },
+        {
+            code: 6011,
+            name: "InvalidRoom",
+            msg: "Invalid Room.",
+        },
+        {
+            code: 6012,
+            name: "InvalidWinner",
+            msg: "Invalid Winner.",
+        },
+        {
+            code: 6013,
+            name: "InvalidPlayer",
+            msg: "Invalid Player.",
+        },
+        {
+            code: 6014,
+            name: "InsuffucientFund",
+            msg: "Insuffucient Fund.",
+        },
+        {
+            code: 6015,
+            name: "MathOverflow",
+            msg: "MathOverflow.",
+        },
+        {
+            code: 6016,
+            name: "WrongToken",
+            msg: "Wrong Token.",
+        },
+    ],
 };
